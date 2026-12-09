@@ -1,0 +1,19 @@
+{
+ "title": "测试你的 API",
+ "nav": "测试",
+ "summary": "端到端测试：在测试端口上用内存数据库启动真实应用，并通过 axiospp 走 HTTP 调用它（类似 jest + supertest）；校验器和模型的单元测试；以及在 CI 中用 ctest 运行一切。",
+ "intro": "对 API 最有用的测试是像客户端一样调用它：通过 HTTP。在 Node 中你会用 `jest` + `supertest` 和 `mongodb-memory-server`。在 Express++ 中，你在测试端口上启动同一个应用，把 Nevla 指向 `memory://`（不需要 MongoDB），并用 [axiospp](page:axiospp) 发送请求。普通的 `ctest` 就能运行它；不需要测试框架，但如果你喜欢也可以使用 GoogleTest 或 Catch2。",
+ "s-e2e": "一个端到端测试",
+ "how.i1": "应用由生产环境使用的 **同一个** `buildApp()` 函数构建（见 [项目结构](page:project-structure)），因此测试会检查真实的中间件顺序、校验和错误处理。",
+ "how.i2": "`listen()` 会阻塞，所以测试代码在另一个线程中运行，并在最后调用 `express::App::stop()`。",
+ "how.i3": "`memory://test` 让每次运行都得到一个空数据库：无需清理，无需 Docker。如果需要，在 CI 中指向真正的 MongoDB（`MONGODB_URI`）。",
+ "how.i4": "`main()` 的返回值就是 `ctest` 报告的结果：0 = 通过。",
+ "s-unit": "不经过 HTTP 的单元测试",
+ "unit": "校验器、schema 和辅助函数可以直接测试，速度更快，失败信息也更清晰。",
+ "s-cmake": "加入 CMake 和 CI",
+ "cmake": "添加测试可执行文件并在 `ctest` 中注册。然后 `expresspp test`（或 `ctest --test-dir build --output-on-failure`）运行全部测试；在 GitHub Actions 中，同一条命令会在每次 push 时运行。",
+ "s-tips": "建议",
+ "tips.i1": "用替身代替调用外部服务：[文件 / JSON 邮件传输](page:nodemailerpp#devTransports)、队列用 `bullmq::memory()`，第三方 API 用一个小型假 HTTP 路由（starter 用 `baseApiUrl` 对 Telegram 就是这么做的）。",
+ "tips.i2": "使用其他程序不会使用的端口（3999），并绑定到 `127.0.0.1`。",
+ "tips.i3": "偶尔用 AddressSanitizer 运行测试（`-DCMAKE_CXX_FLAGS=-fsanitize=address`）：它能在用户之前发现内存错误。"
+}

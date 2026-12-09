@@ -1,0 +1,21 @@
+{
+ "title": "Hashing de contraseñas: express::hash",
+ "nav": "Contraseñas (argon2 / bcrypt)",
+ "summary": "Guarda contraseñas de forma segura con argon2id (la mejor práctica actual), verifica hashes bcrypt antiguos de una app Node y actualízalos al hacer login. Versiones async que nunca bloquean el servidor.",
+ "intro": "Nunca guardes la contraseña en sí, ni un simple `sha256` de ella: se rompen en segundos. Una función de hash de contraseñas es lenta **a propósito** y añade una sal aleatoria. `express::hash` usa **argon2id** (libsodium) por defecto y también entiende **bcrypt**. Los hashes son strings estándar, los mismos que escriben los paquetes `argon2` y `bcrypt` / `bcryptjs` de Node, así que los usuarios de una app Node existente pueden iniciar sesión en la app C++ con sus contraseñas antiguas.",
+ "async": "El hashing tarda unos 50 a 100 ms por diseño. En un handler usa siempre las versiones `...Async` con `co_await`: se ejecutan en un pool de workers para que el hilo IO siga atendiendo otras peticiones. Las versiones bloqueantes son para scripts, tests y herramientas de línea de comandos.",
+ "s-async": "En handlers (async)",
+ "makeAsync.d1": "Hashea una contraseña con argon2id en el pool de workers. El resultado tiene esta forma `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>`: el algoritmo, los parámetros y la sal van dentro, así que solo guardas este string.",
+ "verifyAsync.d1": "`true` si la contraseña coincide con el hash guardado. Funciona con hashes argon2id, argon2i **y** bcrypt. Un hash roto o desconocido devuelve `false` (sin excepción). La comparación es de tiempo constante.",
+ "bcryptAsync.d1": "Crea un hash **bcrypt** (`$2b$10$...`). Solo para compatibilidad con un sistema que necesite bcrypt; para código nuevo usa `makeAsync` (argon2id). bcrypt solo mira los primeros 72 bytes de la contraseña.",
+ "s-sync": "Versiones bloqueantes (scripts y tests)",
+ "make.d1": "Igual que las de arriba, pero bloquean el hilo que llama. Están bien en `main()`, un script de seed, una herramienta CLI o un test unitario.",
+ "s-upgrade": "Parámetros y actualización de hashes antiguos",
+ "options.d1": "Los valores por defecto siguen las recomendaciones actuales. Más memoria y más iteraciones dificultan el cracking pero también ralentizan cada login. Mide en tu servidor: apunta a 50 a 250 ms por hash. Los hashes antiguos siguen funcionando cuando cambias los parámetros, porque cada hash guarda los suyos.",
+ "needsRehash.d1": "`needsRehash` es `true` para hashes bcrypt y para hashes argon2 con parámetros más débiles que `o`. Cuando el usuario inicia sesión conoces la contraseña en claro, así que es el momento de sustituir el hash antiguo por uno nuevo: los usuarios pasan a argon2id sin notarlo.",
+ "s-tips": "Buenas prácticas",
+ "tips.i1": "Da el mismo error para \"e-mail desconocido\" y \"contraseña incorrecta\" (`Wrong email or password`), para que los atacantes no puedan saber qué e-mails están registrados.",
+ "tips.i2": "Protege la ruta de login con [rateLimit](page:rate-limit#skipSuccessful).",
+ "tips.i3": "Marca el campo de contraseña con `select(false)` en el [schema](page:nevla-schema), para que nunca se envíe por error a los clientes, y pídelo con `.select(\"+password\")` solo en el login.",
+ "tips.i4": "Comprueba la longitud de la contraseña en el registro con [validate](page:validate) (`v::string().min(8).max(128)`): las entradas muy largas ralentizan el hashing."
+}

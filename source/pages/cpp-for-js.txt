@@ -1,0 +1,321 @@
+title: C++ for JavaScript developers
+nav: C++ for JS developers
+summary: The C++ you need for Express++, explained from JavaScript: types and auto, strings, arrays and objects, functions and arrow functions (lambdas), references, optional values, structs, namespaces and headers, errors, options objects, and how a program is built.
+group: learn
+repo: expresspp
+check: main
+
+:: p intro
+You do **not** need to know all of C++ to build an API with Express++. This page covers the part you will use every day, always next to the JavaScript you already know. Read it once from top to bottom; come back when something in an example looks strange.
+
+:: h2 s-build
+1. C++ is compiled
+
+:: p compiled
+JavaScript is run directly by Node. C++ is first **compiled** into a program (a binary file), then you run that program. The compiler checks types and names before anything runs, so many mistakes show up at build time instead of in production. [nodemonpp](page:nodemonpp) / `expresspp dev` does build + restart on every save, so the loop feels almost like `nodemon`.
+
+```bash
+node server.js
+```
+```bash
+cmake -S . -B build && cmake --build build && ./build/server
+expresspp dev            # the same, automatically on every save
+```
+
+:: h2 s-types
+2. Variables and types
+
+:: p types
+Every variable has a fixed type. You can write it, or let the compiler work it out with `auto` (like `let`). `const` works like in JavaScript: the value cannot change.
+
+```js
+let count = 0;
+const name = "Asha";
+let price = 9.99;
+let ok = true;
+```
+```cpp
+int count = 0;
+const std::string name = "Asha";
+double price = 9.99;
+bool ok = true;
+auto total = price * 3;        // auto: the compiler sees it is a double
+```
+
+:: table typesTable
+| JavaScript | C++ |
+|---|---|
+| `number` (whole) | `int`, `int64_t` / `long long` for big numbers |
+| `number` (decimal) | `double` |
+| `string` | `std::string` |
+| `boolean` | `bool` |
+| `null` / `undefined` | `std::optional<T>` (empty) or `nullptr` for pointers |
+| `[1, 2, 3]` | `std::vector<int>{1, 2, 3}` |
+| `{ key: value }` with fixed fields | a `struct` |
+| `{ key: value }` dynamic / JSON | `express::Json` or `nevla::Value` |
+| `Map` | `std::map` / `std::unordered_map` |
+| `Set` | `std::set` |
+
+:: h2 s-strings
+3. Strings
+
+:: p strings
+`std::string` holds text (any bytes, UTF-8 for Hindi, emoji ...). Join with `+`, compare with `==`. Numbers become strings with `std::to_string`, and strings become numbers with `std::stoi` / `std::stod`. Use a **raw string** `R"(...)"` for text full of quotes or backslashes (JSON, regex).
+
+```js
+const greeting = "Hello " + name + "!";
+const id = String(42);
+const n = Number("42");
+if (s.startsWith("Bearer ")) token = s.slice(7);
+const json = '{"a": "b"}';
+```
+```cpp
+std::string name = "Asha", s = "Bearer abc";
+std::string greeting = "Hello " + name + "!";
+std::string id = std::to_string(42);
+int n = std::stoi("42");
+std::string token;
+if (s.rfind("Bearer ", 0) == 0) token = s.substr(7);     // C++20 also has s.starts_with("Bearer ")
+std::string json = R"({"a": "b"})";
+```
+
+:: h2 s-collections
+4. Arrays and maps
+
+:: p collections
+`std::vector` is the array. Loop over it with a range-for (`for (const auto &x : list)`), like `for...of`. `std::map` is a dictionary sorted by key; `std::unordered_map` is a hash map.
+
+```js
+const tags = ["iot", "cpp"];
+tags.push("web");
+for (const t of tags) console.log(t);
+console.log(tags.length, tags[0]);
+
+const ages = new Map([["asha", 21]]);
+ages.set("ravi", 25);
+for (const [k, v] of ages) console.log(k, v);
+```
+```cpp
+std::vector<std::string> tags = {"iot", "cpp"};
+tags.push_back("web");
+for (const auto &t : tags) std::cout << t << "\n";
+std::cout << tags.size() << " " << tags[0] << "\n";
+
+std::map<std::string, int> ages = {{"asha", 21}};
+ages["ravi"] = 25;
+for (const auto &[k, v] : ages) std::cout << k << " " << v << "\n";
+```
+
+:: h2 s-functions
+5. Functions and arrow functions (lambdas)
+
+:: p functions
+A normal function names its parameter and return types. A **lambda** is C++'s arrow function, and you will write many of them as route handlers. The part in `[...]` says which outside variables the lambda may use (**captures**): `[]` none, `[x]` a copy of `x`, `[&x]` a reference to `x`, `[&]` everything by reference.
+
+```js
+function add(a, b) { return a + b; }
+const twice = (x) => x * 2;
+const limit = 10;
+const isBig = (x) => x > limit;
+app.get("/", (req, res) => res.send("hi"));
+```
+```cpp check=top
+int add(int a, int b) { return a + b; }
+int main() {
+    auto twice = [](int x) { return x * 2; };
+    int limit = 10;
+    auto isBig = [limit](int x) { return x > limit; };
+    express::App app;
+    app.get("/", [](express::Req req, express::Res res) { res.send("hi"); });
+}
+```
+
+:: tip capture
+In route handlers capture **by value** (`[secret]`, `[cfg]`) unless the thing lives for the whole program (like the `app` or a global model). A reference to a local variable that is gone when the handler runs later is the classic C++ crash.
+
+:: h2 s-refs
+6. Values, references and const
+
+:: p refs
+In JavaScript objects are always shared and numbers always copied. In C++ **everything is copied by default**, also big strings and vectors. To avoid the copy, take a **reference** with `&`: `const std::string &name` means "read the caller's string, don't copy it, don't change it". This is why you see `const ... &` in so many signatures.
+
+```js
+function shout(text) { return text.toUpperCase(); }   // text is shared, not copied
+```
+```cpp
+auto shout = [](const std::string &text) {           // a reference: no copy
+    std::string out = text;                          // an explicit copy we may change
+    for (char &c : out) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return out;
+};
+std::cout << shout("namaste") << "\n";
+```
+
+:: note handles
+Express++ types like `Req`, `Res`, `Model`, `Router` and `Document` are **handles**: a copy is cheap and points to the same thing, like a JavaScript object. That is why handlers take `express::Req req` by value.
+
+:: h2 s-optional
+7. Maybe a value: std::optional
+
+:: p optional
+Where JavaScript returns `null` or `undefined` for "nothing", C++ returns a `std::optional<T>`. Test it like a boolean, read it with `*` or `->`. `findOne` in Nevla and `req.signedCookie()` work this way.
+
+```js
+const user = await User.findOne({ email });
+if (!user) return res.status(404).end();
+console.log(user.name);
+```
+```cpp
+std::optional<std::string> maybeName = std::nullopt;
+if (!maybeName) std::cout << "nobody\n";
+maybeName = "Asha";
+std::cout << *maybeName << " " << maybeName->size() << "\n";
+std::cout << maybeName.value_or("guest") << "\n";
+```
+
+:: h2 s-structs
+8. Objects with fixed fields: struct
+
+:: p structs
+For data with known fields, define a `struct`. Fields have types and defaults. Create one with **designated initializers** `{.name = "Asha"}`, which look like a JavaScript object literal (the fields must be written in the order they are declared).
+
+```js
+const user = { name: "Asha", age: 21, admin: false };
+user.age += 1;
+```
+```cpp
+struct User {
+    std::string name;
+    int age = 0;
+    bool admin = false;
+};
+User user{.name = "Asha", .age = 21};
+user.age += 1;
+```
+
+:: h2 s-options
+9. Options objects
+
+:: p optionsText
+JavaScript libraries take an options object: `cors({ origin, credentials: true })`. Express++ packages do the same with a struct of options and designated initializers. Everything you leave out keeps its default. Only rule: keep the order of the fields as in the documentation.
+
+```js
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+res.cookie("sid", "abc", { httpOnly: true, maxAge: 3600 * 1000 });
+```
+```cpp
+express::App app;
+app.use(express::cors({.origins = {"http://localhost:5173"}, .credentials = true}));
+app.get("/", [](express::Req, express::Res res) {
+    res.cookie("sid", "abc", {.httpOnly = true, .maxAge = 3600});
+    res.send("ok");
+});
+```
+
+:: h2 s-json
+10. JSON
+
+:: p jsonText
+Dynamic JSON is `express::Json`. Build it with `express::obj(...)` and `express::arr(...)`, read it with `["key"]` and `.asString()` / `.asInt()`. All details: [Working with JSON](page:json).
+
+```js
+const body = { name: "Asha", tags: ["a", "b"] };
+const name = body.name;
+```
+```cpp
+express::Json body = express::obj("name", "Asha", "tags", express::arr("a", "b"));
+std::string name = body["name"].asString();
+```
+
+:: h2 s-modules
+11. Files, headers and namespaces
+
+:: p modules
+JavaScript shares code between files with `module.exports` and `require`. C++ splits a module into a **header** (`.hpp`: what other files may use, the "exports") and a **source file** (`.cc`: the code). Other files `#include` the header. A **namespace** groups names, like a module object: `express::App`, `nevla::Model`.
+
+```js check=none
+// math.js
+function area(r) { return Math.PI * r * r; }
+module.exports = { area };
+// app.js
+const { area } = require("./math");
+```
+```cpp check=none
+// math.hpp
+#pragma once
+namespace geo {
+double area(double r);
+}
+
+// math.cc
+#include "math.hpp"
+#include <numbers>
+double geo::area(double r) { return std::numbers::pi * r * r; }
+
+// main.cc
+#include "math.hpp"
+int main() { double a = geo::area(2); }
+```
+
+:: h2 s-errors
+12. Errors
+
+:: p errorsText
+`throw` and `try` / `catch` work like in JavaScript. You catch by **type**; `catch (const std::exception &e)` catches almost everything, and `e.what()` is the message. In an Express++ handler you usually do not catch at all: an uncaught exception becomes an error response (see [Errors](page:errors)).
+
+```js
+try {
+  JSON.parse("{bad");
+} catch (e) {
+  console.error("bad JSON:", e.message);
+}
+throw new Error("not allowed");
+```
+```cpp
+try {
+    express::parseJson("{bad");
+} catch (const std::exception &e) {
+    std::cerr << "bad JSON: " << e.what() << "\n";
+}
+// throw std::runtime_error("not allowed");
+// throw express::HttpError(403, "not allowed");    // with an HTTP status
+```
+
+:: h2 s-print
+13. Printing and the program entry
+
+:: p printText
+`std::cout << ...` prints (like `console.log`), `std::cerr` prints to the error stream. Every program starts in `int main()`.
+
+```js
+console.log("port", port);
+console.error("oops");
+```
+```cpp
+int port = 3000;
+std::cout << "port " << port << "\n";
+std::cerr << "oops\n";
+```
+
+:: h2 s-reading
+14. Reading signatures in these docs
+
+:: table sigTable
+| You see | It means |
+|---|---|
+| `Res &status(int code)` | returns the same `res`, so you can chain `.json(...)` |
+| `const std::string &name` | the function reads your string without copying it |
+| `std::string def = ""` | an optional parameter with a default |
+| `template <class... A> Json obj(A &&...kv)` | takes any number of arguments of any type |
+| `std::optional<Document>` | maybe a document, maybe nothing |
+| `std::function<void(Req, Res)>` | a parameter that takes a function / lambda |
+| `Task<>` / `Async<T>` | something you `co_await` |
+| `[[nodiscard]]` | do not ignore the result (you probably forgot `co_await` or `.get()`) |
+
+:: h2 s-next
+Next
+
+:: cards next
+- Getting started :: install everything and run your first server :: page:getting-started
+- Tutorial :: build a complete REST API step by step :: page:tutorial
+- How it works :: threads, coroutines, blocking :: page:concepts

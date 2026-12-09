@@ -1,0 +1,179 @@
+title: Deploying to production
+nav: Deployment
+summary: From your laptop to a server: release build, configuration, running with systemd (the pm2 of Linux), Nginx in front for https, Docker images, health checks, graceful shutdown and a production checklist.
+group: learn
+repo: expresspp-starter
+check: none
+
+:: p intro
+A Node app is deployed as source code plus `node_modules`, and Node runs it. An Express++ app is deployed as **one compiled program** (plus the shared libraries of its packages). It starts in milliseconds, uses all CPU cores by itself, and needs far less memory. The usual production setup on Linux is: the program as a **systemd** service, **Nginx** in front for https, and MongoDB / Redis as separate services.
+
+:: h2 s-build
+1. A release build
+
+:: p build
+Development builds are for debugging. Production needs optimisations on (`Release`), which makes the server several times faster.
+
+```bash
+NODE_ENV=production npm ci --omit=dev
+node server.js
+```
+```bash
+expresspp ci                                              # exact versions from the lock file
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+cmake --build build -j"$(nproc)"
+./build/server
+```
+
+:: h2 s-config
+2. Configuration
+
+:: list config
+- Set `NODE_ENV=production` (or `EXPRESS_ENV=production`): error details are hidden, templates are cached, the logger can switch to `combined`.
+- Keep secrets (`JWT_SECRET`, `COOKIE_SECRET`, database passwords, `NEVLA_KEY`) in a `.env` file that only the service user can read (`chmod 600`), or in the environment of the service. Never in git.
+- Read everything at start-up with [express::env::require](page:env#require), so a missing secret stops the deploy immediately instead of failing later.
+- Behind Nginx turn on `app.set("trust proxy", true)`, so [req.ip()](page:req#ip), [rateLimit](page:rate-limit) and `req.secure()` see the real client.
+
+:: h2 s-systemd
+3. Run it with systemd
+
+:: p systemd
+systemd starts the server at boot, restarts it if it crashes and collects its logs. It replaces `pm2` / `forever`. You do not need pm2's cluster mode: Express++ already uses all cores.
+
+```bash
+pm2 start server.js -i max --name shop
+pm2 logs shop
+pm2 startup && pm2 save
+```
+```text label=/etc/systemd/system/shop.service
+[Unit]
+Description=Shop API (Express++)
+After=network-online.target mongod.service
+Wants=network-online.target
+
+[Service]
+User=shop
+WorkingDirectory=/opt/shop
+EnvironmentFile=/opt/shop/.env
+Environment=NODE_ENV=production
+ExecStart=/opt/shop/build/server
+Restart=always
+RestartSec=2
+# stop: SIGTERM, Express++ finishes running requests, then exits
+KillSignal=SIGTERM
+TimeoutStopSec=20
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
+```
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now shop
+journalctl -u shop -f            # logs (like pm2 logs)
+sudo systemctl restart shop      # after a new build
+```
+
+:: h2 s-nginx
+4. Nginx in front (https, WebSockets)
+
+:: p nginx
+Let Nginx handle https certificates (with Let's Encrypt / certbot), compression and static files, and pass the rest to Express++ on `127.0.0.1:3000`. The `Upgrade` lines are needed for [socketiopp](page:socketiopp).
+
+```text label=/etc/nginx/sites-available/shop
+server {
+    server_name api.example.com;
+    client_max_body_size 20m;                 # keep in line with app.set("body limit", ...)
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;     # WebSocket (Socket.IO)
+        proxy_set_header Connection "upgrade";
+    }
+    listen 80;
+}
+```
+```bash
+sudo ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d api.example.com     # free https certificate
+```
+```cpp
+// and in the app: listen only locally, trust Nginx's headers
+app.set("trust proxy", true);
+app.listen(3000, "127.0.0.1");
+```
+
+:: h2 s-docker
+5. Or: Docker
+
+:: p docker
+The starter project has a multi-stage `Dockerfile`: the first stage compiles, the second is a small runtime image with only the program, its libraries and your `public/` and `views/` folders. It runs as a non-root user. `docker-compose.yml` adds MongoDB, Redis and Mailpit (a fake mail server with a web UI) for local development.
+
+```text label=Dockerfile
+FROM ubuntu:24.04 AS build
+WORKDIR /src
+COPY . .
+RUN ./scripts/install-deps.sh && \
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF && cmake --build build -j"$(nproc)"
+
+FROM ubuntu:24.04
+ENV NODE_ENV=production
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libdrogon1t64 libjsoncpp25 libsodium23 libcurl4t64 libhiredis1.1.0 libmongoc-1.0-0t64 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /usr/local/lib/ /usr/local/lib/
+RUN ldconfig
+WORKDIR /app
+COPY --from=build /src/build/server ./server
+COPY public/ public/
+COPY views/ views/
+RUN useradd -r -u 10001 app && mkdir -p uploads && chown -R app /app
+USER app
+EXPOSE 3000
+CMD ["./server"]
+```
+```bash
+docker compose up -d mongo redis mailpit     # only the services, run the app with expresspp dev
+docker compose up --build                    # everything, app included
+```
+
+:: h2 s-health
+6. Health checks and graceful shutdown
+
+:: p health
+Give load balancers, Docker and uptime monitors a cheap endpoint. A [fast route](page:fast) is ideal: it skips all middleware.
+
+```js
+app.get("/health", async (req, res) => {
+  await mongoose.connection.db.admin().ping();
+  res.json({ status: "ok", uptime: process.uptime() });
+});
+process.on("SIGTERM", () => server.close(() => process.exit(0)));
+```
+```cpp
+app.fastGet("/health", [](express::FastReq, express::FastRes res) -> express::Task<> {
+    co_await nevla::asyncCall([] { nevla::ping(); });     // throws -> 500 if MongoDB is down
+    res.json(express::obj("status", "ok"));
+});
+app.listen(3000, "127.0.0.1");     // returns after SIGTERM / Ctrl+C, when running requests are done
+bullmqWorker.close();              // then let background jobs finish
+```
+
+:: h2 s-checklist
+Production checklist
+
+:: list checklist
+- Release build, `NODE_ENV=production`, `expresspp ci` with a committed lock file.
+- Secrets only in `.env` / the environment; `.env` not in git; long random `JWT_SECRET` and `COOKIE_SECRET`.
+- [helmet](page:helmet), [cors](page:cors) with an explicit origin list, [rateLimit](page:rate-limit) on the API and stricter on login.
+- `trust proxy` on behind Nginx, and the server listening on `127.0.0.1`.
+- `body limit` and upload limits as small as possible.
+- MongoDB with authentication and not reachable from the internet; indexes created ([syncIndexes](page:nevla-model#createIndexes)); backups.
+- Logs: `combined` format to a file or journald; slow query log on ([setSlowQueryThreshold](page:nevla-advanced#slowQuery)).
+- A health route and an uptime monitor; systemd `Restart=always`.
+- Run the server as its own user, not root.

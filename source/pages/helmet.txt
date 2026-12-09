@@ -1,0 +1,113 @@
+title: Security headers: express::helmet()
+nav: Helmet
+summary: One line adds the same security headers as the helmet package (versions 7/8): Content-Security-Policy, HSTS, X-Frame-Options and more. Every option and every header explained.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+Browsers have many protections that a server must switch on with response headers: do not run scripts from other sites, do not show this page inside a frame on another site, always use https ... `helmet()` sends a safe set of these headers on every response.
+
+:: api helmet | express::helmet(options)
+```sig
+Middleware helmet(HelmetOptions o = {})
+```
+Adds the default headers below to every response. Put it near the top, after the logger.
+```js
+const helmet = require("helmet");
+app.use(helmet());
+```
+```cpp
+app.use(express::helmet());
+```
+
+:: table defaults
+| Header | Default value | What it does |
+|---|---|---|
+| `Content-Security-Policy` | `default-src 'self'; ...` | which scripts, styles, images, fonts the page may load |
+| `Cross-Origin-Opener-Policy` | `same-origin` | isolates the window from pop-ups of other sites |
+| `Cross-Origin-Resource-Policy` | `same-origin` | other sites may not embed your files |
+| `Origin-Agent-Cluster` | `?1` | asks the browser to isolate the origin |
+| `Referrer-Policy` | `no-referrer` | do not send the page URL to other sites |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | browsers use https only, for one year |
+| `X-Content-Type-Options` | `nosniff` | do not guess file types |
+| `X-DNS-Prefetch-Control` | `off` | no DNS prefetching |
+| `X-Download-Options` | `noopen` | old Internet Explorer protection |
+| `X-Frame-Options` | `SAMEORIGIN` | no framing by other sites (clickjacking) |
+| `X-Permitted-Cross-Domain-Policies` | `none` | blocks old Flash / PDF cross-domain files |
+| `X-XSS-Protection` | `0` | turns off the old, buggy XSS filter |
+
+:: api options | HelmetOptions
+```sig
+struct HelmetOptions {
+    std::string contentSecurityPolicy = "default-src 'self';base-uri 'self';...";  // "" = off
+    bool cspReportOnly = false;
+    std::string crossOriginEmbedderPolicy;           // "" = off; "require-corp"
+    std::string crossOriginOpenerPolicy = "same-origin";
+    std::string crossOriginResourcePolicy = "same-origin";
+    bool originAgentCluster = true;
+    std::string referrerPolicy = "no-referrer";
+    bool hsts = true;
+    int hstsMaxAge = 31536000;
+    bool hstsIncludeSubDomains = true;
+    bool hstsPreload = false;
+    bool noSniff = true;
+    bool dnsPrefetchControl = false;                 // false -> "off"
+    bool ieNoOpen = true;
+    std::string frameguard = "SAMEORIGIN";           // "DENY" | "" (off)
+    std::string permittedCrossDomainPolicies = "none";
+    bool xssFilter = true;                           // sends "X-XSS-Protection: 0"
+};
+```
+Change any header, or turn it off with `""` / `false`. Remember the C++ rule: the fields you set must be written in this order.
+```js
+app.use(helmet({
+  contentSecurityPolicy: false,
+  hsts: false,
+  frameguard: { action: "deny" },
+}));
+```
+```cpp
+app.use(express::helmet({.contentSecurityPolicy = "", .hsts = false, .frameguard = "DENY"}));
+```
+
+:: h2 s-csp
+Content-Security-Policy in practice
+
+:: p csp
+The default policy allows only your own origin. A page that loads Google Fonts, images from a CDN or calls an API on another domain needs a wider policy. Write the whole policy as one string (directives separated by `;`):
+
+```js
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https://cdn.example.com"],
+      styleSrc: ["'self'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      connectSrc: ["'self'", "https://api.example.com"],
+    },
+  },
+}));
+```
+```cpp
+app.use(express::helmet({
+    .contentSecurityPolicy = "default-src 'self';"
+                             "img-src 'self' data: https://cdn.example.com;"
+                             "style-src 'self' https://fonts.googleapis.com;"
+                             "font-src 'self' https://fonts.gstatic.com;"
+                             "connect-src 'self' https://api.example.com",
+}));
+```
+
+:: tip reportOnly
+Not sure the policy is right? Set `.cspReportOnly = true`: the browser only **reports** violations in its console (header `Content-Security-Policy-Report-Only`) and blocks nothing. Fix the warnings, then turn it off.
+
+:: h2 s-notes
+Good to know
+
+:: list notes
+- An API that only returns JSON does not need a CSP, but the other headers still help. `helmet()` is cheap: it copies a few prepared headers.
+- HSTS only matters over https. Do not send it from a development machine you also use for other sites on `localhost` over https.
+- `X-Powered-By`: helmet in Node removes Express's header. Drogon sends `Server: drogon/...` instead; remove it with `app.disable("x-powered-by")`.
+- [Fast routes](page:fast) skip all middleware, so they get no helmet headers.

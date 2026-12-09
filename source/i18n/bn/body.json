@@ -1,0 +1,22 @@
+{
+ "title": "Request bodies: express::json() ও size limits",
+ "nav": "Body (json, limits)",
+ "summary": "express::json() (express.json()-এর মতো), একটি route-এর জন্য bodyLimit(), server-wide \"body limit\" setting ও parseBytes()। Express++-এ JSON, form ও raw bodies কীভাবে আসে।",
+ "intro": "Express-এ body দেখা যায় না যতক্ষণ না কোনো parser middleware এটি পড়ে: `express.json()`, `express.urlencoded()`, `express.text()`। Drogon আপনার code চলার **আগেই** bodies পড়ে ও parse করে, তাই Express++-এ:",
+ "where.r0c0": "Body type",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` middleware ছাড়াই চলে",
+ "where.r2c0": "HTML form (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "text, XML, CSV, raw bytes",
+ "where.r4c0": "file upload (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "তাহলে `express::json()` কেন? এটি সেই **checks** যোগ করে যা Express users আশা করে: ভুল JSON null body-র বদলে পরিষ্কার `400` পায়, খুব বড় body `413`, এবং `strict` সহ শুধু objects ও arrays গ্রহণ করা হয়।",
+ "json.d1": "JSON request bodies check করে। অন্য content type-এর requests অক্ষত অবস্থায় এগিয়ে যায়। খারাপ JSON → `400 {\"error\": \"Invalid JSON: ...\"}`। `limit`-এর চেয়ে বড় → `413 {\"error\": \"Payload Too Large\"}`। `strict` সহ `\"hello\"` বা `42`-এর মতো body → 400।",
+ "bodyLimit.d1": "একটি route বা একটি router-এর জন্য `limit`-এর চেয়ে বড় bodies `413` দিয়ে প্রত্যাখ্যান করে। বেশিরভাগ routes ছোট রেখে কোনো একটি route-কে বেশি গ্রহণ করতে দিতে এটি ব্যবহার করুন।",
+ "bodyLimitSetting.d1": "**Server-wide** সর্বোচ্চ সীমা। আপনার code চলার আগেই Drogon এর চেয়ে বড় যেকোনো কিছু প্রত্যাখ্যান করে (default 1 MB)। `express::json({.limit})` ও `bodyLimit()` সীমা শুধু এর চেয়ে **ছোট** করতে পারে, তাই বড় uploads গ্রহণ করলে আগে এই setting বাড়ান।",
+ "parseBytes.d1": "মানুষের লেখা size-কে bytes-এ বদলায়: `\"512\"` → 512, `\"100kb\"` → 102400, `\"1.5mb\"`, `\"2gb\"`। Units 1024-ভিত্তিক, case sensitive নয়, এবং `k` / `m` / `g`-ও চলে। অকেজো input-এ `std::invalid_argument` throw করে। Node-এর `bytes` package-এর মতোই।",
+ "s-forms": "HTML forms",
+ "forms": "সাধারণ HTML `<form method=\"post\">` `application/x-www-form-urlencoded` পাঠায়। Drogon এটি query string-এর সেই একই map-এ parse করে, তাই fields [req.query()](page:req#query) দিয়ে পড়ুন:"
+}

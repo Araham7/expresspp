@@ -1,0 +1,62 @@
+title: Frequently asked questions
+nav: FAQ
+summary: Short answers to the questions people ask first: who it is for, how it compares, what is supported, how stable it is, and what to do when the build fails.
+group: more
+repo: expresspp
+check: none
+
+:: faq who
+Who is Express++ for?
+Mainly for developers who know Node.js / Express and need C++: IoT and robotics backends that talk to hardware or C++ libraries, high-traffic APIs where server cost matters, and small machines (Raspberry Pi, edge gateways) with little memory. It is also a gentle way into C++ for JavaScript developers.
+
+:: faq replace
+Should I rewrite my Node.js app in C++?
+Usually not. If your app is fast enough and your team knows JavaScript, stay with Node. Express++ makes sense when you need what C++ gives (speed per core, low memory, direct use of C++ libraries) and want to keep the Express way of working. You can also move only the busy parts and keep the rest in Node.
+
+:: faq vsOthers
+How is it different from Drogon, Crow or oat++?
+Drogon is the engine underneath; Express++ adds the Express API (middleware chain, `req` / `res`, routers, error middleware) and a whole set of Node-style packages (Mongoose, axios, Socket.IO, BullMQ, nodemailer, multer, JWT, dotenv ...) that work together. Crow and oat++ are other frameworks with their own styles and no such package family.
+
+:: faq vsGoRust
+Why not Go or Rust?
+Both are excellent choices for fast servers. Express++ is for people who already work in C++ (or must, because their libraries are C++), and for teams who want the exact Express style. If you are free to choose and C++ does not matter to you, Go and Rust are also worth a look.
+
+:: faq platforms
+Which operating systems are supported?
+Linux (Ubuntu 22.04 / 24.04, Debian 12 are tested). Windows works through WSL 2. Native Windows and macOS are not supported yet.
+
+:: faq compilers
+Which compilers?
+GCC 13 or newer, or Clang 16+, with C++20. On GCC 13 avoid brace lists like `{{"a", 1}}` inside a `co_await` expression (a compiler bug): use `express::obj` / `nevla::obj`, or build the value on the line before. [Details](page:nevla-express#gcc13).
+
+:: faq frontend
+Can I use it with React / Vue / Angular / Flutter / React Native?
+Yes. It is a normal HTTP + JSON server. [CORS](page:cors) for browser apps, [serveStatic with spaFallback](page:static#spaFallback) to serve a built React / Vite app, and [socketiopp](page:socketiopp) works with the official `socket.io-client`.
+
+:: faq mongo
+Do I need MongoDB to try it?
+No. `memory://` gives you an in-memory database that behaves like MongoDB, perfect for learning, demos and tests. Change one URI to use a real server.
+
+:: faq existing
+Can it work with my existing Node.js app and database?
+Yes. Nevla reads and writes the same MongoDB documents as Mongoose. JWTs, signed cookies and argon2 / bcrypt password hashes are compatible, so users stay logged in and old passwords keep working. See the [migration cheat sheet](page:migrate).
+
+:: faq stable
+Is it production-ready?
+Every package has a test suite (also run under AddressSanitizer), but the ecosystem is young (versions 0.x) and maintained by a small team. Pin versions with the lock file, test your app well, and report problems on GitHub.
+
+:: faq slowBuild
+The first build takes a long time. Is that normal?
+Yes: the first `expresspp install` compiles every package once (and the MongoDB driver if your system has none). The results are cached in `~/.cache/expresspp`, so other projects and later builds are fast. Install `ccache` and `ninja-build` to speed up your own rebuilds.
+
+:: faq buildFails
+The build fails. What should I check?
+Run `expresspp doctor` and install what it reports with `expresspp setup`. Check that `g++ --version` is 13 or newer. For a package build error, the last lines of the log are shown and the full log is in `~/.cache/expresspp/logs/`. Then `expresspp cache clean` and `expresspp install` to start fresh.
+
+:: faq crash
+My server crashes with "Segmentation fault". How do I find out why?
+Build in Debug mode with AddressSanitizer: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-fsanitize=address` and run again; it prints the exact line. Common causes: a lambda that captured a local variable by reference (`[&]`) and runs later, or a reference to something that no longer exists after a `co_await`. See [lifetimes](page:concepts#s-lifetime).
+
+:: faq contribute
+How can I help?
+Use it, report bugs and missing features on GitHub, improve these docs (especially the translations: they were made with AI help and need native speakers), and share what you build.

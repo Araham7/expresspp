@@ -1,0 +1,22 @@
+{
+ "title": "nodemailerpp: nodemailer のようにメールを送る",
+ "nav": "nodemailerpp (nodemailer)",
+ "summary": "テキスト版と HTML 版、CC / BCC、添付ファイル、インライン画像付きのメールを SMTP（Gmail、Outlook、SES、Brevo、自前のサーバー）で送ります。さらに、送信する代わりにメールを JSON や .eml ファイルとして保存する開発用のトランスポートもあります。",
+ "intro": "`nodemailerpp` は正しい MIME のメール（UTF-8 の件名と名前、HTML + テキストの代替、添付ファイル、インライン画像）を組み立て、libcurl で SMTP で送ります。API はおなじみのものです: `createTransport(options)`、次に `sendMail(mail)`。サーバーでは `co_await` し、スクリプトやワーカーでは `.get()` します。",
+ "s-transport": "トランスポート",
+ "createTransport.d1": "SMTP のトランスポート。一度作って再利用してください。典型的な設定: `secure = true` でポート **465**、または `secure = false` でポート **587**（STARTTLS）。587 では `requireTLS = true` を加えて、パスワードが決して平文で送られないようにします。",
+ "createTransport.n1": "ここでは `user` / `pass` は平坦なフィールドです（nodemailer では `auth` の中にネストします）。",
+ "createTransport.n2": "Gmail には、普段のパスワードではなく**アプリパスワード**（Google アカウント → セキュリティ → アプリパスワード）が必要です。",
+ "devTransports.d1": "**何も**送らないトランスポート: 開発とテストで使ってください。ファイルのトランスポートは各メールを `.eml` ファイルとして書き出し、ダブルクリックすればどのメールソフトでも開いて、ユーザーが受け取るものを正確に確認できます。",
+ "verify.d1": "メールを送らずに、SMTP サーバーに到達でき、ログインが通るかを確認します。間違ったパスワードを早めに見つけるため、起動時に呼んでください。",
+ "defaults.d1": "このトランスポーターで送るすべてのメールにマージされるフィールド: 通常は `from` と `replyTo`（nodemailer の `createTransport` の第 2 引数）。",
+ "s-send": "送信",
+ "sendMail.d1": "メールを一通送ります。アドレスは `\"a@b.c\"`、`\"Name <a@b.c>\"`、`\"\\\"Kumar, Ravi\\\" <r@b.c>\"` のいずれでもかまいません。英語以外の名前や件名も正しくエンコードされます。`html` の隣には必ず `text` 版も付けてください: それを好むメールアプリやスパムフィルターがあります。",
+ "attachments.d1": "ディスク（`path`）またはメモリー（`content`。たとえば生成したばかりの PDF）からファイルを添付します。`cid` を付けると、画像は添付ファイルではなく HTML の**中に**表示されます。",
+ "html.d1": "メールを [テンプレート](page:views) として書いて描画すれば、デザイナーは C++ に触れずに編集できます。",
+ "s-errors": "エラー",
+ "Error.d1": "nodemailer と同様のコード: `EAUTH`（ログイン失敗）、`ECONNECTION`、`ETIMEDOUT`、`ETLS`、`EENVELOPE`（不正または拒否された受信者）、`EMESSAGE`（不正なメッセージ。たとえば添付ファイルがない）、`ESEND`。",
+ "buildMessage.d1": "MIME ビルダー単体（テストや独自のトランスポート用）と、アドレスのパーサー。",
+ "s-tips": "リクエストを遅くせずにメールを送る",
+ "queue": "SMTP での送信は 1 秒以上かかることがあり、メールサーバーはときどき一時的に失敗します。サインアップのメール、パスワードリセット、領収書は、[bullmqpp](page:bullmqpp) のキューにジョブとして入れ、ワーカーから再試行付きで送ってください。リクエストはすぐに応答し、SMTP サーバーが不調でもメールは失われません。"
+}

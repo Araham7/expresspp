@@ -1,0 +1,261 @@
+title: Nevla with Express++ (and co_await)
+nav: Nevla + Express++
+summary: Use Nevla inside Express++ handlers without blocking the server: express::nv::use(), coroutines and the ...Async() methods, automatic error responses, nv::body() / nv::query(), and a complete REST API for one resource.
+group: nevla
+repo: expresspp
+check: app
+using: nevla
+nodelabel: Node.js · Express + mongoose
+cpplabel: C++ · Express++ + Nevla
+
+:: p intro
+In Node, `await User.find()` lets the single thread serve other requests while MongoDB works. In Express++ the same thing is written `co_await User.find().execAsync()` inside a **coroutine** handler (a lambda that returns `express::Task<>`). The query runs on Nevla's thread pool, the IO thread keeps serving, and your code continues on the same IO thread when the result is there.
+
+:: h2 s-setup
+Setup
+
+:: api use | express::nv::use(app, uri, db)
+```sig
+#include <express/nevla.hpp>      // link expresspp::nevla and nevla::nevla
+void express::nv::use(App &app, const std::string &uri, const std::string &db = "")
+```
+One call does three things:
+- `nevla::useDrogonLoop()`: after every `co_await` the handler continues on its own IO loop (required, see below).
+- `nevla::connect(uri, db)`.
+- Error mapping for the whole app: `ValidationError` → `400 {"error", "errors": {field: message}}`, `CastError` → 400, `QueryParamError` → 400 (with `"param"`), `FormulaError` → 400, `NotFoundError` → 404, `DuplicateKeyError` → 409, `VersionError` → 409.
+```js
+await mongoose.connect(process.env.MONGODB_URI);
+app.use((err, req, res, next) => {
+  if (err.name === "ValidationError") return res.status(400).json({ error: err.message, errors: err.errors });
+  if (err.code === 11000) return res.status(409).json({ error: "Duplicate" });
+  next(err);
+});
+```
+```cpp
+express::nv::use(app, express::env::get("MONGODB_URI", "memory://dev"), "shop");
+```
+```cmake
+find_package(expresspp CONFIG REQUIRED)
+find_package(nevla CONFIG REQUIRED)
+target_link_libraries(server PRIVATE expresspp::expresspp expresspp::nevla nevla::nevla)
+```
+
+:: api body | express::nv::body(req) / express::nv::query(req)
+```sig
+nevla::Value body(const Req &req);    // request body as Value ({} when empty, 400 on bad JSON)
+nevla::Value query(const Req &req);   // query string as a Value of strings
+```
+Turn the request into a `nevla::Value` for `create`, `updateOne` or `fromQuery`. Thanks to the schema, Nevla casts and validates the values, and unknown fields are dropped (`strict`), so you can pass the body straight in.
+```js
+const u = await User.create(req.body);
+```
+```cpp
+app.post("/users", [](express::Req req, express::Res res) -> express::Task<> {
+    auto u = co_await User.createAsync(express::nv::body(req));
+    res.status(201).json(u.toJSON());
+});
+```
+
+:: h2 s-async
+co_await in handlers
+
+:: api asyncMethods | The ...Async() methods
+```sig
+// Model
+createAsync  insertManyAsync  updateOneAsync  updateManyAsync  deleteOneAsync  deleteManyAsync  countDocumentsAsync
+// Query / QueryOne
+execAsync  leanAsync  countAsync
+// Document
+saveAsync          // Aggregate: execAsync          // TypedQuery: execAsync
+```
+Every blocking method you need in a handler has an `Async` twin. `co_await` it inside a handler that returns `express::Task<>`. Anything else (a method without an Async version) can be wrapped with `co_await nevla::asyncCall([&] { return ...; })`.
+```js
+app.get("/users", async (req, res) => {
+  const users = await User.find({ active: true }).sort("-createdAt").limit(20).lean();
+  const total = await User.countDocuments({ active: true });
+  res.json({ users, total });
+});
+```
+```cpp
+app.get("/users", [](express::Req req, express::Res res) -> express::Task<> {
+    auto users = co_await User.find(nevla::obj("active", true)).sort("-createdAt").limit(20).leanAsync();
+    auto total = co_await User.countDocumentsAsync(nevla::obj("active", true));
+    nevla::Value list = nevla::Value::array();
+    for (auto &u : users) list.push_back(u);
+    res.json(express::obj("users", list, "total", total));
+});
+```
+
+:: warn neverBlock
+Never call the **blocking** versions (`exec()`, `create()`, `save()` ...) directly in a handler: the IO thread would wait for MongoDB and every other request on that thread would wait with it. Blocking calls are fine in `main()`, scripts, tests, [bullmqpp](page:bullmqpp) workers and inside `express::offload`.
+
+:: api asyncCall | nevla::asyncCall(fn)
+```sig
+template <class F> auto asyncCall(F fn) -> Async<decltype(fn())>
+```
+Runs any blocking Nevla code (several calls, a transaction, a method without an Async version) on Nevla's pool, as one `co_await`.
+```js
+const report = await (async () => {
+  const a = await Order.countDocuments({ status: "paid" });
+  const b = await Order.countDocuments({ status: "pending" });
+  return { a, b };
+})();
+```
+```cpp
+app.post("/transfer", [](express::Req req, express::Res res) -> express::Task<> {
+    co_await nevla::asyncCall([] {
+        nevla::transaction([] {
+            Account.updateOne({{"_id", "a"}}, {{"$inc", {{"balance", -100}}}});
+            Account.updateOne({{"_id", "b"}}, {{"$inc", {{"balance", 100}}}});
+        });
+    });
+    res.sendStatus(204);
+});
+```
+
+:: api loop | nevla::useDrogonLoop() / setResumeOn()
+```sig
+void nevla::useDrogonLoop();                                   // <nevla/drogon.hpp>
+void nevla::setResumeOn(std::function<Resumer()> capture);    // for other event loops
+```
+Where should a coroutine continue after `co_await`? By default on the Nevla pool thread that did the work, which is the wrong thread for Drogon. `useDrogonLoop()` (called for you by `express::nv::use`) makes it continue on the IO loop that started it. Only call it yourself when you use Nevla with plain Drogon, without `express::nv::use`. `setResumeOn` is the general version for other frameworks (Boost.Asio ...).
+```js
+// Node: there is only one thread, so this question does not exist
+```
+```cpp check=main
+nevla::useDrogonLoop();
+```
+
+:: api task | nevla::Task<T> / .get()
+```sig
+template <class T = void> class Task;   // a coroutine type for code without a framework
+T Async<T>::get();                      // run here and wait (outside coroutines)
+```
+Outside Express++ (a CLI tool, a test) you can write your own coroutines with `nevla::Task<T>` and run one with `.get()`. Any `Async<T>` can also simply be `.get()`-ed to run it right here.
+```js
+async function countAdults() { return User.countDocuments({ age: { $gte: 18 } }); }
+const n = await countAdults();
+```
+```cpp check=top
+nevla::Task<int64_t> countAdults() {
+    auto n = co_await User.find("age >= 18").countAsync();
+    co_return n;
+}
+int main() {
+    int64_t n = countAdults().get();
+    int64_t m = User.countDocumentsAsync().get();
+}
+```
+
+:: h2 gcc13
+GCC 13: no braces inside co_await
+
+:: p gcc13Text
+GCC 13 has a compiler bug: a braced list like `{{"name", "Asha"}}` **inside** a `co_await` expression crashes the compiler ("internal compiler error"). GCC 14+ and Clang are fine. Two easy ways around it, both shown above: use `nevla::obj(...)` / `nevla::arr(...)` (and `express::obj`), or build the value on its own line first.
+
+```cpp check=none
+auto u = co_await User.findOne({{"email", e}}).execAsync();          // GCC 13: internal compiler error
+```
+```cpp check=coro
+std::string e = "a@x.in";
+auto u = co_await User.findOne(nevla::obj("email", e)).execAsync();   // OK everywhere
+nevla::Value filter = {{"email", e}};
+auto v = co_await User.findOne(filter).execAsync();                   // OK everywhere
+```
+
+:: h2 s-crud
+A complete REST API for one resource
+
+:: p crud
+Everything together: a `products` resource with list (paginated, filterable), get, create, update and delete. Errors (bad id, validation, duplicates, not found) need no code at all thanks to `express::nv::use`.
+
+```js
+const productSchema = new Schema({
+  name: { type: String, required: true, trim: true },
+  sku: { type: String, required: true, unique: true, uppercase: true },
+  price: { type: Number, required: true, min: 0 },
+  stock: { type: Number, default: 0, min: 0 },
+}, { timestamps: true });
+const Product = mongoose.model("Product", productSchema);
+
+const r = express.Router();
+r.get("/", async (req, res) => {
+  const page = Number(req.query.page || 1);
+  const items = await Product.find().sort("-createdAt").skip((page - 1) * 20).limit(20).lean();
+  res.json(items);
+});
+r.get("/:id", async (req, res) => res.json(await Product.findById(req.params.id).orFail()));
+r.post("/", async (req, res) => res.status(201).json(await Product.create(req.body)));
+r.patch("/:id", async (req, res) =>
+  res.json(await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true }).orFail()));
+r.delete("/:id", async (req, res) => { await Product.findByIdAndDelete(req.params.id).orFail(); res.sendStatus(204); });
+app.use("/api/products", r);
+```
+```cpp check=file
+#include <express/express.hpp>
+#include <express/nevla.hpp>
+using namespace nevla;
+
+Model Product = model("Product", Schema({
+    {"name", String().required().trim()},
+    {"sku", String().required().unique().uppercase()},
+    {"price", Number().required().min(0)},
+    {"stock", Int().def(0).min(0)},
+}, {.timestamps = true}));
+
+express::Router productsRouter() {
+    express::Router r;
+    r.get("/", [](express::Req req, express::Res res) -> express::Task<> {
+        auto params = req.queries();
+        std::map<std::string, std::string> q(params.begin(), params.end());
+        Page page = co_await nevla::asyncCall([q] {
+            return Product.fromQuery(q, {.allow = {"name", "price", "stock", "createdAt"}, .defaultSort = "-createdAt"});
+        });
+        res.json(page.toJSON());
+    });
+    r.get("/:id", [](express::Req req, express::Res res) -> express::Task<> {
+        auto p = co_await Product.findById(req.param("id")).execAsync();
+        if (!p) throw express::HttpError(404, "Product not found");
+        res.json(p->toJSON());
+    });
+    r.post("/", [](express::Req req, express::Res res) -> express::Task<> {
+        auto p = co_await Product.createAsync(express::nv::body(req));
+        res.status(201).json(p.toJSON());
+    });
+    r.patch("/:id", [](express::Req req, express::Res res) -> express::Task<> {
+        std::string id = req.param("id");
+        nevla::Value changes = express::nv::body(req);
+        auto p = co_await nevla::asyncCall([id, changes] {
+            return Product.findByIdAndUpdate(id, changes, {.returnNew = true, .runValidators = true});
+        });
+        if (!p) throw express::HttpError(404, "Product not found");
+        res.json(p->toJSON());
+    });
+    r.del("/:id", [](express::Req req, express::Res res) -> express::Task<> {
+        int64_t n = co_await Product.deleteOneAsync(nevla::obj("_id", req.param("id")));
+        if (n == 0) throw express::HttpError(404, "Product not found");
+        res.sendStatus(204);
+    });
+    return r;
+}
+
+int main() {
+    express::App app;
+    app.use(express::logger("dev"));
+    app.use(express::json());
+    express::nv::use(app, express::env::get("MONGODB_URI", "memory://shop"));
+    app.use("/api/products", productsRouter());
+    app.listen(3000);
+}
+```
+
+:: table answers
+What clients get, with no error code written by you:
+| Request | Response |
+|---|---|
+| `POST /api/products` without `name` | `400 {"error": "...", "errors": {"name": "Path `name` is required."}}` |
+| `POST` with a `sku` that exists | `409 {"error": "E11000 duplicate key error ..."}` |
+| `GET /api/products/not-an-id` | `404 {"error": "Product not found"}` (an invalid id simply matches nothing) |
+| `GET /api/products/<unknown id>` | `404 {"error": "Product not found"}` |
+| `GET /api/products?price[lt]=500&sort=price&page=2` | `200` page of results |
+| `GET /api/products?password=x` | `400 {"error": "nevla: filtering by \"password\" is not allowed", "param": "password"}` |

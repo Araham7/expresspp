@@ -1,0 +1,18 @@
+{
+ "title": "Rate limiting: express::rateLimit()",
+ "nav": "Rate limit",
+ "summary": "एक client एक time window में कितनी requests भेज सकता है, उसकी सीमा लगाएँ, express-rate-limit जैसी। Login brute-force से बचाव, standard RateLimit headers, अपनी keys और responses, और कई servers के लिए shared store।",
+ "intro": "Rate limiter एक time window में हर client (default रूप से हर IP address) की requests गिनता है। सीमा से ऊपर client को window खत्म होने तक `Retry-After` header के साथ `429 Too Many Requests` मिलता है। पूरी API के लिए ढीली सीमा और login, sign-up और password reset के लिए सख्त सीमा इस्तेमाल करें।",
+ "rateLimit.d1": "एक limiter बनाता है। इसे किसी भी middleware की तरह इस्तेमाल करें: पूरी app, एक router या एक route के लिए। हर `rateLimit(...)` call के **अपने** counters होते हैं।",
+ "options.d1": "Option के नाम express-rate-limit जैसे ही हैं। Window fixed है: client की पहली request से शुरू होती है और `windowMs` के बाद reset होती है।",
+ "headers.d1": "`standardHeaders` (default रूप से चालू) के साथ हर response client को उसका quota बताता है, ताकि समझदार client block होने से पहले धीमा हो जाए।",
+ "s-login": "Login brute-force से बचाव",
+ "skipSuccessful.d1": "सिर्फ़ fail हुई requests (status 400 और ऊपर) गिनी जाती हैं। सही password डालने वाला user कभी block नहीं होता; passwords आज़माने वाला attacker 5 failures के बाद रुक जाता है। `skipFailedRequests` इसका उल्टा है।",
+ "s-custom": "Keys, skip करना, अपने जवाब",
+ "keyGenerator.d1": "\"Client\" क्या है। Default IP address है। उसकी जगह हर user, हर API key या हर route के हिसाब से सीमा लगाएँ।",
+ "keyGenerator.n1": "Nginx या load balancer के पीछे हर request में proxy का IP होता है। `app.set(\"trust proxy\", true)` चालू करें, वरना सब एक ही counter share करेंगे।",
+ "skip.d1": "जिन requests के लिए function `true` लौटाता है वे गिनी नहीं जातीं और कभी block नहीं होतीं: health checks, आपके office का IP, internal services।",
+ "handler.d1": "सीमा लगने पर आपका अपना response (HTML page, अलग JSON आकार)। इसके चलने तक `Retry-After` पहले से set होता है।",
+ "s-store": "Stores: एक server या कई",
+ "store.d1": "Default `MemoryStore` counters server process के अंदर रखता है: एक server के लिए बढ़िया, लेकिन कई servers के साथ हर एक अलग गिनता है, और restart सब भुला देता है। Cluster के लिए `RateLimitStore` को Redis (`INCR` + `PEXPIRE`) पर implement करें और `.store` के रूप में दें। `rateLimit()` store भी लौटाता है, ताकि आप किसी client को हाथ से reset कर सकें (जैसे सफल password reset के बाद)।"
+}

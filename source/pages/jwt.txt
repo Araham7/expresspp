@@ -1,0 +1,277 @@
+title: JWT authentication: express::jwt and express::auth()
+nav: JWT (jsonwebtoken)
+summary: Create and check JSON Web Tokens (sign, verify, decode) and protect routes with the auth() middleware, like jsonwebtoken + express-jwt. Tokens are standard: Node and C++ accept each other's tokens.
+group: security
+repo: expresspp
+check: main
+
+:: p intro
+A JWT is a signed piece of JSON, for example `{"id": 7, "role": "admin"}`. The server gives it to the client after login. The client sends it back with every request in the header `Authorization: Bearer <token>`. The server checks the signature and knows who is calling, without a session store. `express::jwt` is `jsonwebtoken`, and `express::auth()` is `express-jwt`.
+
+:: warn readable
+The payload of a JWT is only **signed, not encrypted**: anyone holding the token can read it (paste one into jwt.io). Never put passwords or private data in it. Keep the secret long and random, in `.env`.
+
+:: h2 s-flow
+The whole login flow
+
+:: compare flow
+```js
+const jwt = require("jsonwebtoken");
+const { expressjwt } = require("express-jwt");
+const secret = process.env.JWT_SECRET;
+
+app.post("/login", async (req, res) => {
+  const user = await User.findOne({ email: req.body.email }).select("+password");
+  if (!user || !(await argon2.verify(user.password, req.body.password)))
+    return res.status(401).json({ error: "Wrong email or password" });
+  const token = jwt.sign({ id: user.id, role: user.role }, secret, { expiresIn: "7d" });
+  res.json({ token });
+});
+
+app.use("/api", expressjwt({ secret, algorithms: ["HS256"] }));
+app.get("/api/me", (req, res) => res.json(req.auth));
+```
+```cpp check=app
+std::string secret = express::env::get("JWT_SECRET", "dev-secret");
+
+app.post("/login", [secret](express::Req req, express::Res res) -> express::Task<> {
+    const express::Json &body = req.json();
+    auto user = co_await User.findOne(nevla::obj("email", body["email"].asString())).select("+password").execAsync();
+    if (!user || !co_await express::hash::verifyAsync(body["password"].asString(), user->get<std::string>("password")))
+        throw express::HttpError(401, "Wrong email or password");
+    std::string token = express::jwt::sign(express::obj("id", user->id(), "role", user->get<std::string>("role")),
+                                           secret, {.expiresIn = "7d"});
+    res.json(express::obj("token", token));
+});
+
+app.use("/api", express::auth({.secret = secret}));
+app.get("/api/me", [](express::Req req, express::Res res) { res.json(express::jwt::user(req)); });
+```
+
+:: h2 s-tokens
+Creating and checking tokens
+
+:: api sign | express::jwt::sign(payload, secret, options)
+```sig
+std::string sign(const express::Json &payload, const std::string &secretOrKey, const SignOptions &o = {})
+
+struct SignOptions {
+    std::string algorithm = "HS256";   // HS256 | HS384 | HS512 | RS256
+    std::string expiresIn;             // "15m" "12h" "7d" ... ; "" = never expires
+    std::string notBefore;             // not valid before now + this
+    std::string issuer, subject, audience, jwtid, keyid;
+    bool noTimestamp = false;          // true: no "iat" claim
+};
+```
+Creates a token. The payload must be a JSON **object**. `iat` (issued at) is added automatically, `exp` / `nbf` / `iss` / `sub` / `aud` / `jti` from the options, `kid` goes into the header. For `RS256` pass a PEM **private** key instead of a secret.
+- Durations: `"60"` or `"60s"` (seconds), `"15m"`, `"12h"`, `"7d"`, `"2w"`, `"1y"`.
+- Give tokens a short life (minutes to days). There is no way to "take back" a token before it expires except a revoke list (see `isRevoked`).
+```js
+const token = jwt.sign({ id: 7, role: "admin" }, secret, { expiresIn: "15m", issuer: "shop-api" });
+```
+```cpp
+std::string token = express::jwt::sign(express::obj("id", 7, "role", "admin"), secret,
+                                       {.expiresIn = "15m", .issuer = "shop-api"});
+```
+
+:: api verify | express::jwt::verify(token, secret, options)
+```sig
+express::Json verify(const std::string &token, const std::string &secretOrKey, const VerifyOptions &o = {})
+
+struct VerifyOptions {
+    std::vector<std::string> algorithms{"HS256"};   // accepted algorithms
+    std::string issuer, subject, audience;          // must match if set
+    long long clockTolerance = 0;                   // seconds of slack for exp / nbf
+    std::string maxAge;                             // reject tokens older than this ("1d")
+    bool ignoreExpiration = false;
+};
+```
+Checks the signature, the algorithm, `exp`, `nbf` and the claims you ask for, and returns the payload. Any problem throws an `express::jwt::Error`, which is an [HttpError](page:errors#HttpError) with status **401**: inside a handler an invalid token automatically becomes a 401 response. The messages are the same as `jsonwebtoken`'s.
+- The algorithm `none` is always rejected, and only algorithms in `algorithms` are accepted, which blocks the well-known "algorithm confusion" attacks.
+```js
+try {
+  const payload = jwt.verify(token, secret, { algorithms: ["HS256"], issuer: "shop-api" });
+} catch (e) {
+  if (e.name === "TokenExpiredError") console.log("expired at", e.expiredAt);
+}
+```
+```cpp
+std::string token = express::jwt::sign(express::obj("id", 7), secret, {.expiresIn = "15m", .issuer = "shop-api"});
+try {
+    express::Json payload = express::jwt::verify(token, secret, {.algorithms = {"HS256"}, .issuer = "shop-api"});
+    std::cout << payload["id"].asInt() << "\n";
+} catch (const express::jwt::TokenExpiredError &e) {
+    std::cout << "expired at " << e.expiredAt() << "\n";
+} catch (const express::jwt::Error &e) {
+    std::cout << "invalid: " << e.what() << "\n";
+}
+```
+
+:: api errors | jwt::Error / TokenExpiredError / NotBeforeError
+```sig
+class Error : public express::HttpError;            // status 401
+class TokenExpiredError : public Error { long long expiredAt() const; };   // "jwt expired"
+class NotBeforeError : public Error { long long date() const; };           // "jwt not active"
+```
+Messages you can meet: `jwt expired`, `jwt not active`, `invalid signature`, `jwt malformed`, `jwt must be provided`, `invalid algorithm`, `jwt audience invalid. expected: ...`, `jwt issuer invalid. expected: ...`, `jwt subject invalid. expected: ...`. Times are Unix seconds.
+```js
+// e.name: "TokenExpiredError" | "NotBeforeError" | "JsonWebTokenError"
+```
+```cpp
+try {
+    express::jwt::verify("not.a.token", secret);
+} catch (const express::jwt::Error &e) {
+    std::cout << e.status() << " " << e.what() << "\n";   // 401 jwt malformed
+}
+```
+
+:: api decode | express::jwt::decode(token) / decodeHeader(token)
+```sig
+express::Json decode(const std::string &token)
+express::Json decodeHeader(const std::string &token)
+```
+Reads the payload (or the header) **without checking anything**. Only for display and debugging: never trust a decoded value for access decisions. Throws `jwt::Error` if the text is not a JWT at all.
+```js
+const payload = jwt.decode(token);
+const { header } = jwt.decode(token, { complete: true });
+```
+```cpp
+std::string token = express::jwt::sign(express::obj("id", 7), secret);
+express::Json payload = express::jwt::decode(token);
+express::Json header = express::jwt::decodeHeader(token);   // {"alg":"HS256","typ":"JWT"}
+```
+
+:: api parseDuration | express::jwt::parseDuration(text)
+```sig
+long long parseDuration(const std::string &text)
+```
+Turns `"7d"` into `604800` (seconds). The same units as `expiresIn`. Throws `std::invalid_argument` on junk. Handy for cookie lifetimes that should match the token.
+```js
+const ms = require("ms");
+ms("7d") / 1000;   // 604800
+```
+```cpp
+long long seconds = express::jwt::parseDuration("7d");   // 604800
+```
+
+:: h2 s-auth
+Protecting routes
+
+:: api auth | express::auth(options)
+```sig
+Middleware auth(AuthOptions o)
+
+struct AuthOptions {
+    std::string secret;                               // HS secret or RS256 PEM public key (required)
+    std::vector<std::string> algorithms{"HS256"};
+    bool credentialsRequired = true;                  // false: no token -> continue without user
+    std::string cookie;                               // also look for the token in this cookie
+    std::string property = "user";                    // where the payload is stored
+    std::string issuer, audience;
+    std::function<std::string(const Req &)> getToken; // your own way to find the token
+    std::function<bool(const Req &, const express::Json &)> isRevoked;   // true = reject
+};
+```
+Reads `Authorization: Bearer <token>` (or the cookie), verifies it, and stores the payload on the request. No token → `401 No authorization token was found`. A header that is not `Bearer ...` → `401 Format is Authorization: Bearer [token]`. Bad or expired token → 401 with the reason.
+```js
+app.use("/api", expressjwt({ secret, algorithms: ["HS256"] }));
+app.use("/api", expressjwt({ secret, algorithms: ["HS256"], credentialsRequired: false }));
+```
+```cpp
+express::App app;
+app.use("/api", express::auth({.secret = secret}));
+app.use("/public", express::auth({.secret = secret, .credentialsRequired = false}));
+```
+
+:: api user | express::jwt::user(req, property)
+```sig
+const express::Json &user(const Req &req, const std::string &property = "user")
+```
+The verified payload that `auth()` stored (express-jwt puts it in `req.auth`). A null value when there was none, for example with `credentialsRequired = false` and no token.
+```js
+app.get("/api/me", (req, res) => res.json({ id: req.auth.id, role: req.auth.role }));
+```
+```cpp
+express::App app;
+app.get("/api/me", [](express::Req req, express::Res res) {
+    const express::Json &me = express::jwt::user(req);
+    res.json(express::obj("id", me["id"], "role", me["role"]));
+});
+```
+
+:: api roles | Checking roles
+```sig
+// a tiny middleware factory
+express::Middleware requireRole(std::string role);
+```
+`auth()` answers "who is it?". "May they do this?" is your own small middleware that reads the payload.
+```js
+const requireRole = (role) => (req, res, next) =>
+  req.auth?.role === role ? next() : res.status(403).json({ error: "Forbidden" });
+app.delete("/api/users/:id", requireRole("admin"), deleteUser);
+```
+```cpp check=top
+express::Middleware requireRole(std::string role) {
+    return [role](express::Req req, express::Res res, express::Next next) {
+        if (express::jwt::user(req)["role"].asString() != role) throw express::HttpError(403, "Forbidden");
+        next();
+    };
+}
+int main() {
+    express::App app;
+    app.use("/api", express::auth({.secret = secret}));
+    app.del("/api/users/:id", requireRole("admin"), [](express::Req, express::Res res) { res.sendStatus(204); });
+}
+```
+
+:: api cookieToken | Token in an httpOnly cookie
+```sig
+express::auth({.secret = secret, .cookie = "token"})
+```
+For browser apps an `httpOnly` cookie is safer than `localStorage` (JavaScript, including injected scripts, cannot read it). With `.cookie` set, the middleware also looks there when there is no `Authorization` header.
+```js
+res.cookie("token", token, { httpOnly: true, secure: true, sameSite: "strict", maxAge: 7 * 864e5 });
+app.use(expressjwt({ secret, algorithms: ["HS256"], getToken: (req) => req.cookies.token }));
+```
+```cpp
+express::App app;
+app.post("/login", [](express::Req, express::Res res) {
+    std::string token = express::jwt::sign(express::obj("id", 7), secret, {.expiresIn = "7d"});
+    res.cookie("token", token, {.httpOnly = true, .secure = true, .maxAge = 7 * 86400, .sameSite = "Strict"});
+    res.sendStatus(204);
+});
+app.use(express::auth({.secret = secret, .cookie = "token"}));
+```
+
+:: api isRevoked | isRevoked (logout)
+```sig
+.isRevoked = [](const express::Req &req, const express::Json &payload) -> bool { ... }
+```
+Called after a token passed all checks. Return `true` to reject it (`401 The token has been revoked.`). Use a set of logged-out token ids (`jti`), or compare `iat` with the user's "logged out everywhere at" time.
+```js
+expressjwt({ secret, algorithms: ["HS256"], isRevoked: async (req, token) => revoked.has(token.payload.jti) });
+```
+```cpp
+static std::set<std::string> revoked;   // in a real app: Redis or the database
+express::App app;
+app.use(express::auth({.secret = secret, .isRevoked = [](const express::Req &, const express::Json &p) {
+    return revoked.count(p["jti"].asString()) > 0;
+}}));
+```
+
+:: api rs256 | RS256: public / private keys
+```sig
+express::jwt::sign(payload, privatePem, {.algorithm = "RS256"});
+express::jwt::verify(token, publicPem, {.algorithms = {"RS256"}});
+```
+With RS256 one service signs with a private key, and many services verify with the public key, without ever knowing the private one. Keys are PEM text (`-----BEGIN PRIVATE KEY-----` ...). Create a pair with `openssl genpkey -algorithm RSA -out private.pem` and `openssl rsa -in private.pem -pubout -out public.pem`.
+```js
+const token = jwt.sign(payload, privateKey, { algorithm: "RS256" });
+jwt.verify(token, publicKey, { algorithms: ["RS256"] });
+```
+```cpp
+std::string privatePem = "-----BEGIN PRIVATE KEY-----\n...";
+std::string publicPem = "-----BEGIN PUBLIC KEY-----\n...";
+std::string token = express::jwt::sign(express::obj("id", 7), privatePem, {.algorithm = "RS256"});
+express::Json p = express::jwt::verify(token, publicPem, {.algorithms = {"RS256"}});
+```

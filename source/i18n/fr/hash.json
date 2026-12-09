@@ -1,0 +1,21 @@
+{
+ "title": "Hachage de mots de passe : express::hash",
+ "nav": "Mots de passe (argon2 / bcrypt)",
+ "summary": "Stockez les mots de passe en sécurité avec argon2id (la meilleure pratique actuelle), vérifiez les anciens hachages bcrypt d'une application Node et mettez-les à niveau à la connexion. Des versions asynchrones qui ne bloquent jamais le serveur.",
+ "intro": "Ne stockez jamais un mot de passe lui-même, ni un simple `sha256` de celui-ci : ils se cassent en quelques secondes. Une fonction de hachage de mots de passe est lente **volontairement** et ajoute un sel aléatoire. `express::hash` utilise **argon2id** (libsodium) par défaut et comprend aussi **bcrypt**. Les hachages sont des chaînes standard, identiques à ce qu'écrivent les paquets `argon2` et `bcrypt` / `bcryptjs` de Node : les utilisateurs d'une application Node existante peuvent se connecter à l'application C++ avec leurs anciens mots de passe.",
+ "async": "Le hachage prend environ 50 à 100 ms par conception. Dans un handler de requête, utilisez toujours les versions `...Async` avec `co_await` : elles s'exécutent sur un pool de workers et le thread IO continue de servir d'autres requêtes. Les versions bloquantes sont destinées aux scripts, aux tests et aux outils en ligne de commande.",
+ "s-async": "Dans les handlers (asynchrone)",
+ "makeAsync.d1": "Hache un mot de passe avec argon2id sur le pool de workers. Le résultat ressemble à `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>` : algorithme, paramètres et sel sont tous inclus, vous stockez donc uniquement cette chaîne.",
+ "verifyAsync.d1": "`true` quand le mot de passe correspond au hachage stocké. Fonctionne avec les hachages argon2id, argon2i **et** bcrypt. Un hachage cassé ou inconnu renvoie `false` (pas d'exception). La comparaison se fait en temps constant.",
+ "bcryptAsync.d1": "Crée un hachage **bcrypt** (`$2b$10$...`). Uniquement pour la compatibilité avec un système qui exige bcrypt ; pour du nouveau code, utilisez `makeAsync` (argon2id). bcrypt ne regarde que les 72 premiers octets d'un mot de passe.",
+ "s-sync": "Versions bloquantes (scripts et tests)",
+ "make.d1": "Comme ci-dessus, mais elles bloquent le thread appelant. Parfait dans `main()`, un script de seed, un outil CLI ou un test unitaire.",
+ "s-upgrade": "Réglages et mise à niveau des anciens hachages",
+ "options.d1": "Les valeurs par défaut suivent les recommandations actuelles. Plus de mémoire et plus d'itérations rendent le cassage plus difficile, mais aussi chaque connexion plus lente. Mesurez sur votre serveur : visez 50 à 250 ms par hachage. Les anciens hachages continuent de fonctionner si vous changez les réglages, car chaque hachage stocke les siens.",
+ "needsRehash.d1": "`needsRehash` vaut `true` pour les hachages bcrypt et pour les hachages argon2 produits avec des réglages plus faibles que `o`. Au moment où un utilisateur se connecte, vous connaissez le mot de passe en clair : c'est le moment de remplacer un ancien hachage par un nouveau. Les utilisateurs passent à argon2id sans s'en apercevoir.",
+ "s-tips": "Bonnes pratiques",
+ "tips.i1": "Donnez la même erreur pour \"e-mail inconnu\" et \"mot de passe incorrect\" (`Wrong email or password`), pour que les attaquants ne puissent pas découvrir quels e-mails sont inscrits.",
+ "tips.i2": "Protégez la route de connexion avec [rateLimit](page:rate-limit#skipSuccessful).",
+ "tips.i3": "Marquez le champ mot de passe `select(false)` dans le [schéma](page:nevla-schema), pour qu'il ne soit jamais envoyé aux clients par accident, et demandez-le avec `.select(\"+password\")` seulement à la connexion.",
+ "tips.i4": "Vérifiez la longueur du mot de passe à l'inscription avec [validate](page:validate) (`v::string().min(8).max(128)`) : des entrées très longues ralentissent le hachage."
+}

@@ -1,0 +1,132 @@
+title: Password hashing: express::hash
+nav: Passwords (argon2 / bcrypt)
+summary: Store passwords safely with argon2id (the current best practice), verify old bcrypt hashes from a Node app, and upgrade them at login. Async versions that never block the server.
+group: security
+repo: expresspp
+check: main
+
+:: p intro
+Never store a password itself, and never a plain `sha256` of it: those are cracked in seconds. A password hash function is slow **on purpose** and adds a random salt. `express::hash` uses **argon2id** (libsodium) by default and also understands **bcrypt**. Hashes are standard strings, the same as Node's `argon2` and `bcrypt` / `bcryptjs` packages write, so users of an existing Node app can log in to the C++ app with their old passwords.
+
+:: warn async
+Hashing takes about 50 to 100 ms by design. In a request handler always use the `...Async` versions with `co_await`: they run on a worker pool so the IO thread keeps serving other requests. The blocking versions are for scripts, tests and command-line tools.
+
+:: h2 s-async
+In handlers (async)
+
+:: api makeAsync | co_await express::hash::makeAsync(password)
+```sig
+Offload<std::string> makeAsync(std::string password, Argon2Options o = {})
+```
+Hashes a password with argon2id on the worker pool. The result looks like `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>`: algorithm, settings and salt are all inside, so you store just this one string.
+```js
+const argon2 = require("argon2");
+app.post("/signup", async (req, res) => {
+  const hash = await argon2.hash(req.body.password);
+  await User.create({ email: req.body.email, password: hash });
+  res.sendStatus(201);
+});
+```
+```cpp check=coro
+std::string hash = co_await express::hash::makeAsync(req.json()["password"].asString());
+co_await User.createAsync(nevla::obj("email", req.json()["email"].asString(), "password", hash));
+res.sendStatus(201);
+```
+
+:: api verifyAsync | co_await express::hash::verifyAsync(password, hash)
+```sig
+Offload<bool> verifyAsync(std::string password, std::string hash)
+```
+`true` when the password matches the stored hash. Works for argon2id, argon2i **and** bcrypt hashes. A broken or unknown hash returns `false` (no exception). The comparison is constant-time.
+```js
+const ok = await argon2.verify(user.password, req.body.password);   // note: hash first in argon2
+const ok2 = await bcrypt.compare(req.body.password, user.password); // password first in bcrypt
+```
+```cpp check=coro
+std::string stored = "$argon2id$v=19$m=65536,t=3,p=1$...";
+bool ok = co_await express::hash::verifyAsync(req.json()["password"].asString(), stored);
+if (!ok) throw express::HttpError(401, "Wrong email or password");
+```
+
+:: api bcryptAsync | co_await express::hash::bcryptAsync(password, rounds)
+```sig
+Offload<std::string> bcryptAsync(std::string password, int rounds = 10)
+```
+Creates a **bcrypt** hash (`$2b$10$...`). Only for compatibility with a system that requires bcrypt; for new code use `makeAsync` (argon2id). bcrypt only looks at the first 72 bytes of a password.
+```js
+const hash = await bcrypt.hash(password, 10);
+```
+```cpp check=coro
+std::string hash = co_await express::hash::bcryptAsync("secret123", 12);
+```
+
+:: h2 s-sync
+Blocking versions (scripts and tests)
+
+:: api make | make / verify / bcrypt
+```sig
+std::string make(const std::string &password, const Argon2Options &o = {})
+bool verify(const std::string &password, const std::string &hash)
+std::string bcrypt(const std::string &password, int rounds = 10)
+```
+The same as above, but they block the calling thread. Fine in `main()`, a seed script, a CLI tool or a unit test.
+```js
+const hash = await argon2.hash("secret123");
+console.log(await argon2.verify(hash, "secret123"));
+```
+```cpp
+std::string h = express::hash::make("secret123");
+std::cout << express::hash::verify("secret123", h) << "\n";   // 1
+std::cout << express::hash::verify("wrong", h) << "\n";       // 0
+```
+
+:: h2 s-upgrade
+Settings and upgrading old hashes
+
+:: api options | Argon2Options
+```sig
+struct Argon2Options {
+    unsigned long long opsLimit = 3;     // iterations (t)
+    size_t memLimitKiB = 64 * 1024;      // memory (m): 64 MiB
+};
+```
+The defaults follow current recommendations. More memory and more iterations make cracking harder but also every login slower. Measure on your server: aim for 50 to 250 ms per hash. Old hashes keep working when you change the settings, because each hash stores its own.
+```js
+await argon2.hash(password, { timeCost: 4, memoryCost: 128 * 1024 });
+```
+```cpp
+std::string h = express::hash::make("secret123", {.opsLimit = 4, .memLimitKiB = 128 * 1024});
+```
+
+:: api needsRehash | needsRehash(hash, options) / algorithm(hash)
+```sig
+bool needsRehash(const std::string &hash, const Argon2Options &o = {})
+std::string algorithm(const std::string &hash)    // "argon2id" | "argon2i" | "bcrypt" | ""
+```
+`needsRehash` is `true` for bcrypt hashes and for argon2 hashes made with weaker settings than `o`. The moment a user logs in you know the plain password, so that is the time to replace an old hash with a new one: users move to argon2id without noticing.
+```js
+if (argon2.needsRehash(user.password)) {
+  user.password = await argon2.hash(req.body.password);
+  await user.save();
+}
+```
+```cpp check=coro
+auto user = co_await User.findOne(nevla::obj("email", req.json()["email"].asString())).select("+password").execAsync();
+std::string password = req.json()["password"].asString();
+if (!user || !co_await express::hash::verifyAsync(password, user->get<std::string>("password")))
+    throw express::HttpError(401, "Wrong email or password");
+if (express::hash::needsRehash(user->get<std::string>("password"))) {
+    user->set("password", co_await express::hash::makeAsync(password));
+    co_await user->saveAsync();
+}
+res.json(express::obj("ok", true, "was", express::hash::algorithm(user->get<std::string>("password"))));
+```
+
+:: h2 s-tips
+Good practice
+
+:: list tips
+- Give the same error for "unknown email" and "wrong password" (`Wrong email or password`), so attackers cannot find out which emails are registered.
+- Protect the login route with [rateLimit](page:rate-limit#skipSuccessful).
+- Mark the password field `select(false)` in the [schema](page:nevla-schema), so it is never sent to clients by accident, and ask for it with `.select("+password")` only at login.
+- Check password length on sign-up with [validate](page:validate) (`v::string().min(8).max(128)`): very long inputs make hashing slower.

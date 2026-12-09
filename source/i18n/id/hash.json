@@ -1,0 +1,21 @@
+{
+ "title": "Hashing password: express::hash",
+ "nav": "Password (argon2 / bcrypt)",
+ "summary": "Simpan password dengan aman memakai argon2id (praktik terbaik saat ini), verifikasi hash bcrypt lama dari aplikasi Node, dan tingkatkan saat login. Versi async yang tidak pernah memblokir server.",
+ "intro": "Jangan pernah menyimpan password itu sendiri, dan jangan pernah `sha256` polosnya: keduanya bisa dibobol dalam hitungan detik. Fungsi hash password **sengaja** lambat dan menambahkan salt acak. `express::hash` memakai **argon2id** (libsodium) secara default dan juga memahami **bcrypt**. Hash-nya berupa string standar, sama dengan yang ditulis paket `argon2` dan `bcrypt` / `bcryptjs` milik Node, sehingga pengguna aplikasi Node yang sudah ada bisa login ke aplikasi C++ dengan password lama mereka.",
+ "async": "Hashing memakan waktu sekitar 50 sampai 100 ms secara desain. Di request handler selalu gunakan versi `...Async` dengan `co_await`: versi itu berjalan di worker pool sehingga thread IO tetap melayani request lain. Versi yang memblokir untuk script, test, dan alat command-line.",
+ "s-async": "Di handler (async)",
+ "makeAsync.d1": "Melakukan hash password dengan argon2id di worker pool. Hasilnya seperti `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>`: algoritma, pengaturan, dan salt semuanya ada di dalamnya, jadi Anda cukup menyimpan satu string ini.",
+ "verifyAsync.d1": "`true` jika password cocok dengan hash yang tersimpan. Bekerja untuk hash argon2id, argon2i, **dan** bcrypt. Hash yang rusak atau tidak dikenal mengembalikan `false` (tanpa exception). Perbandingannya constant-time.",
+ "bcryptAsync.d1": "Membuat hash **bcrypt** (`$2b$10$...`). Hanya untuk kompatibilitas dengan sistem yang mewajibkan bcrypt; untuk kode baru gunakan `makeAsync` (argon2id). bcrypt hanya melihat 72 byte pertama password.",
+ "s-sync": "Versi yang memblokir (script dan test)",
+ "make.d1": "Sama seperti di atas, tetapi memblokir thread pemanggil. Tidak masalah di `main()`, script seed, alat CLI, atau unit test.",
+ "s-upgrade": "Pengaturan dan meningkatkan hash lama",
+ "options.d1": "Default-nya mengikuti rekomendasi terkini. Lebih banyak memori dan iterasi membuat pembobolan lebih sulit tetapi juga membuat setiap login lebih lambat. Ukur di server Anda: targetkan 50 sampai 250 ms per hash. Hash lama tetap berfungsi ketika Anda mengubah pengaturan, karena setiap hash menyimpan pengaturannya sendiri.",
+ "needsRehash.d1": "`needsRehash` bernilai `true` untuk hash bcrypt dan untuk hash argon2 yang dibuat dengan pengaturan lebih lemah dari `o`. Saat pengguna login Anda mengetahui password polosnya, jadi itulah saatnya mengganti hash lama dengan yang baru: pengguna berpindah ke argon2id tanpa menyadarinya.",
+ "s-tips": "Praktik yang baik",
+ "tips.i1": "Berikan error yang sama untuk \"email tidak dikenal\" dan \"password salah\" (`Wrong email or password`), agar penyerang tidak bisa mengetahui email mana yang terdaftar.",
+ "tips.i2": "Lindungi route login dengan [rateLimit](page:rate-limit#skipSuccessful).",
+ "tips.i3": "Tandai field password dengan `select(false)` di [skema](page:nevla-schema), agar tidak pernah terkirim ke klien secara tidak sengaja, dan minta dengan `.select(\"+password\")` hanya saat login.",
+ "tips.i4": "Periksa panjang password saat pendaftaran dengan [validate](page:validate) (`v::string().min(8).max(128)`): input yang sangat panjang membuat hashing lebih lambat."
+}

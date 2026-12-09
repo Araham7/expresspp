@@ -1,0 +1,18 @@
+{
+ "title": "Limite de requisições: express::rateLimit()",
+ "nav": "Limite de requisições",
+ "summary": "Limite quantas requisições um cliente pode enviar por janela de tempo, como o express-rate-limit. Proteção contra força bruta no login, cabeçalhos RateLimit padrão, chaves e respostas personalizadas, e um armazenamento compartilhado para vários servidores.",
+ "intro": "Um limitador conta as requisições por cliente (por padrão por endereço IP) em uma janela de tempo. Acima do limite o cliente recebe `429 Too Many Requests` com um cabeçalho `Retry-After` até a janela acabar. Use um limite folgado para a API inteira e um rígido para login, cadastro e redefinição de senha.",
+ "rateLimit.d1": "Cria um limitador. Use como qualquer middleware: para o app inteiro, um router ou uma rota. Cada chamada de `rateLimit(...)` tem seus **próprios** contadores.",
+ "options.d1": "Os mesmos nomes de opções do express-rate-limit. A janela é fixa: começa na primeira requisição de um cliente e reinicia depois de `windowMs`.",
+ "headers.d1": "Com `standardHeaders` (ativado por padrão) toda resposta informa ao cliente sua cota, para que um cliente bem-comportado possa desacelerar antes de ser bloqueado.",
+ "s-login": "Proteção contra força bruta no login",
+ "skipSuccessful.d1": "Só as requisições que falharam (status 400 ou mais) contam. Um usuário que digita a senha certa nunca é bloqueado; um atacante testando senhas é parado depois de 5 falhas. `skipFailedRequests` é o oposto.",
+ "s-custom": "Chaves, exceções e respostas personalizadas",
+ "keyGenerator.d1": "O que é um \"cliente\". O padrão é o endereço IP. Limite por usuário, por chave de API ou por rota no lugar.",
+ "keyGenerator.n1": "Atrás do Nginx ou de um load balancer toda requisição tem o IP do proxy. Ative `app.set(\"trust proxy\", true)`, senão todo mundo divide um único contador.",
+ "skip.d1": "Requisições para as quais a função retorna `true` não são contadas nem bloqueadas: health checks, o IP do seu escritório, serviços internos.",
+ "handler.d1": "Sua própria resposta quando o limite é atingido (uma página HTML, outro formato de JSON). O `Retry-After` já está definido quando ela roda.",
+ "s-store": "Armazenamentos: um servidor ou vários",
+ "store.d1": "O `MemoryStore` padrão guarda os contadores dentro do processo do servidor: perfeito para um servidor, mas com vários servidores cada um conta separadamente, e um reinício esquece tudo. Para um cluster implemente `RateLimitStore` sobre o Redis (`INCR` + `PEXPIRE`) e passe-o como `.store`. `rateLimit()` também retorna o armazenamento, então você pode zerar um cliente manualmente (por exemplo depois de uma redefinição de senha bem-sucedida)."
+}

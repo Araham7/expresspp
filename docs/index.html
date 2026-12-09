@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express++ docs</title>
+<meta name="description" content="Node.js-style backends in C++20: Express++, Nevla, axiospp, socketiopp, bullmqpp, nodemailerpp, nodemonpp, cpp-telegram-bot-api and the expresspp CLI.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/index.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/index.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/index.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/index.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/index.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/index.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/index.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/index.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/index.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/index.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/index.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<script>
+(function () {
+  var map = {"en": "en", "hi": "hi", "bn": "bn", "zh": "zh", "es": "es", "ar": "ar", "fr": "fr", "pt": "pt", "ru": "ru", "ja": "ja", "id": "id"};
+  var saved = null;
+  try { saved = localStorage.getItem("xpp-lang"); } catch (e) {}
+  var pick = saved;
+  if (!pick) {
+    var prefs = navigator.languages || [navigator.language || "en"];
+    for (var i = 0; i < prefs.length && !pick; i++) {
+      var p = (prefs[i] || "").toLowerCase();
+      if (map[p.split("-")[0]]) pick = map[p.split("-")[0]];
+    }
+  }
+  if (pick && location.search.indexOf("stay") < 0) location.replace(pick + "/index.html");
+})();
+</script>
+</head>
+<body class="root-picker">
+<main class="picker">
+  <img src="assets/logo.svg" alt="" width="56" height="56">
+  <h1>Express<b>++</b></h1>
+  <p>Choose your language</p>
+  <ul><li><a href="en/index.html" lang="en" dir="ltr"><b>English</b><span>Node.js-style backends in C++20</span></a></li><li><a href="hinglish/index.html" lang="hi-Latn" dir="ltr"><b>Hinglish</b><span>C++20 me Node.js jaisa backend</span></a></li><li><a href="hi/index.html" lang="hi" dir="ltr"><b>हिन्दी</b><span>C++20 में Node.js जैसा बैकएंड</span></a></li><li><a href="bn/index.html" lang="bn" dir="ltr"><b>বাংলা</b><span>C++20-এ Node.js-এর মতো ব্যাকএন্ড</span></a></li><li><a href="zh/index.html" lang="zh-Hans" dir="ltr"><b>中文 (简体)</b><span>用 C++20 写 Node.js 风格的后端</span></a></li><li><a href="es/index.html" lang="es" dir="ltr"><b>Español</b><span>Backends al estilo Node.js en C++20</span></a></li><li><a href="ar/index.html" lang="ar" dir="rtl"><b>العربية</b><span>خوادم بأسلوب Node.js بلغة C++20</span></a></li><li><a href="fr/index.html" lang="fr" dir="ltr"><b>Français</b><span>Des backends à la Node.js en C++20</span></a></li><li><a href="pt/index.html" lang="pt-BR" dir="ltr"><b>Português</b><span>Backends no estilo Node.js em C++20</span></a></li><li><a href="ru/index.html" lang="ru" dir="ltr"><b>Русский</b><span>Бэкенды в стиле Node.js на C++20</span></a></li><li><a href="ja/index.html" lang="ja" dir="ltr"><b>日本語</b><span>C++20 で Node.js スタイルのバックエンド</span></a></li><li><a href="id/index.html" lang="id" dir="ltr"><b>Bahasa Indonesia</b><span>Backend gaya Node.js dengan C++20</span></a></li></ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+ "title": "CORS: express::cors()",
+ "nav": "CORS",
+ "summary": "別のオリジンにあるフロントエンド（localhost:5173 の React アプリ、あなたの Web サイト）から API を呼べるようにします。許可するオリジン、認証情報（Cookie）、プリフライトリクエスト、すべての CorsOptions を cors パッケージと比べて説明します。",
+ "intro": "ブラウザーは、あるオリジン（たとえば `http://localhost:5173`）の JavaScript が別のオリジン（`http://localhost:3000`）のレスポンスを読むことを、サーバーが `Access-Control-Allow-*` ヘッダーで許可しない限りブロックします。これが CORS です。サーバー、curl、モバイルアプリには影響しません。CORS は**ブラウザー**のルールです。",
+ "cors.d1": "CORS ヘッダーを追加し、**プリフライト**リクエスト（`Access-Control-Request-Method` 付きの `OPTIONS` リクエスト。ブラウザーが `PUT`、`DELETE`、JSON の `POST` ... の前に送るもの）にすぐ `204` で応答します。ルートより前、上のほうに置いてください。",
+ "origins.d1": "一覧を指定すると、そのオリジンだけが `Access-Control-Allow-Origin` を受け取り（一致したものを返します）、キャッシュがレスポンスを区別できるよう `Vary: Origin` が設定されます。他のオリジンには CORS ヘッダーが付かず、ブラウザーがブロックします。オリジンは、スキーム、ホスト、ポートが完全に一致する必要があり、末尾のスラッシュは付けません。",
+ "origins.n1": "一覧は `.env` に置き、コードを変えずに開発と本番で違う値にしましょう。",
+ "credentials.d1": "ブラウザーが Cookie と `Authorization` ヘッダーを送り（`fetch(url, {credentials: \"include\"})` または `axios.create({withCredentials: true})`）、レスポンスを読むことを許可します。ブラウザーは認証情報と `*` の組み合わせを決して受け付けないので、Express++ は代わりにリクエストのオリジンを返します。`origins = {\"*\"}` と `credentials = true` の組み合わせでは、**どんな** Web サイトでもユーザーの Cookie を使って API を呼べてしまいます。明示的な一覧を使ってください。",
+ "more.n1": "`methods`: プリフライトが求めてよいメソッド。",
+ "more.n2": "`allowedHeaders`: JavaScript が送ってよいリクエストヘッダー。空（デフォルト）は「ブラウザーが求めたもの」という意味です。",
+ "more.n3": "`exposedHeaders`: JavaScript が読んでよいレスポンスヘッダー（デフォルトでは `Content-Type` のような単純なものしか読めません）。`X-Total-Count` のようなページネーション用ヘッダーに必要です。",
+ "more.n4": "`maxAge`: ブラウザーがプリフライトの応答を再利用してよい時間（秒）。`OPTIONS` リクエストが減ります。",
+ "perRoute.d1": "他のミドルウェアと同様、`cors()` はアプリ全体ではなく、一つのルートやルーターにだけ付けることもできます。",
+ "s-trouble": "ブラウザーがまだ \"blocked by CORS policy\" と言うとき",
+ "trouble.i1": "一覧のオリジンは、ブラウザーのコンソールに表示されるものと、`http` か `https` か、ポートも含めて**完全に**一致しなければなりません。",
+ "trouble.i2": "エラーは**プリフライト**（OPTIONS）リクエストのレスポンスにあります。ブラウザーの Network タブで確認してください。`cors()` より前のミドルウェア（たとえば認証チェック）が OPTIONS を拒否しているなら、`cors()` を上に移してください。",
+ "trouble.i3": "リクエストが `cors()` まで届いていません: サーバーが落ちている、プロキシ（Nginx）がエラーページを返した、または [高速ルート](page:fast) が応答した（高速ルートではミドルウェアは実行されません）。その応答には CORS ヘッダーがないので、ブラウザーは CORS エラーとして報告します。`cors()` の**後で**投げられたエラーには、そのヘッダーが残ります。",
+ "trouble.i4": "Cookie が送られない: ここで `credentials = true` に**加えて** `fetch` で `credentials: \"include\"` が必要です。さらにサイトが別のドメインにあるなら、Cookie に `sameSite = \"None\"` と `secure = true` が必要です。"
+}

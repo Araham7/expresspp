@@ -1,0 +1,19 @@
+{
+ "title": "よくある質問",
+ "nav": "FAQ",
+ "summary": "最初によく聞かれる質問への短い答え: 誰のためのものか、他と比べてどうか、何がサポートされているか、どれくらい安定しているか、ビルドが失敗したらどうするか。",
+ "who.q": "Express++ は誰のためのものですか？ 主に、Node.js / Express を知っていて C++ が必要な開発者向けです: ハードウェアや C++ ライブラリーとやり取りする IoT やロボティクスのバックエンド、サーバーのコストが重要な高トラフィックの API、メモリーの少ない小さなマシン（Raspberry Pi、エッジゲートウェイ）。JavaScript の開発者が C++ に入るためのやさしい入り口でもあります。",
+ "replace.q": "Node.js アプリを C++ で書き直すべきですか？ たいていは違います。アプリが十分に速く、チームが JavaScript を知っているなら、Node のままでいてください。Express++ が意味を持つのは、C++ がもたらすもの（コアあたりの速度、少ないメモリー、C++ ライブラリーの直接利用）が必要で、Express の働き方を保ちたいときです。忙しい部分だけを移し、残りは Node に残すこともできます。",
+ "vsOthers.q": "Drogon、Crow、oat++ とはどう違いますか？ Drogon は下にあるエンジンです。Express++ は Express の API（ミドルウェアチェーン、`req` / `res`、ルーター、エラーミドルウェア）と、一緒に動く Node 風のパッケージ一式（Mongoose、axios、Socket.IO、BullMQ、nodemailer、multer、JWT、dotenv ...）を加えます。Crow と oat++ は独自のスタイルを持つ別のフレームワークで、そのようなパッケージ群はありません。",
+ "vsGoRust.q": "なぜ Go や Rust ではないのですか？ どちらも高速なサーバーには素晴らしい選択です。Express++ は、すでに C++ で作業している（またはライブラリーが C++ なのでそうせざるを得ない）人々と、Express のスタイルそのままを望むチームのためのものです。自由に選べて C++ が重要でないなら、Go や Rust も検討する価値があります。",
+ "platforms.q": "どの OS がサポートされていますか？ Linux（Ubuntu 22.04 / 24.04、Debian 12 でテスト済み）。Windows は WSL 2 経由で動きます。ネイティブの Windows と macOS はまだサポートされていません。",
+ "compilers.q": "どのコンパイラーですか？ C++20 対応の GCC 13 以降、または Clang 16+。GCC 13 では `co_await` 式の中で `{{\"a\", 1}}` のような波かっこリストを避けてください（コンパイラーのバグ）: `express::obj` / `nevla::obj` を使うか、前の行で値を組み立ててください。[詳細](page:nevla-express#gcc13)。",
+ "frontend.q": "React / Vue / Angular / Flutter / React Native と一緒に使えますか？ はい。普通の HTTP + JSON のサーバーです。ブラウザーアプリには [CORS](page:cors) を、ビルド済みの React / Vite アプリの配信には [spaFallback 付きの serveStatic](page:static#spaFallback) を。[socketiopp](page:socketiopp) は公式の `socket.io-client` で動きます。",
+ "mongo.q": "試すのに MongoDB は必要ですか？ いいえ。`memory://` は MongoDB のように振る舞うインメモリーデータベースを提供し、学習、デモ、テストにぴったりです。URI を一つ変えれば本物のサーバーを使えます。",
+ "existing.q": "既存の Node.js アプリやデータベースと一緒に動きますか？ はい。Nevla は Mongoose と同じ MongoDB のドキュメントを読み書きします。JWT、署名付き Cookie、argon2 / bcrypt のパスワードハッシュは互換性があるので、ユーザーはログインしたままで、古いパスワードも使い続けられます。[移行チートシート](page:migrate) を参照してください。",
+ "stable.q": "本番で使えますか？ すべてのパッケージにテストスイートがあります（AddressSanitizer でも実行）が、エコシステムは若く（バージョン 0.x）、小さなチームが保守しています。ロックファイルでバージョンを固定し、アプリをよくテストし、問題は GitHub で報告してください。",
+ "slowBuild.q": "最初のビルドに時間がかかります。普通ですか？ はい: 最初の `expresspp install` はすべてのパッケージを一度コンパイルします（システムになければ MongoDB ドライバーも）。結果は `~/.cache/expresspp` にキャッシュされるので、他のプロジェクトや以降のビルドは速くなります。自分の再ビルドを速くするには `ccache` と `ninja-build` をインストールしてください。",
+ "buildFails.q": "ビルドが失敗します。何を確認すべきですか？ `expresspp doctor` を実行し、報告されたものを `expresspp setup` でインストールしてください。`g++ --version` が 13 以降か確認してください。パッケージのビルドエラーでは、ログの最後の行が表示され、完全なログは `~/.cache/expresspp/logs/` にあります。その後 `expresspp cache clean` と `expresspp install` で最初からやり直してください。",
+ "crash.q": "サーバーが \"Segmentation fault\" でクラッシュします。どうやって原因を見つけますか？ AddressSanitizer 付きの Debug モードでビルドして再実行してください: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-fsanitize=address`。正確な行を出力します。よくある原因: ローカル変数を参照でキャプチャ（`[&]`）して後で実行されるラムダ、または `co_await` の後にはもう存在しないものへの参照。[ライフタイム](page:concepts#s-lifetime) を参照してください。",
+ "contribute.q": "どうすれば手伝えますか？ 使ってみて、バグや足りない機能を GitHub で報告し、このドキュメントを改善し（特に翻訳: AI の助けで作られたので、ネイティブスピーカーが必要です）、作ったものを共有してください。"
+}

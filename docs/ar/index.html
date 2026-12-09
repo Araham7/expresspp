@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express++‎ · خوادم بأسلوب Node.js بلغة C++‎20</title>
+<meta name="description" content="اكتب خوادم C++20 بالطريقة التي تكتب بها في Node.js: توجيه (routing) و middleware بأسلوب Express، و ODM بأسلوب Mongoose، و axios و Socket.IO و BullMQ و nodemailer وروبوتات Telegram و nodemon وأداة CLI ">
+<meta property="og:title" content="Express++ · خوادم بأسلوب Node.js بلغة C++20">
+<meta property="og:description" content="اكتب خوادم C++20 بالطريقة التي تكتب بها في Node.js: توجيه (routing) و middleware بأسلوب Express، و ODM بأسلوب Mongoose، و axios و Socket.IO و BullMQ و nodemailer وروبوتات Telegram و nodemon وأداة CLI ">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/index.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/index.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/index.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/index.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/index.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/index.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/index.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/index.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/index.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/index.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/index.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/index.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">القائمة</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">بحث</label>
+    <input id="q" type="search" placeholder="ابحث في التوثيق  ( / )" autocomplete="off" data-empty="لا توجد نتائج">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">اللغة</label>
+  <select id="lang" class="lang"><option value="../en/index.html" lang="en">English</option><option value="../hinglish/index.html" lang="hi-Latn">Hinglish</option><option value="../hi/index.html" lang="hi">हिन्दी</option><option value="../bn/index.html" lang="bn">বাংলা</option><option value="../zh/index.html" lang="zh-Hans">中文 (简体)</option><option value="../es/index.html" lang="es">Español</option><option value="../ar/index.html" selected lang="ar">العربية</option><option value="../fr/index.html" lang="fr">Français</option><option value="../pt/index.html" lang="pt-BR">Português</option><option value="../ru/index.html" lang="ru">Русский</option><option value="../ja/index.html" lang="ja">日本語</option><option value="../id/index.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="فاتح / داكن" title="فاتح / داكن"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout no-toc">
+  <nav id="sidebar" class="sidebar" aria-label="التوثيق"><p class="nav-group">تعلّم</p><ul><li><a href="index.html" aria-current="page">الرئيسية</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="cpp-for-js.html">C++‎ لمطوري JS</a></li><li><a href="tutorial.html">درس تطبيقي: REST API</a></li><li><a href="concepts.html">كيف يعمل</a></li><li><a href="project-structure.html">بنية المشروع</a></li><li><a href="testing.html">الاختبارات</a></li><li><a href="deployment.html">النشر</a></li><li><a href="migrate.html">ورقة الانتقال</a></li></ul><p class="nav-group">الأدوات</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">نواة Express++‎</p><ul><li><a href="app.html">التطبيق (app)</a></li><li><a href="routing.html">التوجيه (Router)</a></li><li><a href="req.html">الطلب (req)</a></li><li><a href="res.html">الاستجابة (res)</a></li><li><a href="errors.html">الأخطاء</a></li><li><a href="fast.html">المسارات السريعة</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">الوسيطات (Middleware)</p><ul><li><a href="body.html">الجسم (json، الحدود)</a></li><li><a href="static.html">الملفات الثابتة</a></li><li><a href="logger.html">المسجّل (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">تحديد المعدل</a></li><li><a href="cookie-parser.html">الكوكيز (cookie-parser)</a></li><li><a href="upload.html">رفع الملفات (multer)</a></li><li><a href="validate.html">التحقق (joi / zod)</a></li><li><a href="views.html">القوالب (views)</a></li></ul><p class="nav-group">الأمان والأدوات المساعدة</p><ul><li><a href="env.html">Env (‏.env، process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">كلمات المرور (argon2 / bcrypt)</a></li><li><a href="crypto.html">التشفير (Crypto)</a></li><li><a href="offload.html">Offload (مجمّع العمّال)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">نظرة عامة على Nevla</a></li><li><a href="nevla-schema.html">الـ Schemas والحقول</a></li><li><a href="nevla-model.html">النماذج (CRUD)</a></li><li><a href="nevla-query.html">الاستعلامات</a></li><li><a href="nevla-document.html">المستندات</a></li><li><a href="nevla-aggregate.html">التجميع والصيغ</a></li><li><a href="nevla-typed.html">النماذج ذات الأنواع (structs)</a></li><li><a href="nevla-advanced.html">متقدم</a></li><li><a href="nevla-express.html">Nevla + Express++‎</a></li></ul><p class="nav-group">حزم أخرى</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">بوت Telegram</a></li></ul><p class="nav-group">المزيد</p><ul><li><a href="performance.html">الأداء</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li></ul></nav>
+  <main id="main" class="content home">
+    
+    
+    <section class="hero">
+  <p class="eyebrow">C++‎20 · Drogon · خوادم بأسلوب Node.js بلغة C++‎20</p>
+  <h1>أسلوب Node.js. <strong>سرعة C++‎.</strong></h1>
+  <p class="lead">مسارات و middleware مثل Express، ونماذج مثل Mongoose، و axios و Socket.IO و BullMQ و nodemailer والمزيد، على شكل حزم C++‎20 تعمل معًا. إذا كنت تعرف Express فأنت تعرف معظم ما هنا.</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="getting-started.html">ابدأ الآن</a>
+    <a class="btn" href="cpp-for-js.html">جديد على C++‎؟</a>
+    <a class="btn" href="https://github.com/Araham7/expresspp" rel="noopener">GitHub</a>
+  </div>
+  <pre class="hero-term" aria-label="terminal"><code><span class="tp">$</span> expresspp init my-app
+<span class="tp">$</span> cd my-app &amp;&amp; expresspp dev
+<span class="tg">🚀 http://localhost:3000</span></code></pre>
+</section>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> express = <span class="tk">require</span>(<span class="ts">&quot;express&quot;</span>);
+<span class="tk">const</span> app = <span class="tf">express</span>();
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id).<span class="tf">lean</span>();
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Not found&quot;</span> });
+  res.<span class="tf">json</span>(user);
+});
+
+app.<span class="tf">listen</span>(<span class="tn">3000</span>);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++‎ · Express++‎</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    express::nv::<span class="tf">use</span>(app, <span class="ts">&quot;memory://demo&quot;</span>);
+
+    app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">leanAsync</span>();
+        <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Not found&quot;</span>);
+        res.<span class="tf">json</span>(*user);
+    });
+
+    app.<span class="tf">listen</span>(<span class="tn">3000</span>);
+}</code></pre></figure></div>
+<h2 id="s-why"><a class="anchor" href="#s-why" aria-hidden="true">#</a>لماذا Express++‎</h2>
+<div class="cards"><a class="card" href="migrate.html"><span class="card-t">مألوف</span><span class="card-x">الأسماء والأنماط نفسها الموجودة في Express و Mongoose وحزم npm التي تستخدمها يوميًا.</span></a><a class="card" href="performance.html"><span class="card-t">سريع</span><span class="card-x">من 5 إلى 8 أضعاف عدد الطلبات في الثانية مقارنة بـ Node.js Express على نواة واحدة، بنحو 1/8 من الذاكرة، وكل الأنوية دون cluster.</span></a><a class="card" href="cli.html"><span class="card-t">متكامل</span><span class="card-x">التوجيه، التحقق، JWT، رفع الملفات، MongoDB، عميل HTTP، WebSockets، الطوابير، البريد الإلكتروني، Telegram، إعادة التحميل التلقائي، مدير الحزم.</span></a><a class="card" href="helmet.html"><span class="card-t">آمن افتراضيًا</span><span class="card-x">ترويسات Helmet، كلمات مرور argon2، ملفات cookie موقّعة، حدود للطلبات، ملفات ثابتة محمية من حيل المسارات، ولا انهيار عند الاستثناءات.</span></a></div>
+<h2 id="s-packages"><a class="anchor" href="#s-packages" aria-hidden="true">#</a>الحزم</h2>
+<div class="cards"><a class="card" href="app.html"><span class="card-t"><code>expresspp</code> ← express</span><span class="card-x">التوجيه، middleware، req / res، JSON، env، JWT، التجزئة، التشفير، الرفع، التحقق، القوالب.</span></a><a class="card" href="nevla.html"><span class="card-t"><code>nevla</code> ← mongoose</span><span class="card-x">Schemas، النماذج، التحقق، populate، التجميع، structs ذات أنواع، قاعدة بيانات في الذاكرة.</span></a><a class="card" href="axiospp.html"><span class="card-t"><code>axiospp</code> ← axios</span><span class="card-x">عميل HTTP مع instances و interceptors و co_await.</span></a><a class="card" href="socketiopp.html"><span class="card-t"><code>socketiopp</code> ← socket.io</span><span class="card-x">أحداث فورية، غرف، و namespaces؛ يعمل مع socket.io-client.</span></a><a class="card" href="bullmqpp.html"><span class="card-t"><code>bullmqpp</code> ← bullmq</span><span class="card-x">مهام في الخلفية مع إعادة المحاولة والتأخير والأولويات، على Redis أو في الذاكرة.</span></a><a class="card" href="nodemailerpp.html"><span class="card-t"><code>nodemailerpp</code> ← nodemailer</span><span class="card-x">بريد SMTP مع HTML ومرفقات ووسائل نقل للتطوير.</span></a><a class="card" href="telegram.html"><span class="card-t"><code>cpp-telegram-bot-api</code> ← node-telegram-bot-api</span><span class="card-x">روبوتات Telegram مع polling أو webhooks.</span></a><a class="card" href="nodemonpp.html"><span class="card-t"><code>nodemonpp</code> ← nodemon</span><span class="card-x">إعادة البناء وإعادة التشغيل عند كل حفظ.</span></a><a class="card" href="cli.html"><span class="card-t"><code>expresspp</code> CLI ← npm</span><span class="card-x">init، add، install، ci، update، dev، doctor.</span></a></div>
+<h2 id="s-start"><a class="anchor" href="#s-start" aria-hidden="true">#</a>ابدأ من هنا</h2>
+<div class="cards"><a class="card" href="cpp-for-js.html"><span class="card-t">جديد على C++‎؟</span><span class="card-x">ما تحتاجه من C++‎، مشروحًا من منظور JavaScript.</span></a><a class="card" href="getting-started.html"><span class="card-t">البدء</span><span class="card-x">ثبّت، أنشئ مشروعًا، شغّله: 10 دقائق.</span></a><a class="card" href="tutorial.html"><span class="card-t">الدرس التطبيقي</span><span class="card-x">واجهة REST كاملة مع MongoDB وتسجيل الدخول، خطوة بخطوة.</span></a><a class="card" href="concepts.html"><span class="card-t">كيف يعمل</span><span class="card-x">الخيوط، الـ coroutines، وما لا يجب فعله أبدًا داخل handler.</span></a></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">الشيفرة المصدرية: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn next" href="getting-started.html"><span>التالي</span>البدء</a></div>
+  </main>
+  
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/index.html" lang="en">English</a> · <a href="../hinglish/index.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/index.html" lang="hi">हिन्दी</a> · <a href="../bn/index.html" lang="bn">বাংলা</a> · <a href="../zh/index.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/index.html" lang="es">Español</a> · <a href="../ar/index.html" lang="ar">العربية</a> · <a href="../fr/index.html" lang="fr">Français</a> · <a href="../pt/index.html" lang="pt-BR">Português</a> · <a href="../ru/index.html" lang="ru">Русский</a> · <a href="../ja/index.html" lang="ja">日本語</a> · <a href="../id/index.html" lang="id">Bahasa Indonesia</a></p>
+  <p>هذه الحزم مستوحاة من Express وMongoose وaxios وSocket.IO وBullMQ وNodemailer وnodemon وnode-telegram-bot-api. وهي مشاريع مستقلة وغير تابعة لها.</p>
+  <p>من إعداد Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="نسخ" data-copied="تم النسخ"></script>
+</body>
+</html>

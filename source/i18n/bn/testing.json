@@ -1,0 +1,19 @@
+{
+ "title": "আপনার API test করা",
+ "nav": "Testing",
+ "summary": "End-to-end tests যা আসল app-কে in-memory database সহ test port-এ চালু করে এবং axiospp দিয়ে HTTP-তে call করে (যেমন jest + supertest), validators ও models-এর unit tests, এবং CI-তে ctest দিয়ে সব চালানো।",
+ "intro": "API-র সবচেয়ে কাজের tests একে ঠিক সেভাবে call করে যেভাবে clients করে: HTTP-তে। Node-এ আপনি `jest` + `supertest` ও `mongodb-memory-server` ব্যবহার করতেন। Express++-এ আপনি একই app test port-এ চালু করেন, Nevla-কে `memory://`-এ point করেন (MongoDB লাগে না), এবং [axiospp](page:axiospp) দিয়ে requests পাঠান। সাধারণ `ctest` এটি চালায়; কোনো test framework দরকার নেই, তবে চাইলে GoogleTest বা Catch2 ব্যবহার করতে পারেন।",
+ "s-e2e": "একটি end-to-end test",
+ "how.i1": "App production-এর **সেই একই** `buildApp()` function দিয়ে তৈরি হয় (দেখুন [Project structure](page:project-structure)), তাই tests আসল middleware ক্রম, validation ও error handling check করে।",
+ "how.i2": "`listen()` block করে, তাই test code অন্য thread-এ চলে এবং শেষে `express::App::stop()` call করে।",
+ "how.i3": "`memory://test` প্রতিটি run-এ খালি database দেয়: না cleanup, না Docker। চাইলে CI-তে আসল MongoDB-তে point করুন (`MONGODB_URI`)।",
+ "how.i4": "`main()`-এর return value-ই `ctest` report করে: 0 = pass।",
+ "s-unit": "HTTP ছাড়া unit tests",
+ "unit": "Validators, schemas ও helpers সরাসরি test করা যায়, যা দ্রুত এবং failures স্পষ্ট দেখায়।",
+ "s-cmake": "CMake ও CI-তে যোগ করা",
+ "cmake": "Test executable যোগ করুন এবং `ctest`-এ register করুন। তারপর `expresspp test` (বা `ctest --test-dir build --output-on-failure`) সব চালায়; GitHub Actions-এ একই command প্রতিটি push-এ চলে।",
+ "s-tips": "পরামর্শ",
+ "tips.i1": "বাইরের services call করার বদলে নকল বানান: [file / JSON mail transport](page:nodemailerpp#devTransports), queues-এর জন্য `bullmq::memory()`, এবং third-party APIs-এর জন্য একটি ছোট নকল HTTP route (starter Telegram-এর জন্য `baseApiUrl` দিয়ে এটাই করে)।",
+ "tips.i2": "এমন port ব্যবহার করুন যা আর কেউ ব্যবহার করে না (3999), এবং `127.0.0.1`-এ bind করুন।",
+ "tips.i3": "মাঝে মাঝে tests AddressSanitizer দিয়ে চালান (`-DCMAKE_CXX_FLAGS=-fsanitize=address`): এটি users-এর আগে memory bugs ধরে ফেলে।"
+}

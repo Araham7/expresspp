@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr" data-lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express++ · Бэкенды в стиле Node.js на C++20</title>
+<meta name="description" content="Пишите бэкенды на C++20 так же, как на Node.js: маршруты и middleware в стиле Express, ODM в стиле Mongoose, axios, Socket.IO, BullMQ, nodemailer, Telegram-боты, nodemon и CLI наподобие npm, всё на дв">
+<meta property="og:title" content="Express++ · Бэкенды в стиле Node.js на C++20">
+<meta property="og:description" content="Пишите бэкенды на C++20 так же, как на Node.js: маршруты и middleware в стиле Express, ODM в стиле Mongoose, axios, Socket.IO, BullMQ, nodemailer, Telegram-боты, nodemon и CLI наподобие npm, всё на дв">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/index.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/index.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/index.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/index.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/index.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/index.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/index.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/index.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/index.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/index.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/index.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/index.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержимому</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Меню</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Поиск</label>
+    <input id="q" type="search" placeholder="Поиск по документации  ( / )" autocomplete="off" data-empty="Ничего не найдено">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Язык</label>
+  <select id="lang" class="lang"><option value="../en/index.html" lang="en">English</option><option value="../hinglish/index.html" lang="hi-Latn">Hinglish</option><option value="../hi/index.html" lang="hi">हिन्दी</option><option value="../bn/index.html" lang="bn">বাংলা</option><option value="../zh/index.html" lang="zh-Hans">中文 (简体)</option><option value="../es/index.html" lang="es">Español</option><option value="../ar/index.html" lang="ar">العربية</option><option value="../fr/index.html" lang="fr">Français</option><option value="../pt/index.html" lang="pt-BR">Português</option><option value="../ru/index.html" selected lang="ru">Русский</option><option value="../ja/index.html" lang="ja">日本語</option><option value="../id/index.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Светлая / тёмная тема" title="Светлая / тёмная тема"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout no-toc">
+  <nav id="sidebar" class="sidebar" aria-label="Документация"><p class="nav-group">Обучение</p><ul><li><a href="index.html" aria-current="page">Главная</a></li><li><a href="getting-started.html">Быстрый старт</a></li><li><a href="cpp-for-js.html">C++ для JS-разработчиков</a></li><li><a href="tutorial.html">Учебник: REST API</a></li><li><a href="concepts.html">Как это работает</a></li><li><a href="project-structure.html">Структура проекта</a></li><li><a href="testing.html">Тесты</a></li><li><a href="deployment.html">Развёртывание</a></li><li><a href="migrate.html">Шпаргалка по миграции</a></li></ul><p class="nav-group">Инструменты</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Ядро Express++</p><ul><li><a href="app.html">Приложение (app)</a></li><li><a href="routing.html">Маршрутизация (Router)</a></li><li><a href="req.html">Запрос (req)</a></li><li><a href="res.html">Ответ (res)</a></li><li><a href="errors.html">Ошибки</a></li><li><a href="fast.html">Быстрые маршруты</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Тело (json, лимиты)</a></li><li><a href="static.html">Статические файлы</a></li><li><a href="logger.html">Логгер (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Ограничение частоты</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Загрузка файлов (multer)</a></li><li><a href="validate.html">Валидация (joi / zod)</a></li><li><a href="views.html">Шаблоны (views)</a></li></ul><p class="nav-group">Безопасность и утилиты</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Пароли (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (пул потоков)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Обзор Nevla</a></li><li><a href="nevla-schema.html">Схемы и поля</a></li><li><a href="nevla-model.html">Модели (CRUD)</a></li><li><a href="nevla-query.html">Запросы</a></li><li><a href="nevla-document.html">Документы</a></li><li><a href="nevla-aggregate.html">Агрегация и формулы</a></li><li><a href="nevla-typed.html">Типизированные модели (struct)</a></li><li><a href="nevla-advanced.html">Дополнительно</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Другие пакеты</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram-бот</a></li></ul><p class="nav-group">Ещё</p><ul><li><a href="performance.html">Производительность</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content home">
+    
+    
+    <section class="hero">
+  <p class="eyebrow">C++20 · Drogon · Бэкенды в стиле Node.js на C++20</p>
+  <h1>Стиль Node.js. <strong>Скорость C++.</strong></h1>
+  <p class="lead">Маршруты и middleware в стиле Express, модели в стиле Mongoose, axios, Socket.IO, BullMQ, nodemailer и многое другое в виде пакетов C++20, которые работают вместе. Если вы знаете Express, вы уже знаете бо́льшую часть.</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="getting-started.html">Начать</a>
+    <a class="btn" href="cpp-for-js.html">Впервые в C++?</a>
+    <a class="btn" href="https://github.com/Araham7/expresspp" rel="noopener">GitHub</a>
+  </div>
+  <pre class="hero-term" aria-label="terminal"><code><span class="tp">$</span> expresspp init my-app
+<span class="tp">$</span> cd my-app &amp;&amp; expresspp dev
+<span class="tg">🚀 http://localhost:3000</span></code></pre>
+</section>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> express = <span class="tk">require</span>(<span class="ts">&quot;express&quot;</span>);
+<span class="tk">const</span> app = <span class="tf">express</span>();
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id).<span class="tf">lean</span>();
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Not found&quot;</span> });
+  res.<span class="tf">json</span>(user);
+});
+
+app.<span class="tf">listen</span>(<span class="tn">3000</span>);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    express::nv::<span class="tf">use</span>(app, <span class="ts">&quot;memory://demo&quot;</span>);
+
+    app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">leanAsync</span>();
+        <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Not found&quot;</span>);
+        res.<span class="tf">json</span>(*user);
+    });
+
+    app.<span class="tf">listen</span>(<span class="tn">3000</span>);
+}</code></pre></figure></div>
+<h2 id="s-why"><a class="anchor" href="#s-why" aria-hidden="true">#</a>Почему Express++</h2>
+<div class="cards"><a class="card" href="migrate.html"><span class="card-t">Знакомо</span><span class="card-x">Те же имена и те же подходы, что в Express, Mongoose и npm-пакетах, которыми вы пользуетесь каждый день.</span></a><a class="card" href="performance.html"><span class="card-t">Быстро</span><span class="card-x">В 5–8 раз больше запросов в секунду, чем у Node.js Express на одном ядре, примерно 1/8 памяти и все ядра без cluster.</span></a><a class="card" href="cli.html"><span class="card-t">Полно</span><span class="card-x">Маршрутизация, валидация, JWT, загрузка файлов, MongoDB, HTTP-клиент, WebSockets, очереди, e-mail, Telegram, горячая перезагрузка, менеджер пакетов.</span></a><a class="card" href="helmet.html"><span class="card-t">Безопасно по умолчанию</span><span class="card-x">Заголовки Helmet, пароли на argon2, подписанные cookies, ограничение частоты запросов, защищённая раздача статики, никаких падений из-за исключений.</span></a></div>
+<h2 id="s-packages"><a class="anchor" href="#s-packages" aria-hidden="true">#</a>Пакеты</h2>
+<div class="cards"><a class="card" href="app.html"><span class="card-t"><code>expresspp</code> ← express</span><span class="card-x">Маршрутизация, middleware, req / res, JSON, env, JWT, хеширование, crypto, загрузка файлов, валидация, шаблоны.</span></a><a class="card" href="nevla.html"><span class="card-t"><code>nevla</code> ← mongoose</span><span class="card-x">Схемы, модели, валидация, populate, агрегация, типизированные структуры, база данных в памяти.</span></a><a class="card" href="axiospp.html"><span class="card-t"><code>axiospp</code> ← axios</span><span class="card-x">HTTP-клиент с экземплярами, интерсепторами и co_await.</span></a><a class="card" href="socketiopp.html"><span class="card-t"><code>socketiopp</code> ← socket.io</span><span class="card-x">События в реальном времени, комнаты и пространства имён; работает с socket.io-client.</span></a><a class="card" href="bullmqpp.html"><span class="card-t"><code>bullmqpp</code> ← bullmq</span><span class="card-x">Фоновые задачи с повторами, задержками, приоритетами, в Redis или в памяти.</span></a><a class="card" href="nodemailerpp.html"><span class="card-t"><code>nodemailerpp</code> ← nodemailer</span><span class="card-x">Почта через SMTP с HTML, вложениями и транспортами для разработки.</span></a><a class="card" href="telegram.html"><span class="card-t"><code>cpp-telegram-bot-api</code> ← node-telegram-bot-api</span><span class="card-x">Telegram-боты с polling или webhooks.</span></a><a class="card" href="nodemonpp.html"><span class="card-t"><code>nodemonpp</code> ← nodemon</span><span class="card-x">Пересборка и перезапуск при каждом сохранении.</span></a><a class="card" href="cli.html"><span class="card-t">CLI <code>expresspp</code> ← npm</span><span class="card-x">init, add, install, ci, update, dev, doctor.</span></a></div>
+<h2 id="s-start"><a class="anchor" href="#s-start" aria-hidden="true">#</a>С чего начать</h2>
+<div class="cards"><a class="card" href="cpp-for-js.html"><span class="card-t">Новичок в C++?</span><span class="card-x">Нужный вам C++, объяснённый на примерах из JavaScript.</span></a><a class="card" href="getting-started.html"><span class="card-t">Быстрый старт</span><span class="card-x">Установить, создать проект, запустить: 10 минут.</span></a><a class="card" href="tutorial.html"><span class="card-t">Учебник</span><span class="card-x">Полноценный REST API с MongoDB и входом, шаг за шагом.</span></a><a class="card" href="concepts.html"><span class="card-t">Как это работает</span><span class="card-x">Потоки, корутины и то, чего никогда нельзя делать в обработчике.</span></a></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">Исходный код: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn next" href="getting-started.html"><span>Далее</span>Быстрый старт</a></div>
+  </main>
+  
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/index.html" lang="en">English</a> · <a href="../hinglish/index.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/index.html" lang="hi">हिन्दी</a> · <a href="../bn/index.html" lang="bn">বাংলা</a> · <a href="../zh/index.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/index.html" lang="es">Español</a> · <a href="../ar/index.html" lang="ar">العربية</a> · <a href="../fr/index.html" lang="fr">Français</a> · <a href="../pt/index.html" lang="pt-BR">Português</a> · <a href="../ru/index.html" lang="ru">Русский</a> · <a href="../ja/index.html" lang="ja">日本語</a> · <a href="../id/index.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Эти пакеты вдохновлены Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon и node-telegram-bot-api. Это независимые проекты, не связанные с ними.</p>
+  <p>Автор: Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Копировать" data-copied="Скопировано"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+ "title": "Probar tu API",
+ "nav": "Testing",
+ "summary": "Tests end-to-end que arrancan la app real en un puerto de test con una base de datos en memoria y la llaman por HTTP con axiospp (como jest + supertest), tests unitarios de validadores y modelos, y ejecutarlo todo con ctest en CI.",
+ "intro": "Los tests más útiles para una API la llaman como lo hacen los clientes: por HTTP. En Node usarías `jest` + `supertest` y `mongodb-memory-server`. En Express++ arrancas la misma app en un puerto de test, apuntas Nevla a `memory://` (sin MongoDB) y envías peticiones con [axiospp](page:axiospp). El `ctest` normal lo ejecuta; no hace falta ningún framework de tests, aunque puedes usar GoogleTest o Catch2 si lo prefieres.",
+ "s-e2e": "Un test end-to-end",
+ "how.i1": "La app se construye con la **misma** función `buildApp()` que usa producción (ver [Estructura del proyecto](page:project-structure)), así que los tests comprueban el orden real del middleware, la validación y el manejo de errores.",
+ "how.i2": "`listen()` bloquea, así que el código de test se ejecuta en otro hilo y llama a `express::App::stop()` al final.",
+ "how.i3": "`memory://test` da a cada ejecución una base de datos vacía: sin limpieza, sin Docker. Apunta a un MongoDB real en CI si quieres (`MONGODB_URI`).",
+ "how.i4": "El valor de retorno de `main()` es lo que informa `ctest`: 0 = aprobado.",
+ "s-unit": "Tests unitarios sin HTTP",
+ "unit": "Validadores, schemas y helpers pueden probarse directamente, lo que es más rápido y muestra los fallos con claridad.",
+ "s-cmake": "Añadirlo a CMake y a CI",
+ "cmake": "Añade el ejecutable de test y regístralo en `ctest`. Después `expresspp test` (o `ctest --test-dir build --output-on-failure`) ejecuta todo; en GitHub Actions el mismo comando se ejecuta en cada push.",
+ "s-tips": "Consejos",
+ "tips.i1": "Sustituye las llamadas a servicios externos por dobles: [transporte de mail a archivo / JSON](page:nodemailerpp#devTransports), `bullmq::memory()` para las colas y una pequeña ruta HTTP falsa para APIs de terceros (el starter hace esto para Telegram con `baseApiUrl`).",
+ "tips.i2": "Usa un puerto que nada más use (3999) y haz bind a `127.0.0.1`.",
+ "tips.i3": "Ejecuta los tests de vez en cuando con AddressSanitizer (`-DCMAKE_CXX_FLAGS=-fsanitize=address`): encuentra fallos de memoria antes que tus usuarios."
+}

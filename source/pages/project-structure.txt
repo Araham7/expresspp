@@ -1,0 +1,177 @@
+title: Project structure
+nav: Project structure
+summary: How a real Express++ backend is organised (config, models, controllers, routes, middlewares, services, jobs, validators, tests), the same layout as a typical Express + Mongoose project, with each folder explained.
+group: learn
+repo: expresspp-starter
+check: none
+
+:: p intro
+`expresspp init my-app --template starter` creates a complete backend with the folder layout most Node teams use. If you have worked on an Express + Mongoose project, you will find everything where you expect it. Each `.cc` file has a matching `.hpp` with its declarations: that is how C++ shares code between files (like `module.exports` / `require`).
+
+:: code tree
+```text label=@out
+my-server/
+├── expresspp.json          package.json: dependencies + scripts
+├── expresspp-lock.json     package-lock.json
+├── CMakeLists.txt          how to build (one executable "server" + one "api_tests")
+├── .env.example            copy to .env
+├── Dockerfile  docker-compose.yml
+├── api.http                ready-made requests for the VS Code REST Client
+├── public/                 static files (served at /)
+├── uploads/                user uploads (served at /uploads)
+├── views/emails/           e-mail templates (Mustache)
+├── src/
+│   ├── main.cc             server.js: load config, start services, listen
+│   ├── app.cc/.hpp         app.js: settings + global middleware + routes, in order
+│   ├── config/             config.cc (all .env values in one struct), db.cc (connect Nevla)
+│   ├── models/             user.model.cc, post.model.cc: Nevla schemas
+│   ├── controllers/        auth / user / post: the route handlers
+│   ├── routes/             one Router per area, mounted under /api/v1
+│   ├── middlewares/        auth (JWT, roles), error + 404 handlers
+│   ├── validators/         express::v schemas for request bodies
+│   ├── services/           mail, queue (bullmq), socket.io, http (axios), telegram
+│   ├── jobs/               queue workers (welcome e-mail ...)
+│   ├── bots/               Telegram bot commands
+│   └── utils/              api_response, token helpers, conversions
+└── tests/api.test.cc       end-to-end tests (like supertest)
+```
+
+:: h2 s-layers
+The layers
+
+:: table layers
+| Folder | Job | In Node |
+|---|---|---|
+| `main.cc` | start everything, then `app.listen()` | `server.js` |
+| `app.cc` | middleware order and routes, nothing else | `app.js` |
+| `config/` | read `.env` **once** into a typed struct; fail fast on missing secrets | `config/index.js` |
+| `models/` | schemas and models | `models/User.js` |
+| `validators/` | what a valid request looks like | joi / zod schemas |
+| `routes/` | URL → middleware + controller | `routes/users.js` |
+| `controllers/` | read the request, call models / services, send the response | `controllers/` |
+| `services/` | talk to the outside world (mail, queues, APIs, sockets) | `services/` |
+| `middlewares/` | auth, roles, errors | `middlewares/` |
+| `jobs/` | background work | BullMQ workers |
+| `tests/` | start the app on a test port and call it over HTTP | jest + supertest |
+
+:: h2 s-app
+app.cc: one place for the order
+
+:: p appText
+Express apps break when middleware is added in the wrong order. Keep the order in one function so it is easy to read:
+
+```js
+// app.js
+app.disable("x-powered-by");
+app.set("trust proxy", config.behindProxy);
+app.use(helmet());
+app.use(morgan(config.isProduction ? "combined" : "dev"));
+app.use(cors({ origin: config.clientUrl, credentials: true }));
+app.use(express.json({ limit: "5mb" }));
+app.use(cookieParser(config.cookieSecret));
+app.use(express.static("public"));
+app.use("/uploads", express.static("uploads"));
+app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: config.rateLimit }));
+app.use("/api/v1", routes);
+app.use(notFound);
+app.use(errorHandler);
+```
+```cpp
+// src/app.cc
+void buildApp(express::App &app) {
+    const auto &c = config::get();
+    app.disable("x-powered-by");
+    app.set("trust proxy", c.behindProxy);
+    app.set("body limit", "5mb");
+    app.use(express::helmet());
+    app.use(express::logger(c.isProduction() ? "combined" : "dev"));
+    app.use(express::cors({.origins = {c.clientUrl}, .credentials = true}));
+    app.use(express::json());
+    app.use(express::cookieParser(c.cookieSecret));
+    app.use(express::serveStatic("public"));
+    app.use("/uploads", express::serveStatic("uploads"));
+    app.use("/api", express::rateLimit({.windowMs = 15 * 60 * 1000, .limit = c.rateLimit}));
+    app.use("/api/v1", routes::api());
+    app.use(middlewares::notFound);
+    app.use(middlewares::errorHandler);
+}
+```
+
+:: h2 s-files
+One feature across the folders
+
+:: p featureText
+Here is how "posts" is split, the same way in both worlds. The header (`.hpp`) declares what other files may use; the `.cc` file has the code.
+
+```cpp
+// src/models/post.model.hpp
+#pragma once
+#include <nevla/nevla.hpp>
+namespace api::models {
+nevla::Model Post();     // the registered model
+void registerPost();     // called once at start-up
+}
+```
+```cpp
+// src/validators/post.validator.hpp
+#pragma once
+#include <express/express.hpp>
+namespace api::validators {
+namespace v = express::v;
+inline auto createPost() {
+    return v::object({{"title", v::string().trim().min(3).max(120).required()},
+                      {"body", v::string().max(20000).required()},
+                      {"tags", v::array(v::string().max(20)).max(5)}});
+}
+}
+```
+```cpp
+// src/routes/post.routes.cc
+express::Router postRoutes() {
+    express::Router r;
+    r.get("/", controllers::post::list);
+    r.get("/:id", controllers::post::get);
+    r.post("/", middlewares::requireAuth, express::validate({.body = validators::createPost()}), controllers::post::create);
+    r.del("/:id", middlewares::requireAuth, controllers::post::remove);
+    return r;
+}
+```
+```cpp
+// src/controllers/post.controller.cc
+express::Task<> create(express::Req req, express::Res res) {
+    nevla::Value data = nevla::Value::parse(express::stringify(express::validated(req)));
+    data["author"] = express::jwt::user(req)["id"].asString();
+    auto post = co_await models::Post().createAsync(data);
+    res.status(201).json(post.toJSON());
+}
+```
+
+:: h2 s-cmake
+CMakeLists.txt
+
+:: p cmakeText
+The build file lists the source files once and builds two programs: the server and the tests. With the [CLI](page:cli), all packages come from one target, `expresspp_deps`.
+
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(my_server CXX)
+set(CMAKE_CXX_STANDARD 20)
+include(${CMAKE_SOURCE_DIR}/.expresspp/deps.cmake OPTIONAL)
+
+file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS src/*.cc)
+list(REMOVE_ITEM APP_SOURCES ${CMAKE_SOURCE_DIR}/src/main.cc)
+add_library(app STATIC ${APP_SOURCES})                 # everything except main()
+target_include_directories(app PUBLIC src)
+target_link_libraries(app PUBLIC expresspp_deps)
+
+add_executable(server src/main.cc)
+target_link_libraries(server PRIVATE app)
+
+enable_testing()
+add_executable(api_tests tests/api.test.cc)
+target_link_libraries(api_tests PRIVATE app)
+add_test(NAME api COMMAND api_tests)
+```
+
+:: tip whyLib
+Putting everything except `main()` into a library (`app`) lets the tests link the very same code as the server, without starting `main()`.

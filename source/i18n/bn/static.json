@@ -1,0 +1,20 @@
+{
+ "title": "Static files: express::serveStatic()",
+ "nav": "Static files",
+ "summary": "Files-এর একটি folder (HTML, CSS, JS, images) বা built React / Vite app serve করুন, caching headers, ETag, 304 উত্তর এবং path-এর কৌশল থেকে সুরক্ষা সহ। express.static()-এর C++ version।",
+ "intro": "`express.static(\"public\")` হয় `express::serveStatic(\"public\")`। নাম আলাদা শুধু কারণ `static` C++-এর সংরক্ষিত শব্দ (`express::static_` alias-ও আছে)। বাকি সবকিছু আপনার জানা মতোই চলে।",
+ "serveStatic.d1": "Folder `root` থেকে files serve করে। `/css/site.css`-এর request `root/css/site.css` পাঠায়। শুধু `GET` ও `HEAD` সামলানো হয়; অন্য methods ও অনুপস্থিত files `next()`-এ যায়, তাই আপনার routes চলতে থাকে। Path সেই folder-এর relative যেখান থেকে আপনি server **start** করেন, source file-এর নয়।",
+ "options.d1": "সব options optional। Braces-এর ভেতরে এগুলো এই ক্রমেই লিখুন (designated initializers-এর C++ নিয়ম)।",
+ "options.n1": "`maxAge` **সেকেন্ডে** (Express milliseconds বা `\"1d\"` নেয়)।",
+ "options.n2": "`dotfiles = \"ignore\"` `.env`, `.git` ও অন্য dot-files-কে এমনভাবে লুকায় যেন সেগুলো নেই। এটি এভাবেই রাখুন।",
+ "options.n3": "`extensions = {\".html\"}` দিয়ে `/about` `about.html` খুঁজে নেয় (Express: `{ extensions: [\"html\"] }`)।",
+ "s-spa": "React, Vue, Vite ও অন্য single-page apps",
+ "spaFallback.d1": "Single-page app-এ `/dashboard/settings`-এর মতো client-side routes থাকে যা files নয়। `spaFallback` সহ, **browser** যে অজানা path চায় (তার `Accept` header-এ `html` থাকলে) সে `index.html` পায়, এবং app-এর router সামলে নেয়। API calls (JSON চাওয়া `fetch`), অনুপস্থিত images ও অনুপস্থিত scripts তবুও আসল 404 / `next()` পায়। আপনার API routes এই line-এর **আগে** রাখুন।",
+ "s-cache": "Caching",
+ "cache": "প্রতিটি file `ETag` ও `Last-Modified` পায়। Browser `If-None-Match` / `If-Modified-Since` সহ আবার চাইলে এবং file না বদলালে উত্তর হয় body ছাড়া `304 Not Modified`। যে files-এর নামে content hash থাকে (Vite ও webpack `assets/`-এ এটাই বানায়), সেগুলো এক বছরের জন্য cache করুন:",
+ "s-security": "Security",
+ "security.i1": "`..` segment `403` দিয়ে প্রত্যাখ্যাত, তাই `/../../etc/passwd` কখনও folder থেকে বেরোতে পারে না। Folder-এর বাইরে point করা symlinks-ও প্রত্যাখ্যাত।",
+ "security.i2": "Path-এ NUL bytes `400` দিয়ে প্রত্যাখ্যাত।",
+ "security.i3": "Dot-files default-ভাবে লুকানো।",
+ "security.i4": "শুধু `root`-এর ভেতরের files পাঠানো যায়। `root`-কে আপনার project folder-এ point করবেন না; আলাদা `public` folder ব্যবহার করুন।"
+}

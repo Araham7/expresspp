@@ -1,0 +1,319 @@
+title: Validation: express::validate() and express::v
+nav: Validation (joi / zod)
+summary: Describe what a request body, query string or route params must look like, get clean typed values and a 400 with field-by-field errors otherwise. Every rule of express::v compared with joi and zod.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+Never trust what a client sends. In Node you would use `joi`, `zod` or `express-validator`. Express++ has a small built-in validator in the same style: you describe the shape once with `express::v`, and `express::validate()` checks every request against it.
+
+:: compare first
+A complete example first:
+```js
+const { z } = require("zod");
+const signup = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8).max(72),
+  age: z.number().int().min(13).max(120).optional(),
+  role: z.enum(["user", "admin"]).default("user"),
+  tags: z.array(z.string().max(20)).max(5).optional(),
+});
+app.post("/signup", (req, res) => {
+  const r = signup.safeParse(req.body);
+  if (!r.success) return res.status(400).json({ error: "Validation failed", errors: r.error.flatten().fieldErrors });
+  const body = r.data;
+  res.status(201).json(body);
+});
+```
+```cpp
+namespace v = express::v;
+auto signup = v::object({
+    {"email", v::string().trim().lowercase().email().required()},
+    {"password", v::string().min(8).max(72).required()},
+    {"age", v::integer().min(13).max(120)},
+    {"role", v::string().oneOf({"user", "admin"}).defaultTo("user")},
+    {"tags", v::array(v::string().max(20)).max(5)},
+});
+app.post("/signup", express::validate({.body = signup}), [](express::Req req, express::Res res) {
+    const express::Json &body = express::validated(req, "body");   // trimmed, lowercased, defaults filled
+    res.status(201).json(body);
+});
+```
+```json label=@out
+POST /signup  {"email": "not-an-email", "password": "123", "tags": ["a", 5]}
+
+HTTP/1.1 400 Bad Request
+{"error":"Validation failed","errors":{"email":"must be a valid email","password":"must be at least 8 characters","tags.1":"must be a string"}}
+```
+
+:: note optional
+Fields are **optional by default** (like joi). Add `.required()` to fields that must be there. In zod it is the other way round (required by default, `.optional()` to relax).
+
+:: h2 s-middleware
+The middleware
+
+:: api validate | express::validate({.body, .query, .params})
+```sig
+Middleware validate(ValidateSpec spec)
+struct ValidateSpec { std::optional<v::Schema> body, query, params; };
+```
+Checks the parts you give a schema for. On failure it answers `400 {"error": "Validation failed", "errors": {path: message}}` and your handler does not run. On success the **cleaned** values are stored for [validated()](#validated).
+- `query` and `params` arrive as strings, so they are converted automatically: `"2"` → `2` for `integer()`, `"true"` / `"1"` / `"yes"` / `"on"` → `true` for `boolean()`, `"a,b"` → `["a","b"]` for `array()`.
+- The body is JSON and is **not** converted: `"2"` is not a number there.
+```js
+const { celebrate, Joi, Segments } = require("celebrate");
+app.get("/items", celebrate({ [Segments.QUERY]: Joi.object({ page: Joi.number().integer().min(1).default(1) }) }), list);
+```
+```cpp
+namespace v = express::v;
+app.get("/items", express::validate({.query = v::object({{"page", v::integer().min(1).defaultTo(1)}})}),
+        [](express::Req req, express::Res res) {
+            int page = express::validated(req, "query")["page"].asInt();
+            res.json(express::obj("page", page));
+        });
+app.get("/users/:id", express::validate({.params = v::object({{"id", v::string().length(24).required()}})}),
+        [](express::Req req, express::Res res) { res.send(req.param("id")); });
+```
+
+:: api validated | express::validated(req, which)
+```sig
+const express::Json &validated(const Req &req, const std::string &which = "body")   // "body" | "query" | "params"
+```
+The cleaned value after `validate()`: strings trimmed / lower-cased when you asked for it, defaults filled in, query strings converted to numbers, and **unknown keys removed**. Read from here instead of `req.json()` so you only ever see checked data. Null if that part was not validated.
+```js
+const body = r.data;   // zod's parsed output
+```
+```cpp check=handler
+const express::Json &body = express::validated(req, "body");
+```
+
+:: api standalone | schema.validate(json, options)
+```sig
+v::Result validate(const express::Json &input, const v::ValidateOptions &o = {}) const
+
+struct Result { bool ok; express::Json value; std::map<std::string, std::string> errors; };
+struct ValidateOptions { bool coerce = false; bool abortEarly = false; };
+```
+Use a schema anywhere, without HTTP: config files, socket messages, job data. `errors` maps a path (`"email"`, `"tags.1"`, `"address.city"`, `""` for the value itself) to a message. `abortEarly` stops at the first problem.
+```js
+const r = schema.safeParse(data);
+if (!r.success) console.log(r.error.issues);
+else use(r.data);
+```
+```cpp
+namespace v = express::v;
+auto schema = v::object({{"port", v::integer().min(1).max(65535).required()}});
+auto r = schema.validate(express::parseJson(R"({"port": 70000})"));
+if (!r.ok)
+    for (const auto &[path, msg] : r.errors) std::cout << path << ": " << msg << "\n";   // port: must be less than or equal to 65535
+```
+
+:: h2 s-types
+Types
+
+:: api types | v::string() / number() / integer() / boolean() / array(items) / object(fields) / any()
+```sig
+v::Schema string();
+v::Schema number();                 // any number
+v::Schema integer();                // whole numbers only
+v::Schema boolean();
+v::Schema array(v::Schema items = any());
+v::Schema object(std::vector<std::pair<std::string, v::Schema>> fields = {});
+v::Schema any();                    // no type check
+```
+Each returns a schema that you refine with the rules below. Schemas are values: rules return a new schema, so you can build a base once and extend it.
+```js
+const id = z.string().length(24);
+const createUser = z.object({ name: z.string(), age: z.number().int() });
+```
+```cpp
+namespace v = express::v;
+auto id = v::string().length(24);
+auto createUser = v::object({{"name", v::string().required()}, {"age", v::integer()}});
+auto updateUser = v::object({{"name", v::string()}, {"age", v::integer()}});   // everything optional
+```
+
+:: h2 s-common
+Rules for every type
+
+:: api required | .required() / .optional() / .nullable()
+```sig
+Schema required() const;   // must be present and not null
+Schema optional() const;   // may be missing (the default)
+Schema nullable() const;   // null is allowed
+```
+Missing field with `required()` → `"is required"`. Present but `null` → `"must not be null"` unless `nullable()`.
+```js
+z.string()               // required in zod
+Joi.string().required()  // required in joi
+z.string().nullable()
+```
+```cpp
+namespace v = express::v;
+auto a = v::string().required();
+auto b = v::string().nullable();
+```
+
+:: api defaultTo | .defaultTo(value)
+```sig
+Schema defaultTo(express::Json value) const
+```
+Used when the field is missing (or null and not nullable). The default appears in [validated()](#validated).
+```js
+z.number().default(1)
+Joi.number().default(1)
+```
+```cpp
+auto page = express::v::integer().defaultTo(1);
+```
+
+:: api oneOf | .oneOf({...})
+```sig
+Schema oneOf(std::vector<express::Json> values) const
+```
+Only these values are allowed. Error: `"must be one of [user, admin]"`.
+```js
+z.enum(["user", "admin"])
+Joi.string().valid("user", "admin")
+```
+```cpp
+auto role = express::v::string().oneOf({"user", "admin"});
+```
+
+:: api message | .message(text)
+```sig
+Schema message(std::string text) const
+```
+Replaces every error message of this field with your own text, for example in the user's language.
+```js
+z.string().email({ message: "Bitte eine gültige E-Mail" })
+```
+```cpp
+auto email = express::v::string().email().required().message("Please enter a valid email address");
+```
+
+:: api custom | .custom(fn)
+```sig
+Schema custom(std::function<std::string(express::Json &value)> fn) const
+```
+Your own rule. Return `""` when the value is fine, otherwise the error message. The function may also change the value (it gets a reference), for example to normalise a phone number.
+```js
+z.string().refine((s) => !s.includes(" "), "must not contain spaces")
+```
+```cpp
+auto username = express::v::string().custom([](express::Json &v) -> std::string {
+    return v.asString().find(' ') == std::string::npos ? "" : "must not contain spaces";
+});
+```
+
+:: h2 s-string
+String rules
+
+:: api string-rules | .min(n) .max(n) .length(n) .nonEmpty() .pattern(re, name) .email() .url() .uuid()
+```sig
+Schema min(double n) const; Schema max(double n) const; Schema length(size_t n) const;
+Schema nonEmpty() const;                                     // same as min(1)
+Schema pattern(const std::regex &re, std::string name = "pattern") const;
+Schema email() const; Schema url() const; Schema uuid() const;
+```
+On strings, `min` / `max` / `length` count characters (bytes, see the note). `pattern` must match somewhere in the string (anchor it with `^...$` for a full match); `name` appears in the error message: `"must match phone number"`.
+- Lengths count UTF-8 bytes: "नमस्ते" is 18 bytes. Keep limits generous for non-English text.
+```js
+z.string().min(3).max(30)
+z.string().regex(/^[0-9]{10}$/, "phone number")
+z.string().email(); z.string().url(); z.string().uuid();
+```
+```cpp
+namespace v = express::v;
+auto name = v::string().min(3).max(30);
+auto phone = v::string().pattern(std::regex("^[0-9]{10}$"), "phone number");
+auto email = v::string().email();
+auto site = v::string().url();
+auto id = v::string().uuid();
+```
+
+:: api string-transform | .trim() .lowercase() .uppercase()
+```sig
+Schema trim() const; Schema lowercase() const; Schema uppercase() const;
+```
+Change the value before the other rules run. The changed value is what you get from `validated()`.
+```js
+z.string().trim().toLowerCase()
+```
+```cpp
+auto email = express::v::string().trim().lowercase().email();
+```
+
+:: h2 s-number
+Number rules
+
+:: api number-rules | .min(x) .max(x) .positive() .negative()
+```sig
+Schema min(double n) const; Schema max(double n) const;
+Schema positive() const;   // > 0
+Schema negative() const;   // < 0
+```
+For `number()` and `integer()`. `integer()` also rejects `2.5`.
+```js
+z.number().int().min(1).max(100); z.number().positive();
+```
+```cpp
+namespace v = express::v;
+auto qty = v::integer().min(1).max(100);
+auto price = v::number().positive();
+```
+
+:: h2 s-array
+Array rules
+
+:: api array-rules | .min(n) .max(n) .length(n) .unique()
+```sig
+v::array(itemSchema).min(n).max(n).length(n).unique()
+```
+Item count limits, and `unique()` rejects duplicates. Each item is checked with the item schema; errors have the index in the path: `"tags.2"`.
+```js
+z.array(z.string()).min(1).max(5)
+Joi.array().items(Joi.string()).unique()
+```
+```cpp
+auto tags = express::v::array(express::v::string().max(20)).min(1).max(5).unique();
+```
+
+:: h2 s-object
+Object rules
+
+:: api object-rules | .strict() / .passthrough()
+```sig
+Schema strict() const;        // unknown keys are errors ("is not allowed")
+Schema passthrough() const;   // unknown keys are kept
+```
+By default unknown keys are **removed** from the cleaned value (zod's default `strip`). This protects you from "mass assignment": a client sending `"role": "admin"` to a profile update gets that key silently dropped. `strict()` turns unknown keys into errors, `passthrough()` keeps them. `object()` without fields accepts any object.
+```js
+z.object({ name: z.string() }).strict()
+z.object({ name: z.string() }).passthrough()
+```
+```cpp
+namespace v = express::v;
+auto strictUser = v::object({{"name", v::string()}}).strict();
+auto looseUser = v::object({{"name", v::string()}}).passthrough();
+auto address = v::object({{"city", v::string().required()}, {"pin", v::string().length(6)}});
+auto user = v::object({{"name", v::string().required()}, {"address", address}});   // nested: errors like "address.city"
+```
+
+:: h2 s-table
+joi / zod → express::v
+
+:: table cmp
+| zod | joi | express::v |
+|---|---|---|
+| `z.string()` | `Joi.string()` | `v::string()` |
+| `z.number().int()` | `Joi.number().integer()` | `v::integer()` |
+| `.optional()` | (default) | (default) |
+| (default) | `.required()` | `.required()` |
+| `.default(x)` | `.default(x)` | `.defaultTo(x)` |
+| `z.enum([...])` | `.valid(...)` | `.oneOf({...})` |
+| `.regex(re)` | `.pattern(re)` | `.pattern(std::regex(...), "name")` |
+| `.refine(fn, msg)` | `.custom(fn)` | `.custom(fn)` |
+| `.strict()` / `.passthrough()` | `.unknown(false)` / `.unknown(true)` | `.strict()` / `.passthrough()` |
+| `schema.safeParse(x)` | `schema.validate(x)` | `schema.validate(x)` |

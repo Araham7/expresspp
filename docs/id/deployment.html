@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr" data-lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy ke produksi · Express++</title>
+<meta name="description" content="Dari laptop Anda ke server: build release, konfigurasi, menjalankan dengan systemd (pm2-nya Linux), Nginx di depan untuk https, image Docker, health check, shutdown yang mulus, dan checklist produksi.">
+<meta property="og:title" content="Deploy ke produksi · Express++">
+<meta property="og:description" content="Dari laptop Anda ke server: build release, konfigurasi, menjalankan dengan systemd (pm2-nya Linux), Nginx di depan untuk https, image Docker, health check, shutdown yang mulus, dan checklist produksi.">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/deployment.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/deployment.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/deployment.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/deployment.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/deployment.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/deployment.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/deployment.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/deployment.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/deployment.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/deployment.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/deployment.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/deployment.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/deployment.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke konten</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Cari</label>
+    <input id="q" type="search" placeholder="Cari di dokumentasi  ( / )" autocomplete="off" data-empty="Tidak ada hasil">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Bahasa</label>
+  <select id="lang" class="lang"><option value="../en/deployment.html" lang="en">English</option><option value="../hinglish/deployment.html" lang="hi-Latn">Hinglish</option><option value="../hi/deployment.html" lang="hi">हिन्दी</option><option value="../bn/deployment.html" lang="bn">বাংলা</option><option value="../zh/deployment.html" lang="zh-Hans">中文 (简体)</option><option value="../es/deployment.html" lang="es">Español</option><option value="../ar/deployment.html" lang="ar">العربية</option><option value="../fr/deployment.html" lang="fr">Français</option><option value="../pt/deployment.html" lang="pt-BR">Português</option><option value="../ru/deployment.html" lang="ru">Русский</option><option value="../ja/deployment.html" lang="ja">日本語</option><option value="../id/deployment.html" selected lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Terang / gelap" title="Terang / gelap"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Dokumentasi"><p class="nav-group">Belajar</p><ul><li><a href="index.html">Beranda</a></li><li><a href="getting-started.html">Memulai</a></li><li><a href="cpp-for-js.html">C++ untuk developer JS</a></li><li><a href="tutorial.html">Tutorial: REST API</a></li><li><a href="concepts.html">Cara kerjanya</a></li><li><a href="project-structure.html">Struktur proyek</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html" aria-current="page">Deployment</a></li><li><a href="migrate.html">Contekan migrasi</a></li></ul><p class="nav-group">Alat</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Inti Express++</p><ul><li><a href="app.html">Aplikasi (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Respons (res)</a></li><li><a href="errors.html">Error</a></li><li><a href="fast.html">Fast route</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, batas)</a></li><li><a href="static.html">File statis</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Batas laju</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">Upload (multer)</a></li><li><a href="validate.html">Validasi (joi / zod)</a></li><li><a href="views.html">Template (views)</a></li></ul><p class="nav-group">Keamanan &amp; utilitas</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Password (argon2 / bcrypt)</a></li><li><a href="crypto.html">Kripto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Ikhtisar Nevla</a></li><li><a href="nevla-schema.html">Skema &amp; field</a></li><li><a href="nevla-model.html">Model (CRUD)</a></li><li><a href="nevla-query.html">Query</a></li><li><a href="nevla-document.html">Dokumen</a></li><li><a href="nevla-aggregate.html">Agregasi &amp; formula</a></li><li><a href="nevla-typed.html">Model bertipe (struct)</a></li><li><a href="nevla-advanced.html">Lanjutan</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Paket lainnya</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Bot Telegram</a></li></ul><p class="nav-group">Lainnya</p><ul><li><a href="performance.html">Performa</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Deploy ke produksi</h1><p class="lead">Dari laptop Anda ke server: build release, konfigurasi, menjalankan dengan systemd (pm2-nya Linux), Nginx di depan untuk https, image Docker, health check, shutdown yang mulus, dan checklist produksi.</p>
+    
+    <p>Aplikasi Node di-deploy sebagai source code plus <code>node_modules</code>, dan Node yang menjalankannya. Aplikasi Express++ di-deploy sebagai <strong>satu program terkompilasi</strong> (plus shared library dari paket-paketnya). Program itu mulai dalam hitungan milidetik, memakai semua core CPU sendiri, dan memerlukan memori jauh lebih sedikit. Penyiapan produksi yang umum di Linux adalah: program sebagai service <strong>systemd</strong>, <strong>Nginx</strong> di depan untuk https, dan MongoDB / Redis sebagai service terpisah.</p>
+<h2 id="s-build"><a class="anchor" href="#s-build" aria-hidden="true">#</a>1. Build release</h2>
+<p>Build pengembangan untuk debugging. Produksi memerlukan optimasi aktif (<code>Release</code>), yang membuat server beberapa kali lebih cepat.</p><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>NODE_ENV=production <span class="tk">npm</span> ci --omit=dev
+<span class="tk">node</span> server.js</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>expresspp ci                                              <span class="tc"># exact versions from the lock file</span>
+<span class="tk">cmake</span> -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+<span class="tk">cmake</span> --build build -j<span class="ts">&quot;$(nproc)&quot;</span>
+./build/server</code></pre></figure>
+<h2 id="s-config"><a class="anchor" href="#s-config" aria-hidden="true">#</a>2. Konfigurasi</h2>
+<ul><li>Set <code>NODE_ENV=production</code> (atau <code>EXPRESS_ENV=production</code>): detail error disembunyikan, template di-cache, logger bisa beralih ke <code>combined</code>.</li><li>Simpan secret (<code>JWT_SECRET</code>, <code>COOKIE_SECRET</code>, password database, <code>NEVLA_KEY</code>) di file <code>.env</code> yang hanya bisa dibaca oleh user service (<code>chmod 600</code>), atau di environment service. Jangan pernah di git.</li><li>Baca semuanya saat start-up dengan <a href="env.html#require">express::env::require</a>, sehingga secret yang hilang langsung menghentikan deploy alih-alih gagal belakangan.</li><li>Di belakang Nginx aktifkan <code>app.set(&quot;trust proxy&quot;, true)</code>, sehingga <a href="req.html#ip">req.ip()</a>, <a href="rate-limit.html">rateLimit</a>, dan <code>req.secure()</code> melihat klien yang sebenarnya.</li></ul>
+<h2 id="s-systemd"><a class="anchor" href="#s-systemd" aria-hidden="true">#</a>3. Jalankan dengan systemd</h2>
+<p>systemd menjalankan server saat boot, me-restart-nya jika crash, dan mengumpulkan log-nya. Ia menggantikan <code>pm2</code> / <code>forever</code>. Anda tidak memerlukan mode cluster pm2: Express++ sudah memakai semua core.</p><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>pm2 start server.js -i max --name shop
+pm2 logs shop
+pm2 startup &amp;&amp; pm2 save</code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>/etc/systemd/system/shop.service</span></div><pre><code>[Unit]
+Description=Shop API (Express++)
+After=network-online.target mongod.service
+Wants=network-online.target
+
+[Service]
+User=shop
+WorkingDirectory=/opt/shop
+EnvironmentFile=/opt/shop/.env
+Environment=NODE_ENV=production
+ExecStart=/opt/shop/build/server
+Restart=always
+RestartSec=2
+# stop: SIGTERM, Express++ finishes running requests, then exits
+KillSignal=SIGTERM
+TimeoutStopSec=20
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code><span class="tk">sudo</span> systemctl daemon-reload
+<span class="tk">sudo</span> systemctl enable --now shop
+journalctl -u shop -f            <span class="tc"># logs (like pm2 logs)</span>
+<span class="tk">sudo</span> systemctl restart shop      <span class="tc"># after a new build</span></code></pre></figure>
+<h2 id="s-nginx"><a class="anchor" href="#s-nginx" aria-hidden="true">#</a>4. Nginx di depan (https, WebSocket)</h2>
+<p>Biarkan Nginx menangani sertifikat https (dengan Let's Encrypt / certbot), kompresi, dan file statis, lalu teruskan sisanya ke Express++ di <code>127.0.0.1:3000</code>. Baris <code>Upgrade</code> diperlukan untuk <a href="socketiopp.html">socketiopp</a>.</p><figure class="code" data-lang="text"><div class="code-head"><span>/etc/nginx/sites-available/shop</span></div><pre><code>server {
+    server_name api.example.com;
+    client_max_body_size 20m;                 # keep in line with app.set(&quot;body limit&quot;, ...)
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;     # WebSocket (Socket.IO)
+        proxy_set_header Connection &quot;upgrade&quot;;
+    }
+    listen 80;
+}</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code><span class="tk">sudo</span> ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/
+<span class="tk">sudo</span> nginx -t &amp;&amp; <span class="tk">sudo</span> systemctl reload nginx
+<span class="tk">sudo</span> certbot --nginx -d api.example.com     <span class="tc"># free https certificate</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// and in the app: listen only locally, trust Nginx&#x27;s headers</span>
+app.<span class="tf">set</span>(<span class="ts">&quot;trust proxy&quot;</span>, <span class="tk">true</span>);
+app.<span class="tf">listen</span>(<span class="tn">3000</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);</code></pre></figure>
+<h2 id="s-docker"><a class="anchor" href="#s-docker" aria-hidden="true">#</a>5. Atau: Docker</h2>
+<p>Proyek starter punya <code>Dockerfile</code> multi-stage: stage pertama mengompilasi, stage kedua adalah image runtime kecil yang hanya berisi program, library-nya, dan folder <code>public/</code> serta <code>views/</code> Anda. Ia berjalan sebagai user non-root. <code>docker-compose.yml</code> menambahkan MongoDB, Redis, dan Mailpit (server mail palsu dengan UI web) untuk pengembangan lokal.</p><figure class="code" data-lang="text"><div class="code-head"><span>Dockerfile</span></div><pre><code>FROM ubuntu:24.04 AS build
+WORKDIR /src
+COPY . .
+RUN ./scripts/install-deps.sh &amp;&amp; \
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF &amp;&amp; cmake --build build -j&quot;$(nproc)&quot;
+
+FROM ubuntu:24.04
+ENV NODE_ENV=production
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \
+      libdrogon1t64 libjsoncpp25 libsodium23 libcurl4t64 libhiredis1.1.0 libmongoc-1.0-0t64 ca-certificates \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY --from=build /usr/local/lib/ /usr/local/lib/
+RUN ldconfig
+WORKDIR /app
+COPY --from=build /src/build/server ./server
+COPY public/ public/
+COPY views/ views/
+RUN useradd -r -u 10001 app &amp;&amp; mkdir -p uploads &amp;&amp; chown -R app /app
+USER app
+EXPOSE 3000
+CMD [&quot;./server&quot;]</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>docker compose up -d mongo redis mailpit     <span class="tc"># only the services, run the app with expresspp dev</span>
+docker compose up --build                    <span class="tc"># everything, app included</span></code></pre></figure>
+<h2 id="s-health"><a class="anchor" href="#s-health" aria-hidden="true">#</a>6. Health check dan shutdown yang mulus</h2>
+<p>Beri load balancer, Docker, dan monitor uptime sebuah endpoint yang murah. <a href="fast.html">Fast route</a> ideal untuk ini: ia melewati semua middleware.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/health&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">await</span> mongoose.connection.db.<span class="tf">admin</span>().<span class="tf">ping</span>();
+  res.<span class="tf">json</span>({ status: <span class="ts">&quot;ok&quot;</span>, uptime: process.<span class="tf">uptime</span>() });
+});
+process.<span class="tf">on</span>(<span class="ts">&quot;SIGTERM&quot;</span>, () =&gt; server.<span class="tf">close</span>(() =&gt; process.<span class="tf">exit</span>(<span class="tn">0</span>)));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">fastGet</span>(<span class="ts">&quot;/health&quot;</span>, [](express::FastReq, express::FastRes res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">co_await</span> nevla::<span class="tf">asyncCall</span>([] { nevla::<span class="tf">ping</span>(); });     <span class="tc">// throws -&gt; 500 if MongoDB is down</span>
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;status&quot;</span>, <span class="ts">&quot;ok&quot;</span>));
+});
+app.<span class="tf">listen</span>(<span class="tn">3000</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);     <span class="tc">// returns after SIGTERM / Ctrl+C, when running requests are done</span>
+bullmqWorker.<span class="tf">close</span>();              <span class="tc">// then let background jobs finish</span></code></pre></figure></div>
+<h2 id="s-checklist"><a class="anchor" href="#s-checklist" aria-hidden="true">#</a>Checklist produksi</h2>
+<ul><li>Build release, <code>NODE_ENV=production</code>, <code>expresspp ci</code> dengan file lock yang di-commit.</li><li>Secret hanya di <code>.env</code> / environment; <code>.env</code> tidak di git; <code>JWT_SECRET</code> dan <code>COOKIE_SECRET</code> yang panjang dan acak.</li><li><a href="helmet.html">helmet</a>, <a href="cors.html">cors</a> dengan daftar origin yang eksplisit, <a href="rate-limit.html">rateLimit</a> di API dan lebih ketat di login.</li><li><code>trust proxy</code> aktif di belakang Nginx, dan server mendengarkan di <code>127.0.0.1</code>.</li><li><code>body limit</code> dan batas upload sekecil mungkin.</li><li>MongoDB dengan autentikasi dan tidak bisa dijangkau dari internet; index sudah dibuat (<a href="nevla-model.html#createIndexes">syncIndexes</a>); backup.</li><li>Log: format <code>combined</code> ke file atau journald; log query lambat aktif (<a href="nevla-advanced.html#slowQuery">setSlowQueryThreshold</a>).</li><li>Route health dan monitor uptime; systemd <code>Restart=always</code>.</li><li>Jalankan server sebagai user-nya sendiri, bukan root.</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp-starter" rel="noopener">Kode sumber: github.com/Araham7/expresspp-starter</a></p>
+    <div class="prevnext"><a class="pn prev" href="testing.html"><span>Sebelumnya</span>Testing</a><a class="pn next" href="migrate.html"><span>Berikutnya</span>Contekan migrasi</a></div>
+  </main>
+  <nav class="toc" aria-label="Di halaman ini"><p>Di halaman ini</p><ul><li><a href="#s-build">1. Build release</a></li><li><a href="#s-config">2. Konfigurasi</a></li><li><a href="#s-systemd">3. Jalankan dengan systemd</a></li><li><a href="#s-nginx">4. Nginx di depan (https, WebSocket)</a></li><li><a href="#s-docker">5. Atau: Docker</a></li><li><a href="#s-health">6. Health check dan shutdown yang mulus</a></li><li><a href="#s-checklist">Checklist produksi</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/deployment.html" lang="en">English</a> · <a href="../hinglish/deployment.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/deployment.html" lang="hi">हिन्दी</a> · <a href="../bn/deployment.html" lang="bn">বাংলা</a> · <a href="../zh/deployment.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/deployment.html" lang="es">Español</a> · <a href="../ar/deployment.html" lang="ar">العربية</a> · <a href="../fr/deployment.html" lang="fr">Français</a> · <a href="../pt/deployment.html" lang="pt-BR">Português</a> · <a href="../ru/deployment.html" lang="ru">Русский</a> · <a href="../ja/deployment.html" lang="ja">日本語</a> · <a href="../id/deployment.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Paket-paket ini terinspirasi oleh Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon, dan node-telegram-bot-api. Ini adalah proyek independen dan tidak berafiliasi dengan proyek-proyek tersebut.</p>
+  <p>Dibuat oleh Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Salin" data-copied="Tersalin"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+ "title": "Тела запросов: express::json() и ограничения размера",
+ "nav": "Тело (json, лимиты)",
+ "summary": "express::json() (как express.json()), bodyLimit() для одного маршрута, общий для сервера параметр \"body limit\" и parseBytes(). Как в Express++ приходят JSON-тела, формы и сырые тела.",
+ "intro": "В Express тело невидимо, пока его не прочитает middleware-парсер: `express.json()`, `express.urlencoded()`, `express.text()`. Drogon читает и разбирает тела **до** запуска вашего кода, поэтому в Express++:",
+ "where.r0c0": "Тип тела",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` работает без middleware",
+ "where.r2c0": "HTML-форма (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "текст, XML, CSV, сырые байты",
+ "where.r4c0": "загрузка файлов (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "Тогда зачем `express::json()`? Он добавляет **проверки**, которых ждут пользователи Express: некорректный JSON получает аккуратный `400` вместо пустого тела, слишком большое тело получает `413`, а с `strict` принимаются только объекты и массивы.",
+ "json.d1": "Проверяет JSON-тела запросов. Запросы с другим типом содержимого пропускаются без изменений. Некорректный JSON → `400 {\"error\": \"Invalid JSON: ...\"}`. Больше `limit` → `413 {\"error\": \"Payload Too Large\"}`. С `strict` тело вроде `\"hello\"` или `42` → 400.",
+ "bodyLimit.d1": "Отклоняет с `413` тела больше `limit` для одного маршрута или роутера. Используйте, чтобы большинство маршрутов оставались маленькими, а один принимал больше.",
+ "bodyLimitSetting.d1": "Максимум **для всего сервера**. Drogon отклоняет всё, что больше, до запуска вашего кода (по умолчанию 1 МБ). `express::json({.limit})` и `bodyLimit()` могут сделать лимит только **меньше** этого, поэтому сначала увеличьте этот параметр, если принимаете большие загрузки.",
+ "parseBytes.d1": "Переводит размер в человекочитаемом виде в байты: `\"512\"` → 512, `\"100kb\"` → 102400, `\"1.5mb\"`, `\"2gb\"`. Единицы основаны на 1024, регистр не важен, `k` / `m` / `g` тоже работают. Для мусора выбрасывает `std::invalid_argument`. Как пакет `bytes` в Node.",
+ "s-forms": "HTML-формы",
+ "forms": "Обычная HTML-форма `<form method=\"post\">` отправляет `application/x-www-form-urlencoded`. Drogon разбирает её в тот же словарь, что и query string, поэтому читайте поля через [req.query()](page:req#query):"
+}

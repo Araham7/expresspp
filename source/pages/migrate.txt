@@ -1,0 +1,85 @@
+title: From Express to Express++: cheat sheet
+nav: Migration cheat sheet
+summary: One page with the Node.js package and API you know on the left and its Express++ ecosystem equivalent on the right, plus the handful of real differences to keep in mind when you port an app.
+group: learn
+repo: expresspp
+check: none
+
+:: h2 s-packages
+Packages
+
+:: table packages
+| npm | C++ | Docs |
+|---|---|---|
+| `express` | `expresspp` | [App](page:app), [Routing](page:routing), [req](page:req), [res](page:res) |
+| `dotenv` | `express::env` | [Env](page:env) |
+| `morgan` | `express::logger` | [Logger](page:logger) |
+| `cors` | `express::cors` | [CORS](page:cors) |
+| `helmet` | `express::helmet` | [Helmet](page:helmet) |
+| `express-rate-limit` | `express::rateLimit` | [Rate limit](page:rate-limit) |
+| `cookie-parser` | `express::cookieParser` | [Cookies](page:cookie-parser) |
+| `multer` | `express::upload` | [Uploads](page:upload) |
+| `joi` / `zod` / `express-validator` | `express::v` + `express::validate` | [Validation](page:validate) |
+| `jsonwebtoken` + `express-jwt` | `express::jwt` + `express::auth` | [JWT](page:jwt) |
+| `argon2` / `bcrypt` | `express::hash` | [Passwords](page:hash) |
+| `crypto` (built in) | `express::crypto` | [Crypto](page:crypto) |
+| `worker_threads` | `express::offload` | [Offload](page:offload) |
+| `ejs` / `hbs` | `res.render` (Mustache) | [Templates](page:views) |
+| `mongoose` | `nevla` | [Nevla](page:nevla) |
+| `axios` | `axiospp` | [axiospp](page:axiospp) |
+| `nodemailer` | `nodemailerpp` | [nodemailerpp](page:nodemailerpp) |
+| `socket.io` | `socketiopp` | [socketiopp](page:socketiopp) |
+| `bullmq` | `bullmqpp` | [bullmqpp](page:bullmqpp) |
+| `node-telegram-bot-api` | `cpp-telegram-bot-api` | [Telegram](page:telegram) |
+| `nodemon` | `nodemonpp` | [nodemonpp](page:nodemonpp) |
+| `npm` | `expresspp` CLI | [CLI](page:cli) |
+
+:: h2 s-syntax
+Everyday syntax
+
+:: table syntax
+| Express / Node | Express++ |
+|---|---|
+| `const app = express()` | `express::App app;` |
+| `(req, res) => {}` | `[](express::Req req, express::Res res) {}` |
+| `async (req, res) => { await x }` | `[](express::Req req, express::Res res) -> express::Task<> { co_await x; }` |
+| `req.params.id` | `req.param("id")` |
+| `req.query.page ?? "1"` | `req.query("page", "1")` |
+| `req.body` | `req.json()` (or `express::validated(req)`) |
+| `req.get("x-key")` | `req.header("x-key")` |
+| `req.user = u` / `req.user` | `req.set("user", u)` / `req.get<User>("user")` |
+| `res.json({ a: 1 })` | `res.json(express::obj("a", 1))` |
+| `res.status(201).json(x)` | `res.status(201).json(x)` |
+| `res.redirect(301, url)` | `res.redirect(url, 301)` |
+| `res.cookie(n, v, { maxAge: 60000 })` | `res.cookie(n, v, {.maxAge = 60})` (seconds) |
+| `app.delete(...)` | `app.del(...)` |
+| `express.static("public")` | `express::serveStatic("public")` |
+| `throw createError(404, "x")` | `throw express::HttpError(404, "x")` |
+| `(err, req, res, next) => {}` | `[](express::Error err, express::Req req, express::Res res, express::Next next) {}` |
+| `process.env.PORT \|\| 3000` | `express::process.env["PORT"] \|\| 3000` |
+| `{ a: 1, b: [1, 2] }` | `express::obj("a", 1, "b", express::arr(1, 2))` |
+| `await User.find({ a: 1 })` | `co_await User.find(nevla::obj("a", 1)).execAsync()` |
+
+:: h2 s-diff
+The real differences
+
+:: list diff
+- **Threads.** Handlers run in parallel on all cores. Shared mutable data needs a `std::mutex` / `std::atomic`. See [How it works](page:concepts#s-threads).
+- **Never block in a handler.** Use `co_await` with the `...Async()` / awaitable APIs, or `express::offload`.
+- **Compiling.** Every change is compiled; `expresspp dev` does it on save. Type errors show up at build time.
+- **Units.** Cookie `maxAge` and static `maxAge` are seconds, not milliseconds.
+- **Defaults.** Cookies are `httpOnly` by default; route matching is case-sensitive; `req.originalUrl()` has no query string.
+- **JSON bodies** work without `express.json()`; add `express::json()` anyway for the 400 / 413 checks.
+- **GCC 13** cannot compile `{{...}}` brace lists inside `co_await`: use `obj()` / `arr()` or build the value on its own line ([details](page:nevla-express#gcc13)).
+- **Missing pieces** (for now): HTTP long-polling in Socket.IO, binary Socket.IO packets, Windows / macOS support, `next("route")`.
+
+:: h2 s-port
+Porting an app, in order
+
+:: ol port
+- Create a project with `expresspp init` and add the packages your `package.json` uses.
+- Port `.env` and the config file (`express::env::require` for secrets).
+- Port the Mongoose schemas to Nevla schemas; point both apps to the same database while you test, Nevla reads the same documents.
+- Port the routes router by router, keeping the same URLs and JSON shapes, so the frontend does not change.
+- Reuse the JWT secret and cookie secret: tokens and signed cookies from the Node app stay valid; argon2 / bcrypt password hashes keep working.
+- Put both apps behind Nginx and move routes over one by one, if you want a gradual switch.

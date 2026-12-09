@@ -1,0 +1,493 @@
+title: Request object (req)
+nav: Request (req)
+summary: Everything about the incoming request: path, params, query, headers, body, cookies, client IP and your own per-request data. Each method is shown next to the Express (Node.js) way.
+group: core
+repo: expresspp
+check: handler
+
+:: p intro
+Every handler and middleware receives an `express::Req`. It plays the role of `req` in Express. In Express most things are **properties** (`req.params.id`, `req.query.page`). In Express++ they are **methods** (`req.param("id")`, `req.query("page")`), because C++ has no dynamic objects. The names are kept the same so you can guess them.
+
+:: note handle
+`Req` is a small handle (a shared pointer inside). Pass it **by value** (`express::Req req`) and copy it freely into lambdas and coroutines. All copies see the same request, and it stays alive as long as any copy exists, so you never have to think about its lifetime.
+
+:: h2 s-url
+URL and routing
+
+:: api method | req.method()
+```sig
+std::string method() const
+```
+The HTTP method in capital letters: `"GET"`, `"POST"`, `"PUT"`, `"PATCH"`, `"DELETE"`, `"OPTIONS"` or `"HEAD"`.
+```js
+app.use((req, res, next) => {
+  if (req.method === "POST") console.log("new data");
+  next();
+});
+```
+```cpp check=app
+app.use([](express::Req req, express::Res res, express::Next next) {
+    if (req.method() == "POST") std::cout << "new data\n";
+    next();
+});
+```
+
+:: api path | req.path()
+```sig
+const std::string &path() const
+```
+The path of the URL **inside the current router**, without the query string. Under `app.use("/users", router)` a request to `/users/42?x=1` has `req.path() == "/42"`, exactly like Express.
+```js
+const users = express.Router();
+users.get("/:id", (req, res) => {
+  res.send(req.path);          // "/42" for GET /users/42
+});
+app.use("/users", users);
+```
+```cpp check=app
+express::Router users;
+users.get("/:id", [](express::Req req, express::Res res) {
+    res.send(req.path());      // "/42" for GET /users/42
+});
+app.use("/users", users);
+```
+
+:: api baseUrl | req.baseUrl()
+```sig
+const std::string &baseUrl() const
+```
+The part of the path where the current router is mounted. For the example above `req.baseUrl()` is `"/users"`. At the top level (directly on `app`) it is `""`.
+```js
+res.json({ base: req.baseUrl, path: req.path });
+```
+```cpp
+res.json(express::obj("base", req.baseUrl(), "path", req.path()));
+```
+
+:: api originalUrl | req.originalUrl()
+```sig
+std::string originalUrl() const
+```
+The full path as the client sent it, before any router removed its prefix: `"/users/42"`. Use it for logs and redirects back to the same page.
+- Difference to Express: Express's `req.originalUrl` also contains the query string (`/users/42?x=1`). Express++ gives only the path. Read the query with [req.query()](#query) / [req.queries()](#queries).
+```js
+console.log(req.originalUrl);   // "/users/42?x=1"
+```
+```cpp
+std::cout << req.originalUrl() << "\n";   // "/users/42"
+```
+
+:: api param | req.param(name, def = "")
+```sig
+std::string param(const std::string &name, const std::string &def = "") const
+```
+A route parameter from the path pattern. For the route `/users/:id` and the URL `/users/42`, `req.param("id")` is `"42"`. If the parameter is missing (for example an optional `:id?`), you get `def`.
+- Values are always strings. Convert them yourself: `std::stoi(req.param("id"))`, or validate them with [express::validate](page:validate) which converts for you.
+- Wildcard routes (`/files/*`) put the rest of the path in `req.param("*")`. A `std::regex` route puts its groups in `"0"`, `"1"`, ...
+- Percent-encoded characters are decoded: `/users/asha%20k` gives `"asha k"`.
+```js
+app.get("/users/:id/posts/:postId", (req, res) => {
+  const { id, postId } = req.params;
+  res.json({ id, postId });
+});
+```
+```cpp check=app
+app.get("/users/:id/posts/:postId", [](express::Req req, express::Res res) {
+    res.json(express::obj("id", req.param("id"), "postId", req.param("postId")));
+});
+```
+
+:: api params | req.params()
+```sig
+const std::unordered_map<std::string, std::string> &params() const
+```
+All route parameters as a map, the same as `req.params` in Express. Handy for logging or when you loop over them.
+```js
+for (const [k, v] of Object.entries(req.params)) console.log(k, v);
+```
+```cpp
+for (const auto &[k, v] : req.params()) std::cout << k << " = " << v << "\n";
+```
+
+:: h2 s-query
+Query string and form fields
+
+:: api query | req.query(name, def = "")
+```sig
+std::string query(const std::string &name, const std::string &def = "") const
+```
+One value from the query string (`?page=2&sort=name`). If the name is not there you get `def`, so `req.query("page", "1")` is the same as `req.query.page ?? "1"` in JavaScript.
+- Fields of an HTML form posted as `application/x-www-form-urlencoded` are read with `req.query()` too. Drogon puts both in the same map. In Express you would read them from `req.body` after `express.urlencoded()`.
+- Values are strings. Use [express::validate](page:validate) with `.query = ...` to get numbers and booleans with checks.
+```js
+// GET /products?page=2
+app.get("/products", (req, res) => {
+  const page = Number(req.query.page ?? "1");
+  const sort = req.query.sort ?? "name";
+  res.json({ page, sort });
+});
+```
+```cpp check=app
+// GET /products?page=2
+app.get("/products", [](express::Req req, express::Res res) {
+    int page = std::stoi(req.query("page", "1"));
+    std::string sort = req.query("sort", "name");
+    res.json(express::obj("page", page, "sort", sort));
+});
+```
+
+:: api queries | req.queries()
+```sig
+const std::unordered_map<std::string, std::string> &queries() const
+```
+All query string (and urlencoded form) values at once, like the whole `req.query` object.
+```js
+res.json(req.query);
+```
+```cpp
+express::Json all(Json::objectValue);
+for (const auto &[k, v] : req.queries()) all[k] = v;
+res.json(all);
+```
+
+:: h2 s-headers
+Headers and content negotiation
+
+:: api header | req.header(name)
+```sig
+const std::string &header(const std::string &name) const
+```
+A request header. The name is not case sensitive (`"content-type"` and `"Content-Type"` are the same). A missing header gives an empty string.
+```js
+const token = req.get("x-api-key");      // or req.headers["x-api-key"]
+if (!token) return res.status(401).json({ error: "No API key" });
+```
+```cpp
+const std::string &token = req.header("x-api-key");
+if (token.empty()) return res.status(401).json(express::obj("error", "No API key"));
+```
+
+:: api accepts | req.accepts(types...)
+```sig
+template <class... T> std::string accepts(T &&...types) const
+std::string accepts(const std::vector<std::string> &types) const
+```
+Content negotiation: which of the given types the client prefers, according to its `Accept` header (with `q=` weights). Returns the best entry exactly as you wrote it, or `""` when none is acceptable. Short names work: `"json"`, `"html"`, `"text"`, `"xml"`, `"csv"`, `"png"` ... or full types like `"application/pdf"`.
+- Without an `Accept` header the client takes anything, so the first type is returned.
+- In Express `req.accepts()` returns `false` when nothing matches. Here it is `""`.
+```js
+const type = req.accepts(["html", "json"]);
+if (type === "json") return res.json(user);
+if (type === "html") return res.send(`<h1>${user.name}</h1>`);
+res.status(406).send("Not Acceptable");
+```
+```cpp
+std::string type = req.accepts("html", "json");
+if (type == "json") return res.json(express::obj("name", "Asha"));
+if (type == "html") return res.send("<h1>Asha</h1>");
+res.status(406).send("Not Acceptable");
+```
+
+:: api is | req.is(type)
+```sig
+bool is(const std::string &type) const
+```
+Does the request body have this `Content-Type`? Accepts short names (`"json"`, `"urlencoded"`, `"multipart"`), full types, wildcards (`"image/*"`) and suffixes (`"+json"`). Returns `false` when there is no body.
+```js
+if (!req.is("json")) return res.status(415).send("Send JSON");
+```
+```cpp
+if (!req.is("json")) return res.status(415).send("Send JSON");
+```
+
+:: api xhr | req.xhr()
+```sig
+bool xhr() const
+```
+`true` when the header `X-Requested-With: XMLHttpRequest` is present (old jQuery-style AJAX requests). Same as `req.xhr` in Express.
+```js
+if (req.xhr) return res.json({ ok: true });
+```
+```cpp
+if (req.xhr()) return res.json(express::obj("ok", true));
+```
+
+:: h2 s-body
+Body
+
+:: api json | req.json()
+```sig
+const express::Json &json() const
+```
+The request body parsed as JSON. Drogon parses it when the request has `Content-Type: application/json`. If the body is not JSON you get a **null** value, not an exception, so check it or use [express::json()](page:body) which answers bad JSON with 400 for you.
+- `express::Json` is `Json::Value` from jsoncpp. Read fields with `body["name"].asString()`, `body["age"].asInt()`, `body.get("role", "user").asString()` (with a default), `body.isMember("email")`.
+- In Express you need `app.use(express.json())` before `req.body` works. In Express++ `req.json()` works without it. Add [express::json()](page:body) anyway for the 400 / 413 checks.
+```js
+app.use(express.json());
+app.post("/users", (req, res) => {
+  const { name, age = 18 } = req.body;
+  if (!name) return res.status(400).json({ error: "name is required" });
+  res.status(201).json({ name, age });
+});
+```
+```cpp check=app
+app.use(express::json());
+app.post("/users", [](express::Req req, express::Res res) {
+    const express::Json &body = req.json();
+    std::string name = body["name"].asString();
+    int age = body.get("age", 18).asInt();
+    if (name.empty()) return res.status(400).json(express::obj("error", "name is required"));
+    res.status(201).json(express::obj("name", name, "age", age));
+});
+```
+
+:: api body | req.body()
+```sig
+std::string body() const
+```
+The raw body as text (bytes), whatever its type. Use it for plain text, XML, CSV, or when you need the exact bytes, for example to check a webhook signature with [crypto.createHmac](page:crypto#createHmac).
+- In Express, `req.body` is the parsed body. The raw text needs `express.text()` or `express.raw()`. In Express++ the raw text is always here and the parsed JSON is [req.json()](#json).
+```js
+app.post("/webhook", express.raw({ type: "*/*" }), (req, res) => {
+  const raw = req.body.toString("utf8");
+  res.send(`got ${raw.length} bytes`);
+});
+```
+```cpp
+std::string raw = req.body();
+res.send("got " + std::to_string(raw.size()) + " bytes");
+```
+
+:: h2 s-cookies
+Cookies
+
+:: api cookie | req.cookie(name)
+```sig
+std::string cookie(const std::string &name) const
+```
+The value of one cookie, URL-decoded (like the `cookie` package in Node). Missing cookie: `""`. Works without any middleware. For signed cookies use [req.signedCookie()](#signedCookie).
+```js
+app.use(cookieParser());
+const theme = req.cookies.theme || "light";
+```
+```cpp
+std::string theme = req.cookie("theme");
+if (theme.empty()) theme = "light";
+```
+
+:: api cookies | req.cookies()
+```sig
+std::unordered_map<std::string, std::string> cookies() const
+```
+All cookies as a map. After [express::cookieParser("secret")](page:cookie-parser) has run, signed cookies are **not** in this map (like Express): you find them in [req.signedCookies()](#signedCookies).
+```js
+res.json(req.cookies);
+```
+```cpp
+express::Json out(Json::objectValue);
+for (const auto &[k, v] : req.cookies()) out[k] = v;
+res.json(out);
+```
+
+:: api signedCookie | req.signedCookie(name)
+```sig
+std::optional<std::string> signedCookie(const std::string &name) const
+```
+A signed cookie, but only if its signature is valid. `std::nullopt` when it is missing or somebody changed it. Needs [express::cookieParser(secret)](page:cookie-parser) earlier in the chain. Cookies are compatible with Node's `cookie-parser`, so both servers can read each other's cookies.
+```js
+app.use(cookieParser(process.env.COOKIE_SECRET));
+const uid = req.signedCookies.uid;            // undefined or false if tampered
+if (!uid) return res.status(401).send("Please log in");
+```
+```cpp
+auto uid = req.signedCookie("uid");           // std::optional<std::string>
+if (!uid) return res.status(401).send("Please log in");
+res.send("Hello user " + *uid);
+```
+
+:: api signedCookies | req.signedCookies()
+```sig
+const std::unordered_map<std::string, std::string> &signedCookies() const
+```
+All signed cookies that passed the check.
+```js
+console.log(Object.keys(req.signedCookies));
+```
+```cpp
+for (const auto &[name, value] : req.signedCookies()) std::cout << name << "\n";
+```
+
+:: api secret | req.secret()
+```sig
+std::string secret() const
+```
+The first secret given to `cookieParser` (or `""`), like `req.secret` in Express. Useful when you sign values yourself with [express::cookieSign](page:cookie-parser#cookieSign).
+```js
+const signed = signature.sign("42", req.secret);
+```
+```cpp
+std::string signedValue = express::cookieSign("42", req.secret());
+```
+
+:: h2 s-client
+Client and connection
+
+:: api ip | req.ip()
+```sig
+std::string ip() const
+```
+The client's IP address. Behind a reverse proxy (Nginx, Cloudflare, a load balancer) every request seems to come from the proxy. Turn on `app.set("trust proxy", true)` and Express++ reads the real address from `X-Forwarded-For`, like Express.
+- Only turn on "trust proxy" when a proxy really is in front of the server. Otherwise a client can send a fake `X-Forwarded-For` and pretend to be any IP (and get around [rateLimit](page:rate-limit)).
+```js
+app.set("trust proxy", true);
+app.get("/ip", (req, res) => res.send(req.ip));
+```
+```cpp check=app
+app.set("trust proxy", true);
+app.get("/ip", [](express::Req req, express::Res res) { res.send(req.ip()); });
+```
+
+:: api ips | req.ips()
+```sig
+std::vector<std::string> ips() const
+```
+The whole `X-Forwarded-For` chain, client first, then each proxy. Empty unless "trust proxy" is on.
+```js
+console.log(req.ips);    // [ "203.0.113.7", "10.0.0.2" ]
+```
+```cpp
+for (const auto &ip : req.ips()) std::cout << ip << "\n";
+```
+
+:: api hostname | req.hostname()
+```sig
+std::string hostname() const
+```
+The host name from the `Host` header, without the port: `"example.com"`. With "trust proxy" on, `X-Forwarded-Host` wins. Use it for multi-site servers or to build absolute URLs.
+```js
+if (req.hostname === "admin.example.com") { /* ... */ }
+```
+```cpp
+if (req.hostname() == "admin.example.com") { /* ... */ }
+```
+
+:: api protocol | req.protocol() / req.secure()
+```sig
+std::string protocol() const
+bool secure() const
+```
+`"https"` or `"http"`. `secure()` is a shortcut for `protocol() == "https"`. Behind a proxy that ends TLS (the usual Nginx setup) turn on "trust proxy" so `X-Forwarded-Proto` is used.
+```js
+if (!req.secure) return res.redirect("https://" + req.hostname + req.originalUrl);
+```
+```cpp
+if (!req.secure()) return res.redirect("https://" + req.hostname() + req.originalUrl());
+```
+
+:: h2 s-locals
+Your own data on the request
+
+:: p localsIntro
+In Express you add things to the request object: `req.user = user`. C++ objects cannot grow new fields, so Express++ gives every request a small typed store: `req.set(key, value)`, `req.get<T>(key)`, `req.has(key)`. Middleware sets the value, later handlers read it.
+
+:: api set | req.set(key, value)
+```sig
+template <class T> void set(const std::string &key, T value)
+```
+Store any value (a struct, a string, a `Json`, a `nevla::Document` ...) under a name for the rest of this request.
+```js
+function loadUser(req, res, next) {
+  req.user = { id: 7, name: "Asha", role: "admin" };
+  next();
+}
+```
+```cpp check=file
+struct User {
+    int id;
+    std::string name, role;
+};
+void loadUser(express::Req req, express::Res res, express::Next next) {
+    req.set("user", User{7, "Asha", "admin"});
+    next();
+}
+```
+
+:: api get | req.get<T>(key)
+```sig
+template <class T> T &get(const std::string &key) const
+```
+Read a value stored with `set`. You name the type you stored. A missing key throws `std::out_of_range` and a wrong type throws `std::bad_any_cast`. An uncaught exception becomes a 500 response, so a mistake never crashes the server. Use [req.has()](#has) first when the value is optional.
+- `get` returns a reference: changes are visible to later handlers.
+```js
+app.get("/me", loadUser, (req, res) => res.json({ name: req.user.name }));
+```
+```cpp check=file
+struct User {
+    int id;
+    std::string name, role;
+};
+void loadUser(express::Req req, express::Res res, express::Next next) {
+    req.set("user", User{7, "Asha", "admin"});
+    next();
+}
+int main() {
+    express::App app;
+    app.get("/me", loadUser, [](express::Req req, express::Res res) {
+        const User &u = req.get<User>("user");
+        res.json(express::obj("name", u.name));
+    });
+}
+```
+
+:: api has | req.has(key)
+```sig
+bool has(const std::string &key) const
+```
+`true` when something was stored under `key`.
+```js
+if (req.user) { /* logged in */ }
+```
+```cpp
+if (req.has("user")) { /* logged in */ }
+```
+
+:: tip jwtUser
+The [express::auth()](page:jwt#auth) middleware stores the verified JWT payload for you. Read it with `express::jwt::user(req)`.
+
+:: h2 s-drogon
+Underneath: Drogon
+
+:: api raw | req.raw()
+```sig
+const drogon::HttpRequestPtr &raw() const
+```
+The original Drogon request. Everything Drogon can do is still available, for example `req.raw()->getPeerAddr()`, `req.raw()->getCreationDate()` or `req.raw()->getHeaders()`. Express++ is a thin layer: you are never locked out of Drogon.
+```js
+// Node: req is also the raw http.IncomingMessage
+console.log(req.socket.remotePort);
+```
+```cpp
+std::cout << req.raw()->getPeerAddr().toPort() << "\n";
+```
+
+:: h2 s-table
+Quick comparison
+
+:: table cmp
+| Express (Node.js) | Express++ (C++) |
+|---|---|
+| `req.method` | `req.method()` |
+| `req.path` / `req.baseUrl` / `req.originalUrl` | `req.path()` / `req.baseUrl()` / `req.originalUrl()` |
+| `req.params.id` | `req.param("id")` |
+| `req.query.page ?? "1"` | `req.query("page", "1")` |
+| `req.get("x-key")` | `req.header("x-key")` |
+| `req.body` (after `express.json()`) | `req.json()` |
+| raw body (after `express.text()`) | `req.body()` |
+| `req.cookies.sid` | `req.cookie("sid")` |
+| `req.signedCookies.uid` | `req.signedCookie("uid")` |
+| `req.ip` / `req.ips` / `req.hostname` | `req.ip()` / `req.ips()` / `req.hostname()` |
+| `req.protocol` / `req.secure` / `req.xhr` | `req.protocol()` / `req.secure()` / `req.xhr()` |
+| `req.accepts(["json","html"])` | `req.accepts("json", "html")` |
+| `req.is("json")` | `req.is("json")` |
+| `req.user = u` | `req.set("user", u)` |
+| `req.user` | `req.get<User>("user")` |

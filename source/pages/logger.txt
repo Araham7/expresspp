@@ -1,0 +1,122 @@
+title: Request logging: express::logger()
+nav: Logger (morgan)
+summary: One line per request with method, URL, status and time, like the morgan package. Ready-made formats, your own format with tokens, skipping requests and sending lines to your own log.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+`morgan("dev")` becomes `express::logger("dev")`. The line is written when the response is **sent**, so the status and the time are the real ones, even for coroutines and responses sent from other threads.
+
+:: api logger | express::logger(format, options)
+```sig
+Middleware logger(const std::string &format = "dev", LoggerOptions opts = {})
+Middleware logger(const std::string &format, std::function<void(const std::string &)> sink)
+
+struct LoggerOptions {
+    std::function<void(const std::string &)> sink;               // default: stdout
+    std::function<bool(const Req &, const FinishInfo &)> skip;   // true = don't log this one
+};
+```
+Add it **first**, so it sees every request, including ones that later middleware rejects.
+```js
+const morgan = require("morgan");
+app.use(morgan("dev"));
+```
+```cpp
+app.use(express::logger("dev"));
+```
+```text label=@out
+GET /users/42?full=1 200 1.234 ms - 57
+POST /login 401 0.412 ms - 27
+```
+
+:: h2 s-formats
+Ready-made formats
+
+:: table formats
+| Name | Output |
+|---|---|
+| `dev` | `GET /users/42 200 1.234 ms - 57` (status coloured in the terminal: green 2xx, cyan 3xx, yellow 4xx, red 5xx) |
+| `tiny` | `GET /users/42 200 57 - 1.234 ms` |
+| `short` | `127.0.0.1 GET /users/42 HTTP/1.1 200 57 - 1.234 ms` |
+| `common` | Apache common log format |
+| `combined` | Apache combined log format (common + referrer + user agent): what Nginx writes and log tools understand |
+
+:: h2 s-custom
+Your own format
+
+:: api tokens | Tokens
+```sig
+:method :url :status :response-time :res[content-length] :remote-addr :date
+:user-agent :referrer :http-version :req[<header>]
+```
+Any text that is not a token is copied as it is. `:req[x-request-id]` prints a request header (`-` when missing). `:res[content-length]` is the body size in bytes. `:url` includes the query string. `:remote-addr` uses [req.ip()](page:req#ip), so it respects "trust proxy".
+- Other `:res[...]` headers print `-`. Function tokens (`morgan.token(...)`) do not exist; use `onFinish` (below) for anything special.
+```js
+app.use(morgan(":method :url -> :status in :response-time ms (:req[x-request-id])"));
+```
+```cpp
+app.use(express::logger(":method :url -> :status in :response-time ms (:req[x-request-id])"));
+```
+
+:: h2 s-options
+Options
+
+:: api skip | skip
+```sig
+.skip = [](const express::Req &req, const express::FinishInfo &info) -> bool { ... }
+```
+Return `true` to leave a request out of the log. `info` has the final `status`, `bytes` and `ms`. Typical uses: log only errors, or hide health checks.
+```js
+app.use(morgan("combined", { skip: (req, res) => res.statusCode < 400 }));
+```
+```cpp
+app.use(express::logger("combined", {.skip = [](const express::Req &, const express::FinishInfo &i) {
+    return i.status < 400;
+}}));
+```
+
+:: api sink | sink
+```sig
+.sink = [](const std::string &line) { ... }
+```
+Where each line goes. The default is the terminal (stdout). With your own sink the colours of `dev` are turned off, so files stay clean. The sink is called from the IO threads, so make it thread-safe (the example uses a mutex).
+```js
+const fs = require("fs");
+const stream = fs.createWriteStream("access.log", { flags: "a" });
+app.use(morgan("combined", { stream }));
+```
+```cpp
+static std::mutex m;
+static std::ofstream file("access.log", std::ios::app);
+app.use(express::logger("combined", [](const std::string &line) {
+    std::lock_guard<std::mutex> lock(m);
+    file << line << '\n';
+}));
+```
+
+:: h2 s-own
+Measuring requests yourself
+
+:: p own
+The logger is built on [res.onFinish()](page:res#onFinish). Use it directly for metrics (Prometheus counters, slow-request alerts).
+
+```js
+app.use((req, res, next) => {
+  const t = process.hrtime.bigint();
+  res.on("finish", () => {
+    const ms = Number(process.hrtime.bigint() - t) / 1e6;
+    if (ms > 500) console.warn("slow", req.method, req.originalUrl, ms);
+  });
+  next();
+});
+```
+```cpp
+app.use([](express::Req req, express::Res res, express::Next next) {
+    res.onFinish([req](const express::FinishInfo &i) {
+        if (i.ms > 500) std::cerr << "slow " << req.method() << " " << req.originalUrl() << " " << i.ms << "\n";
+    });
+    next();
+});
+```

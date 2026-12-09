@@ -1,0 +1,82 @@
+title: Slow work without blocking: express::offload()
+nav: Offload (worker pool)
+summary: Run slow, blocking code (image processing, PDF generation, a blocking library, heavy math) on Express++'s worker pool and co_await the result, so the server keeps answering other requests. Node's worker_threads, made simple.
+group: security
+repo: expresspp
+check: coro
+
+:: p intro
+Express++ serves requests on a few **IO threads** (one per CPU core). If a handler does something slow on an IO thread, for example resizing an image for 300 ms, every other request on that thread waits. Node has the same problem with its single thread (that is why `bcrypt.hash` is async and why `worker_threads` exist). `express::offload()` moves the work to a separate pool of worker threads and lets the handler continue when the result is ready.
+
+:: api offload | co_await express::offload(fn)
+```sig
+template <class F> auto offload(F &&fn)   // returns express::Offload<T>, T = what fn returns
+```
+Runs `fn` on the worker pool (`max(2, CPU cores)` threads). In a coroutine handler, `co_await` gives you the return value, and the code after it continues on the **same IO thread** it started on. If `fn` throws, the exception comes out of the `co_await` (and becomes an error response if you do not catch it). `fn` may return `void`.
+```js
+const { Worker } = require("worker_threads");
+app.get("/report", async (req, res) => {
+  const pdf = await new Promise((resolve, reject) => {
+    const w = new Worker("./make-report.js", { workerData: req.query });
+    w.on("message", resolve);
+    w.on("error", reject);
+  });
+  res.type("pdf").send(pdf);
+});
+```
+```cpp
+std::string pdf = co_await express::offload([month = req.query("month")] {
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));   // pretend: build a big PDF
+    return std::string("%PDF-1.7 ... report for ") + month;
+});
+res.type("pdf").send(pdf);
+```
+
+:: api get | express::offload(fn).get()
+```sig
+T get()
+```
+Outside a coroutine (in `main()`, a script, a test) `.get()` simply runs the function right here and returns its value.
+```js
+const result = heavyMath();     // plain synchronous call
+```
+```cpp check=main
+long long sum = express::offload([] {
+    long long s = 0;
+    for (int i = 0; i < 1000000; i++) s += i;
+    return s;
+}).get();
+```
+
+:: h2 s-when
+When to use it, and when not
+
+:: table when
+| Work | Use |
+|---|---|
+| password hashing | [express::hash::makeAsync](page:hash) (already offloaded) |
+| a database query with Nevla | `co_await ...Async()` (Nevla has its own pool) |
+| an HTTP call to another API | [axiospp](page:axiospp) (`co_await`, no thread needed) |
+| image / video / PDF processing, compression | `co_await express::offload(...)` |
+| a blocking C library (old SDK, serial port, file conversion) | `co_await express::offload(...)` |
+| heavy calculation (> a few ms) | `co_await express::offload(...)` |
+| a long job (minutes), or one that must survive a restart | a queue: [bullmqpp](page:bullmqpp) |
+| small, fast work (< 1 ms) | just do it in the handler |
+
+:: h2 s-safety
+Capturing safely
+
+:: p capture
+The function runs on another thread, maybe after the handler has moved on. Capture what it needs **by value** (`[month = req.query("month")]`, `[data]`), not by reference to local variables. `req` and `res` are handles, so copying them is fine too. Work that touches shared data (a global cache) needs a `std::mutex`, because several workers run at the same time.
+
+```js
+// Node: workerData is copied into the worker, nothing is shared by accident
+new Worker("./job.js", { workerData: { id } });
+```
+```cpp
+std::string id = req.param("id");
+auto size = co_await express::offload([id] {                 // id copied: safe
+    return std::filesystem::file_size("uploads/" + id);
+});
+res.json(express::obj("bytes", static_cast<Json::UInt64>(size)));
+```

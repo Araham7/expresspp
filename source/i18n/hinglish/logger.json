@@ -1,0 +1,21 @@
+{
+ "title": "Request logging: express::logger()",
+ "nav": "Logger (morgan)",
+ "summary": "Har request ki ek line method, URL, status aur time ke saath, morgan package jaisi. Ready-made formats, tokens se apna format, requests skip karna aur lines apne log me bhejna.",
+ "intro": "`morgan(\"dev\")` ban jaata hai `express::logger(\"dev\")`. Line tab likhi jaati hai jab response **bheja** jaata hai, isliye status aur time asli hote hain, coroutines aur dusre threads se bheje gaye responses ke liye bhi.",
+ "logger.d1": "Ise **sabse pehle** jodo, taaki ye har request dekhe, unhe bhi jinhe baad ka middleware reject kar de.",
+ "s-formats": "Ready-made formats",
+ "formats.r0c0": "Naam",
+ "formats.r0c1": "Output",
+ "formats.r1c1": "`GET /users/42 200 1.234 ms - 57` (terminal me rangeen status: green 2xx, cyan 3xx, yellow 4xx, red 5xx)",
+ "formats.r4c1": "Apache common log format",
+ "formats.r5c1": "Apache combined log format (common + referrer + user agent): jo Nginx likhta hai aur log tools samajhte hain",
+ "s-custom": "Apna format",
+ "tokens.d1": "Jo text token nahi hai wo waisa hi copy hota hai. `:req[x-request-id]` ek request header print karta hai (na ho to `-`). `:res[content-length]` body ka size bytes me hai. `:url` me query string shaamil hai. `:remote-addr` [req.ip()](page:req#ip) use karta hai, isliye \"trust proxy\" maanta hai.",
+ "tokens.n1": "Baaki `:res[...]` headers `-` print karte hain. Function tokens (`morgan.token(...)`) nahi hain; kuch khaas chahiye to `onFinish` (neeche) use karo.",
+ "s-options": "Options",
+ "skip.d1": "Kisi request ko log se bahar rakhne ke liye `true` return karo. `info` me aakhri `status`, `bytes` aur `ms` hote hain. Aam use: sirf errors log karo, ya health checks chhupao.",
+ "sink.d1": "Har line kahan jaaye. Default terminal (stdout) hai. Apne sink ke saath `dev` ke rang band ho jaate hain, taaki files saaf rahein. Sink IO threads se call hota hai, isliye use thread-safe banao (example mutex use karta hai).",
+ "s-own": "Requests khud naapna",
+ "own": "Logger [res.onFinish()](page:res#onFinish) par bana hai. Metrics ke liye ise seedha use karo (Prometheus counters, dheemi request ke alerts)."
+}

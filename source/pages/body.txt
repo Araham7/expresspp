@@ -1,0 +1,101 @@
+title: Request bodies: express::json() and size limits
+nav: Body (json, limits)
+summary: express::json() (like express.json()), bodyLimit() for one route, the server-wide "body limit" setting and parseBytes(). How JSON, form and raw bodies arrive in Express++.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+In Express a body is invisible until a parser middleware reads it: `express.json()`, `express.urlencoded()`, `express.text()`. Drogon already reads and parses bodies **before** your code runs, so in Express++:
+
+:: table where
+| Body type | Express | Express++ |
+|---|---|---|
+| JSON (`application/json`) | `express.json()` → `req.body` | `req.json()` works without middleware |
+| HTML form (`application/x-www-form-urlencoded`) | `express.urlencoded()` → `req.body.field` | `req.query("field")` |
+| text, XML, CSV, raw bytes | `express.text()` / `express.raw()` → `req.body` | `req.body()` |
+| file upload (`multipart/form-data`) | `multer` | [express::upload](page:upload) |
+
+:: p why
+So why `express::json()`? It adds the **checks** Express users expect: invalid JSON gets a clean `400` instead of a null body, a too-big body gets `413`, and with `strict` only objects and arrays are accepted.
+
+:: api json | express::json(options)
+```sig
+Middleware json(JsonOptions o = {})
+
+struct JsonOptions {
+    std::string limit = "1mb";   // biggest accepted JSON body
+    bool strict = true;          // only objects and arrays at the top level
+    std::string type = "json";   // which Content-Type to check ("json" also matches "+json")
+};
+```
+Checks JSON request bodies. Requests with another content type are passed on untouched. Bad JSON → `400 {"error": "Invalid JSON: ..."}`. Larger than `limit` → `413 {"error": "Payload Too Large"}`. With `strict`, a body like `"hello"` or `42` → 400.
+```js
+app.use(express.json());
+app.use(express.json({ limit: "100kb", strict: true }));
+```
+```cpp
+app.use(express::json());
+app.use(express::json({.limit = "100kb", .strict = true}));
+```
+
+:: api bodyLimit | express::bodyLimit(limit)
+```sig
+Middleware bodyLimit(const std::string &limit)
+```
+Rejects bodies bigger than `limit` with `413` for one route or one router. Use it to keep most routes small while one route accepts more.
+```js
+app.post("/import", express.json({ limit: "5mb" }), importHandler);
+```
+```cpp
+app.post("/import", express::bodyLimit("5mb"), [](express::Req req, express::Res res) {
+    res.json(express::obj("bytes", req.body().size()));
+});
+```
+
+:: api bodyLimitSetting | app.set("body limit", size)
+```sig
+app.set("body limit", "50mb");
+```
+The **server-wide** maximum. Drogon refuses anything bigger before your code runs (the default is 1 MB). `express::json({.limit})` and `bodyLimit()` can only make the limit **smaller** than this, so raise this setting first if you accept big uploads.
+```js
+// Node has no global limit: each parser has its own
+app.use(express.json({ limit: "50mb" }));
+```
+```cpp
+app.set("body limit", "50mb");
+```
+
+:: api parseBytes | express::parseBytes(text)
+```sig
+size_t parseBytes(const std::string &text)
+```
+Turns a human size into bytes: `"512"` → 512, `"100kb"` → 102400, `"1.5mb"`, `"2gb"`. Units are 1024-based, not case sensitive, and `k` / `m` / `g` work too. Throws `std::invalid_argument` for junk. Same as the `bytes` package in Node.
+```js
+const bytes = require("bytes");
+bytes.parse("100kb");   // 102400
+```
+```cpp
+size_t n = express::parseBytes("100kb");   // 102400
+```
+
+:: h2 s-forms
+HTML forms
+
+:: p forms
+A normal HTML `<form method="post">` sends `application/x-www-form-urlencoded`. Drogon parses it into the same map as the query string, so read fields with [req.query()](page:req#query):
+
+```js
+app.use(express.urlencoded({ extended: false }));
+app.post("/contact", (req, res) => {
+  const { name, message } = req.body;
+  res.send(`Thanks ${name}`);
+});
+```
+```cpp
+app.post("/contact", [](express::Req req, express::Res res) {
+    std::string name = req.query("name");
+    std::string message = req.query("message");
+    res.send("Thanks " + name);
+});
+```

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="bn" dir="ltr" data-lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project structure · Express++</title>
+<meta name="description" content="একটি আসল Express++ backend কীভাবে সাজানো হয় (config, models, controllers, routes, middlewares, services, jobs, validators, tests), একটি সাধারণ Express + Mongoose project-এর মতোই layout, প্রতিটি folde">
+<meta property="og:title" content="Project structure · Express++">
+<meta property="og:description" content="একটি আসল Express++ backend কীভাবে সাজানো হয় (config, models, controllers, routes, middlewares, services, jobs, validators, tests), একটি সাধারণ Express + Mongoose project-এর মতোই layout, প্রতিটি folde">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/project-structure.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/project-structure.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/project-structure.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/project-structure.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/project-structure.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/project-structure.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/project-structure.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/project-structure.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/project-structure.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/project-structure.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/project-structure.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/project-structure.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/project-structure.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যান</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">মেনু</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">খুঁজুন</label>
+    <input id="q" type="search" placeholder="ডকুমেন্টেশনে খুঁজুন  ( / )" autocomplete="off" data-empty="কিছু পাওয়া যায়নি">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">ভাষা</label>
+  <select id="lang" class="lang"><option value="../en/project-structure.html" lang="en">English</option><option value="../hinglish/project-structure.html" lang="hi-Latn">Hinglish</option><option value="../hi/project-structure.html" lang="hi">हिन्दी</option><option value="../bn/project-structure.html" selected lang="bn">বাংলা</option><option value="../zh/project-structure.html" lang="zh-Hans">中文 (简体)</option><option value="../es/project-structure.html" lang="es">Español</option><option value="../ar/project-structure.html" lang="ar">العربية</option><option value="../fr/project-structure.html" lang="fr">Français</option><option value="../pt/project-structure.html" lang="pt-BR">Português</option><option value="../ru/project-structure.html" lang="ru">Русский</option><option value="../ja/project-structure.html" lang="ja">日本語</option><option value="../id/project-structure.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="লাইট / ডার্ক" title="লাইট / ডার্ক"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="ডকুমেন্টেশন"><p class="nav-group">শিখুন</p><ul><li><a href="index.html">হোম</a></li><li><a href="getting-started.html">শুরু করা</a></li><li><a href="cpp-for-js.html">JS developers-এর জন্য C++</a></li><li><a href="tutorial.html">Tutorial: REST API</a></li><li><a href="concepts.html">এটি কীভাবে কাজ করে</a></li><li><a href="project-structure.html" aria-current="page">Project structure</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html">Deployment</a></li><li><a href="migrate.html">Migration cheat sheet</a></li></ul><p class="nav-group">টুলস</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ কোর</p><ul><li><a href="app.html">Application (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Response (res)</a></li><li><a href="errors.html">Errors</a></li><li><a href="fast.html">Fast routes</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">মিডলওয়্যার</p><ul><li><a href="body.html">Body (json, limits)</a></li><li><a href="static.html">Static files</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Rate limit</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Uploads (multer)</a></li><li><a href="validate.html">Validation (joi / zod)</a></li><li><a href="views.html">Templates (views)</a></li></ul><p class="nav-group">নিরাপত্তা ও ইউটিলিটি</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Passwords (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla overview</a></li><li><a href="nevla-schema.html">Schemas ও fields</a></li><li><a href="nevla-model.html">Models (CRUD)</a></li><li><a href="nevla-query.html">Queries</a></li><li><a href="nevla-document.html">Documents</a></li><li><a href="nevla-aggregate.html">Aggregation ও formulas</a></li><li><a href="nevla-typed.html">Typed models (structs)</a></li><li><a href="nevla-advanced.html">Advanced</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">আরও প্যাকেজ</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram bot</a></li></ul><p class="nav-group">আরও</p><ul><li><a href="performance.html">Performance</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Project structure</h1><p class="lead">একটি আসল Express++ backend কীভাবে সাজানো হয় (config, models, controllers, routes, middlewares, services, jobs, validators, tests), একটি সাধারণ Express + Mongoose project-এর মতোই layout, প্রতিটি folder-এর ব্যাখ্যা সহ।</p>
+    
+    <p><code>expresspp init my-app --template starter</code> সেই folder layout-এর সম্পূর্ণ backend বানায় যা বেশিরভাগ Node teams ব্যবহার করে। আপনি Express + Mongoose project-এ কাজ করে থাকলে সবকিছু প্রত্যাশিত জায়গাতেই পাবেন। প্রতিটি <code>.cc</code> file-এর সাথে তার declarations সহ একটি <code>.hpp</code> থাকে: C++ files-এর মধ্যে code এভাবেই share করে (যেমন <code>module.exports</code> / <code>require</code>)।</p>
+<figure class="code" data-lang="text"><div class="code-head"><span>আউটপুট</span></div><pre><code>my-server/
+├── expresspp.json          package.json: dependencies + scripts
+├── expresspp-lock.json     package-lock.json
+├── CMakeLists.txt          how to build (one executable &quot;server&quot; + one &quot;api_tests&quot;)
+├── .env.example            copy to .env
+├── Dockerfile  docker-compose.yml
+├── api.http                ready-made requests for the VS Code REST Client
+├── public/                 static files (served at /)
+├── uploads/                user uploads (served at /uploads)
+├── views/emails/           e-mail templates (Mustache)
+├── src/
+│   ├── main.cc             server.js: load config, start services, listen
+│   ├── app.cc/.hpp         app.js: settings + global middleware + routes, in order
+│   ├── config/             config.cc (all .env values in one struct), db.cc (connect Nevla)
+│   ├── models/             user.model.cc, post.model.cc: Nevla schemas
+│   ├── controllers/        auth / user / post: the route handlers
+│   ├── routes/             one Router per area, mounted under /api/v1
+│   ├── middlewares/        auth (JWT, roles), error + 404 handlers
+│   ├── validators/         express::v schemas for request bodies
+│   ├── services/           mail, queue (bullmq), socket.io, http (axios), telegram
+│   ├── jobs/               queue workers (welcome e-mail ...)
+│   ├── bots/               Telegram bot commands
+│   └── utils/              api_response, token helpers, conversions
+└── tests/api.test.cc       end-to-end tests (like supertest)</code></pre></figure>
+<h2 id="s-layers"><a class="anchor" href="#s-layers" aria-hidden="true">#</a>স্তরগুলো (layers)</h2>
+<div class="table-wrap"><table><thead><tr><th>Folder</th><th>কাজ</th><th>Node-এ</th></tr></thead><tbody><tr><td><code>main.cc</code></td><td>সব শুরু করো, তারপর <code>app.listen()</code></td><td><code>server.js</code></td></tr><tr><td><code>app.cc</code></td><td>middleware-এর ক্রম ও routes, আর কিছু না</td><td><code>app.js</code></td></tr><tr><td><code>config/</code></td><td><code>.env</code> <strong>একবার</strong> typed struct-এ পড়ো; অনুপস্থিত secrets-এ সঙ্গে সঙ্গে fail</td><td><code>config/index.js</code></td></tr><tr><td><code>models/</code></td><td>schemas ও models</td><td><code>models/User.js</code></td></tr><tr><td><code>validators/</code></td><td>valid request দেখতে কেমন</td><td>joi / zod schemas</td></tr><tr><td><code>routes/</code></td><td>URL → middleware + controller</td><td><code>routes/users.js</code></td></tr><tr><td><code>controllers/</code></td><td>request পড়ো, models / services call করো, response পাঠাও</td><td><code>controllers/</code></td></tr><tr><td><code>services/</code></td><td>বাইরের জগতের সাথে কথা (mail, queues, APIs, sockets)</td><td><code>services/</code></td></tr><tr><td><code>middlewares/</code></td><td>auth, roles, errors</td><td><code>middlewares/</code></td></tr><tr><td><code>jobs/</code></td><td>background-এর কাজ</td><td>BullMQ workers</td></tr><tr><td><code>tests/</code></td><td>app-কে test port-এ চালু করে HTTP দিয়ে call করা</td><td>jest + supertest</td></tr></tbody></table></div>
+<h2 id="s-app"><a class="anchor" href="#s-app" aria-hidden="true">#</a>app.cc: ক্রমের জন্য এক জায়গা</h2>
+<p>Middleware ভুল ক্রমে যোগ হলে Express apps ভাঙে। ক্রমটি একটি function-এ রাখুন যাতে পড়া সহজ হয়:</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// app.js</span>
+app.<span class="tf">disable</span>(<span class="ts">&quot;x-powered-by&quot;</span>);
+app.<span class="tf">set</span>(<span class="ts">&quot;trust proxy&quot;</span>, config.behindProxy);
+app.<span class="tf">use</span>(<span class="tf">helmet</span>());
+app.<span class="tf">use</span>(<span class="tf">morgan</span>(config.isProduction ? <span class="ts">&quot;combined&quot;</span> : <span class="ts">&quot;dev&quot;</span>));
+app.<span class="tf">use</span>(<span class="tf">cors</span>({ origin: config.clientUrl, credentials: <span class="tk">true</span> }));
+app.<span class="tf">use</span>(express.<span class="tf">json</span>({ limit: <span class="ts">&quot;5mb&quot;</span> }));
+app.<span class="tf">use</span>(<span class="tf">cookieParser</span>(config.cookieSecret));
+app.<span class="tf">use</span>(express.<span class="tf">static</span>(<span class="ts">&quot;public&quot;</span>));
+app.<span class="tf">use</span>(<span class="ts">&quot;/uploads&quot;</span>, express.<span class="tf">static</span>(<span class="ts">&quot;uploads&quot;</span>));
+app.<span class="tf">use</span>(<span class="ts">&quot;/api&quot;</span>, <span class="tf">rateLimit</span>({ windowMs: <span class="tn">15</span> * <span class="tn">60</span> * <span class="tn">1000</span>, limit: config.rateLimit }));
+app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, routes);
+app.<span class="tf">use</span>(notFound);
+app.<span class="tf">use</span>(errorHandler);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/app.cc</span>
+<span class="tk">void</span> <span class="tf">buildApp</span>(express::App &amp;app) {
+    <span class="tk">const</span> <span class="tk">auto</span> &amp;c = config::<span class="tf">get</span>();
+    app.<span class="tf">disable</span>(<span class="ts">&quot;x-powered-by&quot;</span>);
+    app.<span class="tf">set</span>(<span class="ts">&quot;trust proxy&quot;</span>, c.behindProxy);
+    app.<span class="tf">set</span>(<span class="ts">&quot;body limit&quot;</span>, <span class="ts">&quot;5mb&quot;</span>);
+    app.<span class="tf">use</span>(express::<span class="tf">helmet</span>());
+    app.<span class="tf">use</span>(express::<span class="tf">logger</span>(c.<span class="tf">isProduction</span>() ? <span class="ts">&quot;combined&quot;</span> : <span class="ts">&quot;dev&quot;</span>));
+    app.<span class="tf">use</span>(express::<span class="tf">cors</span>({.origins = {c.clientUrl}, .credentials = <span class="tk">true</span>}));
+    app.<span class="tf">use</span>(express::<span class="tf">json</span>());
+    app.<span class="tf">use</span>(express::<span class="tf">cookieParser</span>(c.cookieSecret));
+    app.<span class="tf">use</span>(express::<span class="tf">serveStatic</span>(<span class="ts">&quot;public&quot;</span>));
+    app.<span class="tf">use</span>(<span class="ts">&quot;/uploads&quot;</span>, express::<span class="tf">serveStatic</span>(<span class="ts">&quot;uploads&quot;</span>));
+    app.<span class="tf">use</span>(<span class="ts">&quot;/api&quot;</span>, express::<span class="tf">rateLimit</span>({.windowMs = <span class="tn">15</span> * <span class="tn">60</span> * <span class="tn">1000</span>, .limit = c.rateLimit}));
+    app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, routes::<span class="tf">api</span>());
+    app.<span class="tf">use</span>(middlewares::notFound);
+    app.<span class="tf">use</span>(middlewares::errorHandler);
+}</code></pre></figure></div>
+<h2 id="s-files"><a class="anchor" href="#s-files" aria-hidden="true">#</a>Folders জুড়ে ছড়ানো একটি feature</h2>
+<p>"posts" এভাবে ভাগ হয়, দুই জগতেই একইভাবে। Header (<code>.hpp</code>) বলে অন্য files কী ব্যবহার করতে পারে; <code>.cc</code> file-এ code থাকে।</p><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/models/post.model.hpp</span>
+#pragma once
+#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">namespace</span> api::models {
+nevla::Model <span class="tf">Post</span>();     <span class="tc">// the registered model</span>
+<span class="tk">void</span> <span class="tf">registerPost</span>();     <span class="tc">// called once at start-up</span>
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/validators/post.validator.hpp</span>
+#pragma once
+#<span class="tk">include</span> &lt;express/express.hpp&gt;
+<span class="tk">namespace</span> api::validators {
+<span class="tk">namespace</span> v = express::v;
+<span class="tk">inline</span> <span class="tk">auto</span> <span class="tf">createPost</span>() {
+    <span class="tk">return</span> v::<span class="tf">object</span>({{<span class="ts">&quot;title&quot;</span>, v::<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">min</span>(<span class="tn">3</span>).<span class="tf">max</span>(<span class="tn">120</span>).<span class="tf">required</span>()},
+                      {<span class="ts">&quot;body&quot;</span>, v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">20000</span>).<span class="tf">required</span>()},
+                      {<span class="ts">&quot;tags&quot;</span>, v::<span class="tf">array</span>(v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">20</span>)).<span class="tf">max</span>(<span class="tn">5</span>)}});
+}
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/routes/post.routes.cc</span>
+express::Router <span class="tf">postRoutes</span>() {
+    express::Router r;
+    r.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, controllers::post::list);
+    r.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, controllers::post::get);
+    r.<span class="tf">post</span>(<span class="ts">&quot;/&quot;</span>, middlewares::requireAuth, express::<span class="tf">validate</span>({.body = validators::<span class="tf">createPost</span>()}), controllers::post::create);
+    r.<span class="tf">del</span>(<span class="ts">&quot;/:id&quot;</span>, middlewares::requireAuth, controllers::post::remove);
+    <span class="tk">return</span> r;
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/controllers/post.controller.cc</span>
+express::Task&lt;&gt; <span class="tf">create</span>(express::Req req, express::Res res) {
+    nevla::Value data = nevla::Value::<span class="tf">parse</span>(express::<span class="tf">stringify</span>(express::<span class="tf">validated</span>(req)));
+    data[<span class="ts">&quot;author&quot;</span>] = express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>();
+    <span class="tk">auto</span> post = <span class="tk">co_await</span> models::<span class="tf">Post</span>().<span class="tf">createAsync</span>(data);
+    res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(post.<span class="tf">toJSON</span>());
+}</code></pre></figure>
+<h2 id="s-cmake"><a class="anchor" href="#s-cmake" aria-hidden="true">#</a>CMakeLists.txt</h2>
+<p>Build file source files একবার list করে এবং দুটি program বানায়: server ও tests। <a href="cli.html">CLI</a>-এর সাথে সব packages একটি target <code>expresspp_deps</code> থেকে আসে।</p><figure class="code" data-lang="cmake"><div class="code-head"><span>CMakeLists.txt</span></div><pre><code><span class="tk">cmake_minimum_required</span>(VERSION <span class="tn">3.20</span>)
+<span class="tk">project</span>(my_server CXX)
+<span class="tk">set</span>(CMAKE_CXX_STANDARD <span class="tn">20</span>)
+<span class="tk">include</span>(${CMAKE_SOURCE_DIR}/.expresspp/deps.cmake <span class="tk">OPTIONAL</span>)
+
+file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS src/*.cc)
+<span class="tk">list</span>(REMOVE_ITEM APP_SOURCES ${CMAKE_SOURCE_DIR}/src/main.cc)
+<span class="tk">add_library</span>(app STATIC ${APP_SOURCES})                 <span class="tc"># everything except main()</span>
+target_include_directories(app <span class="tk">PUBLIC</span> src)
+<span class="tk">target_link_libraries</span>(app <span class="tk">PUBLIC</span> expresspp_deps)
+
+<span class="tk">add_executable</span>(server src/main.cc)
+<span class="tk">target_link_libraries</span>(server <span class="tk">PRIVATE</span> app)
+
+enable_testing()
+<span class="tk">add_executable</span>(api_tests tests/api.test.cc)
+<span class="tk">target_link_libraries</span>(api_tests <span class="tk">PRIVATE</span> app)
+add_test(NAME api COMMAND api_tests)</code></pre></figure>
+<aside class="note tip"><p class="note-label">টিপ</p><p><code>main()</code> ছাড়া সবকিছু একটি library (<code>app</code>)-তে রাখলে tests সেই একই code link করতে পারে যা server করে, <code>main()</code> শুরু না করেই।</p></aside>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp-starter" rel="noopener">সোর্স কোড: github.com/Araham7/expresspp-starter</a></p>
+    <div class="prevnext"><a class="pn prev" href="concepts.html"><span>আগের</span>এটি কীভাবে কাজ করে</a><a class="pn next" href="testing.html"><span>পরের</span>Testing</a></div>
+  </main>
+  <nav class="toc" aria-label="এই পাতায়"><p>এই পাতায়</p><ul><li><a href="#s-layers">স্তরগুলো (layers)</a></li><li><a href="#s-app">app.cc: ক্রমের জন্য এক জায়গা</a></li><li><a href="#s-files">Folders জুড়ে ছড়ানো একটি feature</a></li><li><a href="#s-cmake">CMakeLists.txt</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/project-structure.html" lang="en">English</a> · <a href="../hinglish/project-structure.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/project-structure.html" lang="hi">हिन्दी</a> · <a href="../bn/project-structure.html" lang="bn">বাংলা</a> · <a href="../zh/project-structure.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/project-structure.html" lang="es">Español</a> · <a href="../ar/project-structure.html" lang="ar">العربية</a> · <a href="../fr/project-structure.html" lang="fr">Français</a> · <a href="../pt/project-structure.html" lang="pt-BR">Português</a> · <a href="../ru/project-structure.html" lang="ru">Русский</a> · <a href="../ja/project-structure.html" lang="ja">日本語</a> · <a href="../id/project-structure.html" lang="id">Bahasa Indonesia</a></p>
+  <p>এই প্যাকেজগুলো Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon এবং node-telegram-bot-api থেকে অনুপ্রাণিত। এগুলো স্বাধীন প্রজেক্ট, ওদের সঙ্গে যুক্ত নয়।</p>
+  <p>নির্মাতা: Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="কপি" data-copied="কপি হয়েছে"></script>
+</body>
+</html>

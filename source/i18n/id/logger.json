@@ -1,0 +1,21 @@
+{
+ "title": "Logging request: express::logger()",
+ "nav": "Logger (morgan)",
+ "summary": "Satu baris per request dengan method, URL, status, dan waktu, seperti paket morgan. Format siap pakai, format Anda sendiri dengan token, melewati request, dan mengirim baris ke log Anda sendiri.",
+ "intro": "`morgan(\"dev\")` menjadi `express::logger(\"dev\")`. Baris ditulis ketika respons **dikirim**, sehingga status dan waktunya adalah yang sebenarnya, bahkan untuk coroutine dan respons yang dikirim dari thread lain.",
+ "logger.d1": "Tambahkan **paling awal**, agar ia melihat setiap request, termasuk yang ditolak middleware berikutnya.",
+ "s-formats": "Format siap pakai",
+ "formats.r0c0": "Nama",
+ "formats.r0c1": "Output",
+ "formats.r1c1": "`GET /users/42 200 1.234 ms - 57` (status berwarna di terminal: hijau 2xx, cyan 3xx, kuning 4xx, merah 5xx)",
+ "formats.r4c1": "Format log common Apache",
+ "formats.r5c1": "Format log combined Apache (common + referrer + user agent): yang ditulis Nginx dan dipahami alat log",
+ "s-custom": "Format Anda sendiri",
+ "tokens.d1": "Teks apa pun yang bukan token disalin apa adanya. `:req[x-request-id]` mencetak header request (`-` jika tidak ada). `:res[content-length]` adalah ukuran body dalam byte. `:url` menyertakan query string. `:remote-addr` memakai [req.ip()](page:req#ip), sehingga menghormati \"trust proxy\".",
+ "tokens.n1": "Header `:res[...]` lainnya mencetak `-`. Token fungsi (`morgan.token(...)`) tidak ada; gunakan `onFinish` (di bawah) untuk hal khusus.",
+ "s-options": "Opsi",
+ "skip.d1": "Kembalikan `true` untuk mengecualikan request dari log. `info` berisi `status`, `bytes`, dan `ms` akhir. Penggunaan umum: hanya mencatat error, atau menyembunyikan health check.",
+ "sink.d1": "Ke mana setiap baris pergi. Default-nya terminal (stdout). Dengan sink Anda sendiri, warna `dev` dimatikan, sehingga file tetap bersih. Sink dipanggil dari thread IO, jadi buat thread-safe (contohnya memakai mutex).",
+ "s-own": "Mengukur request sendiri",
+ "own": "Logger dibangun di atas [res.onFinish()](page:res#onFinish). Gunakan langsung untuk metrik (counter Prometheus, peringatan request lambat)."
+}

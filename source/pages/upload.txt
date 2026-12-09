@@ -1,0 +1,238 @@
+title: File uploads: express::upload()
+nav: Uploads (multer)
+summary: Receive files from HTML forms and FormData (multipart/form-data): single(), array(), fields(), any(), none(), disk or memory storage, size limits, file filters and multer-style errors.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+`multer` becomes `express::upload`. You create an uploader with options once, then use one of its methods as middleware on the route that receives the files. Afterwards the files are in `express::file(req)` / `express::files(req)` and the text fields of the form in `express::fields(req)`.
+
+:: warn limit
+Drogon refuses bodies above the server-wide limit (1 MB by default) before any of this runs. For uploads raise it first: `app.set("body limit", "50mb")`. See [Body](page:body#bodyLimitSetting).
+
+:: api upload | express::upload(options)
+```sig
+Uploader upload(UploadOptions o = {})
+
+struct UploadOptions {
+    std::string dest = "uploads";       // disk folder (created if missing)
+    bool memory = false;                // true: keep bytes in file.buffer instead of disk
+    UploadLimits limits;
+    std::function<bool(const UploadedFile &)> fileFilter;     // false = skip this file
+    std::function<std::string(const UploadedFile &)> filename;  // name on disk
+};
+struct UploadLimits {
+    std::string fileSize = "10mb";      // per file
+    int files = 10;                     // files per request
+    int fields = 1000;                  // text fields per request
+    std::string fieldSize = "1mb";      // one text field
+};
+```
+Creates an uploader. Nothing happens until you use one of its methods on a route. By default files are saved to `uploads/` with a random 32-character name plus the original extension, so two users uploading `photo.jpg` never overwrite each other and nobody can choose the path.
+```js
+const multer = require("multer");
+const upload = multer({ dest: "uploads/", limits: { fileSize: 5 * 1024 * 1024, files: 5 } });
+```
+```cpp
+auto upload = express::upload({.dest = "uploads", .limits = {.fileSize = "5mb", .files = 5}});
+```
+
+:: h2 s-methods
+Which files to accept
+
+:: api single | upload.single(field)
+```sig
+Middleware single(const std::string &field) const
+```
+Exactly one file in the form field `field`. Read it with `express::file(req)`, which returns a pointer (`nullptr` when the user sent no file). A file in another field → `400 Unexpected field`.
+```js
+app.post("/avatar", upload.single("avatar"), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "No file" });
+  res.json({ saved: req.file.path, size: req.file.size, name: req.body.name });
+});
+```
+```cpp
+auto upload = express::upload({.dest = "uploads"});
+app.post("/avatar", upload.single("avatar"), [](express::Req req, express::Res res) {
+    const express::UploadedFile *f = express::file(req);
+    if (!f) return res.status(400).json(express::obj("error", "No file"));
+    res.json(express::obj("saved", f->path, "size", f->size, "name", express::fields(req)["name"]));
+});
+```
+
+:: api array | upload.array(field, maxCount)
+```sig
+Middleware array(const std::string &field, int maxCount = 10) const
+```
+Several files in one field (`<input type="file" name="photos" multiple>`). More than `maxCount` → `400 Unexpected field`. Read them with `express::files(req)`.
+```js
+app.post("/photos", upload.array("photos", 8), (req, res) => {
+  res.json(req.files.map((f) => f.originalname));
+});
+```
+```cpp
+auto upload = express::upload({.dest = "uploads"});
+app.post("/photos", upload.array("photos", 8), [](express::Req req, express::Res res) {
+    express::Json names(Json::arrayValue);
+    for (const auto &f : express::files(req)) names.append(f.originalname);
+    res.json(names);
+});
+```
+
+:: api fields | upload.fields({{name, maxCount}, ...})
+```sig
+Middleware fields(std::vector<std::pair<std::string, int>> spec) const
+```
+Several named fields, each with its own maximum. Read one field's files with `express::files(req, "gallery")`.
+```js
+app.post("/profile", upload.fields([{ name: "avatar", maxCount: 1 }, { name: "gallery", maxCount: 8 }]), (req, res) => {
+  res.json({ avatar: req.files.avatar?.[0]?.path, gallery: (req.files.gallery || []).length });
+});
+```
+```cpp
+auto upload = express::upload({.dest = "uploads"});
+app.post("/profile", upload.fields({{"avatar", 1}, {"gallery", 8}}), [](express::Req req, express::Res res) {
+    const express::UploadedFile *avatar = express::file(req, "avatar");
+    auto gallery = express::files(req, "gallery");
+    res.json(express::obj("avatar", avatar ? avatar->path : "", "gallery", gallery.size()));
+});
+```
+
+:: api any | upload.any() / upload.none()
+```sig
+Middleware any() const    // files in any field
+Middleware none() const   // text fields only; any file -> 400 Unexpected field
+```
+`any()` accepts files in every field (up to `limits.files`). `none()` is for multipart forms without files: it just parses the text fields.
+```js
+app.post("/form", upload.none(), (req, res) => res.json(req.body));
+```
+```cpp
+auto upload = express::upload();
+app.post("/form", upload.none(), [](express::Req req, express::Res res) { res.json(express::fields(req)); });
+app.post("/anything", upload.any(), [](express::Req req, express::Res res) { res.json(express::obj("files", express::files(req).size())); });
+```
+
+:: h2 s-results
+Reading the results
+
+:: api file | express::file(req, field) / express::files(req) / express::fields(req)
+```sig
+const UploadedFile *file(const Req &req, const std::string &field = "");     // first file (of that field)
+const std::vector<UploadedFile> &files(const Req &req);                   // all files
+std::vector<UploadedFile> files(const Req &req, const std::string &field); // files of one field
+const express::Json &fields(const Req &req);                               // text fields (req.body in multer)
+
+struct UploadedFile {
+    std::string fieldname;     // form field name
+    std::string originalname;  // name on the user's computer
+    std::string mimetype;      // from the extension: "image/png"
+    size_t size;
+    std::string destination;   // disk: folder
+    std::string filename;      // disk: name inside the folder
+    std::string path;          // disk: destination/filename
+    std::string buffer;        // memory storage: the bytes
+};
+```
+The same fields as multer's file object. `mimetype` comes from the file **extension**, which the user controls: never trust it for security decisions (see below).
+```js
+req.file.originalname; req.file.mimetype; req.file.size; req.file.path;
+```
+```cpp check=handler
+const express::UploadedFile *f = express::file(req);
+if (f) std::cout << f->originalname << " " << f->mimetype << " " << f->size << " " << f->path << "\n";
+```
+
+:: h2 s-options
+Storage and filters
+
+:: api memory | Memory storage
+```sig
+express::upload({.memory = true})
+```
+Keeps the bytes in `file.buffer` instead of writing a file. Good for small files you pass on right away (to S3, to an image library, into a database). Keep `limits.fileSize` small with this, since everything stays in RAM.
+```js
+const upload = multer({ storage: multer.memoryStorage() });
+// req.file.buffer
+```
+```cpp
+auto upload = express::upload({.memory = true, .limits = {.fileSize = "2mb"}});
+app.post("/import", upload.single("csv"), [](express::Req req, express::Res res) {
+    const std::string &bytes = express::file(req)->buffer;
+    res.json(express::obj("lines", std::count(bytes.begin(), bytes.end(), '\n')));
+});
+```
+
+:: api fileFilter | fileFilter
+```sig
+.fileFilter = [](const express::UploadedFile &f) -> bool { ... }
+```
+Called for each file before it is stored. Return `false` to skip the file silently (multer's `cb(null, false)`), or throw `express::HttpError` to reject the whole request.
+```js
+const upload = multer({
+  fileFilter: (req, file, cb) => cb(null, file.mimetype.startsWith("image/")),
+});
+```
+```cpp
+auto upload = express::upload({.fileFilter = [](const express::UploadedFile &f) {
+    if (f.size == 0) throw express::HttpError(400, "Empty file");
+    return f.mimetype.rfind("image/", 0) == 0;
+}});
+```
+
+:: api filename | filename
+```sig
+.filename = [](const express::UploadedFile &f) -> std::string { ... }
+```
+Choose the name on disk yourself. Never use `originalname` directly: it can contain `../` or overwrite another user's file. Combine something random or unique with a safe extension.
+```js
+const storage = multer.diskStorage({
+  destination: "uploads/",
+  filename: (req, file, cb) => cb(null, Date.now() + "-" + crypto.randomUUID() + path.extname(file.originalname)),
+});
+```
+```cpp
+auto upload = express::upload({.dest = "uploads", .filename = [](const express::UploadedFile &f) {
+    return express::crypto::randomUUID() + (f.mimetype == "image/png" ? ".png" : ".jpg");
+}});
+```
+
+:: h2 s-errors
+Errors
+
+:: table errors
+| Situation | Response | multer code |
+|---|---|---|
+| a file is larger than `limits.fileSize` | `413 File too large` | `LIMIT_FILE_SIZE` |
+| more files than `limits.files` | `413 Too many files` | `LIMIT_FILE_COUNT` |
+| too many text fields / a field too long | `413 Too many fields` / `413 Field value too long` | `LIMIT_FIELD_COUNT` / `LIMIT_FIELD_VALUE` |
+| file in a field that was not allowed, or over `maxCount` | `400 Unexpected field` (+ `"field"` in the body) | `LIMIT_UNEXPECTED_FILE` |
+| broken multipart body | `400 Malformed multipart/form-data` | |
+
+:: h2 s-security
+Security checklist
+
+:: list security
+- Raise `"body limit"` only as far as you need, and keep `limits.fileSize` close to the real maximum.
+- Do not trust `mimetype` or the extension. For images, open the file with an image library (or check its first bytes) before using it.
+- Do not serve the upload folder with [serveStatic](page:static) if users can upload HTML or SVG: those files can run scripts on your domain. Serve them from another domain, or force downloads with [res.download()](page:res#download).
+- Delete files you rejected after the upload (a later validation step failed).
+
+:: h2 s-client
+Sending files from the browser
+
+:: compare client
+```js
+// browser / React
+const form = new FormData();
+form.append("name", "Asha");
+form.append("avatar", fileInput.files[0]);
+await fetch("/avatar", { method: "POST", body: form });
+```
+```cpp
+// C++ client (axiospp): see the axiospp page
+auto r = axios::post("http://localhost:3000/avatar",
+                     axios::Multipart{.fields = {{"name", "Asha"}}, .files = {{.path = "me.png", .field = "avatar"}}})
+             .get();
+```

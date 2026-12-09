@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="hi-Latn" dir="ltr" data-lang="hinglish">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production me deploy karna · Express++</title>
+<meta name="description" content="Laptop se server tak: release build, configuration, systemd se chalana (Linux ka pm2), https ke liye aage Nginx, Docker images, health checks, graceful shutdown aur ek production checklist.">
+<meta property="og:title" content="Production me deploy karna · Express++">
+<meta property="og:description" content="Laptop se server tak: release build, configuration, systemd se chalana (Linux ka pm2), https ke liye aage Nginx, Docker images, health checks, graceful shutdown aur ek production checklist.">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/deployment.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/deployment.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/deployment.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/deployment.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/deployment.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/deployment.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/deployment.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/deployment.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/deployment.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/deployment.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/deployment.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/deployment.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/deployment.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Content par jao</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Search</label>
+    <input id="q" type="search" placeholder="Docs me search karo  ( / )" autocomplete="off" data-empty="Kuch nahi mila">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Bhasha</label>
+  <select id="lang" class="lang"><option value="../en/deployment.html" lang="en">English</option><option value="../hinglish/deployment.html" selected lang="hi-Latn">Hinglish</option><option value="../hi/deployment.html" lang="hi">हिन्दी</option><option value="../bn/deployment.html" lang="bn">বাংলা</option><option value="../zh/deployment.html" lang="zh-Hans">中文 (简体)</option><option value="../es/deployment.html" lang="es">Español</option><option value="../ar/deployment.html" lang="ar">العربية</option><option value="../fr/deployment.html" lang="fr">Français</option><option value="../pt/deployment.html" lang="pt-BR">Português</option><option value="../ru/deployment.html" lang="ru">Русский</option><option value="../ja/deployment.html" lang="ja">日本語</option><option value="../id/deployment.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Light / dark" title="Light / dark"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Docs"><p class="nav-group">Seekho</p><ul><li><a href="index.html">Home</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="cpp-for-js.html">JS developers ke liye C++</a></li><li><a href="tutorial.html">Tutorial: REST API</a></li><li><a href="concepts.html">Kaise kaam karta hai</a></li><li><a href="project-structure.html">Project structure</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html" aria-current="page">Deployment</a></li><li><a href="migrate.html">Migration cheat sheet</a></li></ul><p class="nav-group">Tools</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ core</p><ul><li><a href="app.html">Application (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Response (res)</a></li><li><a href="errors.html">Errors</a></li><li><a href="fast.html">Fast routes</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, limits)</a></li><li><a href="static.html">Static files</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Rate limit</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Uploads (multer)</a></li><li><a href="validate.html">Validation (joi / zod)</a></li><li><a href="views.html">Templates (views)</a></li></ul><p class="nav-group">Security aur utilities</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Passwords (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla overview</a></li><li><a href="nevla-schema.html">Schemas aur fields</a></li><li><a href="nevla-model.html">Models (CRUD)</a></li><li><a href="nevla-query.html">Queries</a></li><li><a href="nevla-document.html">Documents</a></li><li><a href="nevla-aggregate.html">Aggregation aur formulas</a></li><li><a href="nevla-typed.html">Typed models (structs)</a></li><li><a href="nevla-advanced.html">Advanced</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Aur packages</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram bot</a></li></ul><p class="nav-group">Aur</p><ul><li><a href="performance.html">Performance</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Production me deploy karna</h1><p class="lead">Laptop se server tak: release build, configuration, systemd se chalana (Linux ka pm2), https ke liye aage Nginx, Docker images, health checks, graceful shutdown aur ek production checklist.</p>
+    
+    <p>Node app source code aur <code>node_modules</code> ke saath deploy hoti hai, aur Node use chalata hai. Express++ app <strong>ek compiled program</strong> ke roop me deploy hoti hai (uske packages ki shared libraries ke saath). Ye milliseconds me start hoti hai, khud saare CPU cores use karti hai, aur bahut kam memory leti hai. Linux par aam production setup: program ek <strong>systemd</strong> service ke roop me, https ke liye aage <strong>Nginx</strong>, aur MongoDB / Redis alag services.</p>
+<h2 id="s-build"><a class="anchor" href="#s-build" aria-hidden="true">#</a>1. Release build</h2>
+<p>Development builds debugging ke liye hote hain. Production me optimisations on hone chahiye (<code>Release</code>), jisse server kai guna tez ho jaata hai.</p><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>NODE_ENV=production <span class="tk">npm</span> ci --omit=dev
+<span class="tk">node</span> server.js</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>expresspp ci                                              <span class="tc"># exact versions from the lock file</span>
+<span class="tk">cmake</span> -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+<span class="tk">cmake</span> --build build -j<span class="ts">&quot;$(nproc)&quot;</span>
+./build/server</code></pre></figure>
+<h2 id="s-config"><a class="anchor" href="#s-config" aria-hidden="true">#</a>2. Configuration</h2>
+<ul><li><code>NODE_ENV=production</code> (ya <code>EXPRESS_ENV=production</code>) set karo: error details chhup jaati hain, templates cache hote hain, logger <code>combined</code> par switch kar sakta hai.</li><li>Secrets (<code>JWT_SECRET</code>, <code>COOKIE_SECRET</code>, database passwords, <code>NEVLA_KEY</code>) ek <code>.env</code> file me rakho jise sirf service user padh sake (<code>chmod 600</code>), ya service ke environment me. Git me kabhi nahi.</li><li>Start par sab kuch <a href="env.html#require">express::env::require</a> se padho, taaki missing secret baad me fail hone ki jagah deploy ko turant rok de.</li><li>Nginx ke peeche <code>app.set(&quot;trust proxy&quot;, true)</code> on karo, taaki <a href="req.html#ip">req.ip()</a>, <a href="rate-limit.html">rateLimit</a> aur <code>req.secure()</code> asli client ko dekhein.</li></ul>
+<h2 id="s-systemd"><a class="anchor" href="#s-systemd" aria-hidden="true">#</a>3. systemd se chalao</h2>
+<p>systemd boot par server start karta hai, crash hone par restart karta hai aur uske logs jama karta hai. Ye <code>pm2</code> / <code>forever</code> ki jagah leta hai. pm2 ke cluster mode ki zaroorat nahi: Express++ pehle se saare cores use karta hai.</p><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>pm2 start server.js -i max --name shop
+pm2 logs shop
+pm2 startup &amp;&amp; pm2 save</code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>/etc/systemd/system/shop.service</span></div><pre><code>[Unit]
+Description=Shop API (Express++)
+After=network-online.target mongod.service
+Wants=network-online.target
+
+[Service]
+User=shop
+WorkingDirectory=/opt/shop
+EnvironmentFile=/opt/shop/.env
+Environment=NODE_ENV=production
+ExecStart=/opt/shop/build/server
+Restart=always
+RestartSec=2
+# stop: SIGTERM, Express++ finishes running requests, then exits
+KillSignal=SIGTERM
+TimeoutStopSec=20
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code><span class="tk">sudo</span> systemctl daemon-reload
+<span class="tk">sudo</span> systemctl enable --now shop
+journalctl -u shop -f            <span class="tc"># logs (like pm2 logs)</span>
+<span class="tk">sudo</span> systemctl restart shop      <span class="tc"># after a new build</span></code></pre></figure>
+<h2 id="s-nginx"><a class="anchor" href="#s-nginx" aria-hidden="true">#</a>4. Aage Nginx (https, WebSockets)</h2>
+<p>Nginx ko https certificates (Let's Encrypt / certbot ke saath), compression aur static files sambhalne do, aur baaki <code>127.0.0.1:3000</code> par Express++ ko bhejne do. <code>Upgrade</code> wali lines <a href="socketiopp.html">socketiopp</a> ke liye zaroori hain.</p><figure class="code" data-lang="text"><div class="code-head"><span>/etc/nginx/sites-available/shop</span></div><pre><code>server {
+    server_name api.example.com;
+    client_max_body_size 20m;                 # keep in line with app.set(&quot;body limit&quot;, ...)
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;     # WebSocket (Socket.IO)
+        proxy_set_header Connection &quot;upgrade&quot;;
+    }
+    listen 80;
+}</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code><span class="tk">sudo</span> ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/
+<span class="tk">sudo</span> nginx -t &amp;&amp; <span class="tk">sudo</span> systemctl reload nginx
+<span class="tk">sudo</span> certbot --nginx -d api.example.com     <span class="tc"># free https certificate</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// and in the app: listen only locally, trust Nginx&#x27;s headers</span>
+app.<span class="tf">set</span>(<span class="ts">&quot;trust proxy&quot;</span>, <span class="tk">true</span>);
+app.<span class="tf">listen</span>(<span class="tn">3000</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);</code></pre></figure>
+<h2 id="s-docker"><a class="anchor" href="#s-docker" aria-hidden="true">#</a>5. Ya: Docker</h2>
+<p>Starter project me multi-stage <code>Dockerfile</code> hai: pehla stage compile karta hai, doosra ek chhoti runtime image hai jisme sirf program, uski libraries aur tumhare <code>public/</code> aur <code>views/</code> folders hain. Ye non-root user ke roop me chalti hai. <code>docker-compose.yml</code> local development ke liye MongoDB, Redis aur Mailpit (web UI wala fake mail server) jodta hai.</p><figure class="code" data-lang="text"><div class="code-head"><span>Dockerfile</span></div><pre><code>FROM ubuntu:24.04 AS build
+WORKDIR /src
+COPY . .
+RUN ./scripts/install-deps.sh &amp;&amp; \
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF &amp;&amp; cmake --build build -j&quot;$(nproc)&quot;
+
+FROM ubuntu:24.04
+ENV NODE_ENV=production
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \
+      libdrogon1t64 libjsoncpp25 libsodium23 libcurl4t64 libhiredis1.1.0 libmongoc-1.0-0t64 ca-certificates \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY --from=build /usr/local/lib/ /usr/local/lib/
+RUN ldconfig
+WORKDIR /app
+COPY --from=build /src/build/server ./server
+COPY public/ public/
+COPY views/ views/
+RUN useradd -r -u 10001 app &amp;&amp; mkdir -p uploads &amp;&amp; chown -R app /app
+USER app
+EXPOSE 3000
+CMD [&quot;./server&quot;]</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>terminal</span></div><pre><code>docker compose up -d mongo redis mailpit     <span class="tc"># only the services, run the app with expresspp dev</span>
+docker compose up --build                    <span class="tc"># everything, app included</span></code></pre></figure>
+<h2 id="s-health"><a class="anchor" href="#s-health" aria-hidden="true">#</a>6. Health checks aur graceful shutdown</h2>
+<p>Load balancers, Docker aur uptime monitors ko ek sasta endpoint do. <a href="fast.html">Fast route</a> iske liye best hai: ye saara middleware skip karta hai.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/health&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">await</span> mongoose.connection.db.<span class="tf">admin</span>().<span class="tf">ping</span>();
+  res.<span class="tf">json</span>({ status: <span class="ts">&quot;ok&quot;</span>, uptime: process.<span class="tf">uptime</span>() });
+});
+process.<span class="tf">on</span>(<span class="ts">&quot;SIGTERM&quot;</span>, () =&gt; server.<span class="tf">close</span>(() =&gt; process.<span class="tf">exit</span>(<span class="tn">0</span>)));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">fastGet</span>(<span class="ts">&quot;/health&quot;</span>, [](express::FastReq, express::FastRes res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">co_await</span> nevla::<span class="tf">asyncCall</span>([] { nevla::<span class="tf">ping</span>(); });     <span class="tc">// throws -&gt; 500 if MongoDB is down</span>
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;status&quot;</span>, <span class="ts">&quot;ok&quot;</span>));
+});
+app.<span class="tf">listen</span>(<span class="tn">3000</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);     <span class="tc">// returns after SIGTERM / Ctrl+C, when running requests are done</span>
+bullmqWorker.<span class="tf">close</span>();              <span class="tc">// then let background jobs finish</span></code></pre></figure></div>
+<h2 id="s-checklist"><a class="anchor" href="#s-checklist" aria-hidden="true">#</a>Production checklist</h2>
+<ul><li>Release build, <code>NODE_ENV=production</code>, committed lock file ke saath <code>expresspp ci</code>.</li><li>Secrets sirf <code>.env</code> / environment me; <code>.env</code> git me nahi; lambe random <code>JWT_SECRET</code> aur <code>COOKIE_SECRET</code>.</li><li><a href="helmet.html">helmet</a>, explicit origin list ke saath <a href="cors.html">cors</a>, API par <a href="rate-limit.html">rateLimit</a> aur login par usse bhi sakht.</li><li>Nginx ke peeche <code>trust proxy</code> on, aur server <code>127.0.0.1</code> par listen kare.</li><li><code>body limit</code> aur upload limits jitne chhote ho sakein.</li><li>MongoDB authentication ke saath aur internet se reachable nahi; indexes bane hue (<a href="nevla-model.html#createIndexes">syncIndexes</a>); backups.</li><li>Logs: <code>combined</code> format file ya journald me; slow query log on (<a href="nevla-advanced.html#slowQuery">setSlowQueryThreshold</a>).</li><li>Ek health route aur ek uptime monitor; systemd <code>Restart=always</code>.</li><li>Server ko uske apne user se chalao, root se nahi.</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp-starter" rel="noopener">Source code: github.com/Araham7/expresspp-starter</a></p>
+    <div class="prevnext"><a class="pn prev" href="testing.html"><span>Pichhla</span>Testing</a><a class="pn next" href="migrate.html"><span>Agla</span>Migration cheat sheet</a></div>
+  </main>
+  <nav class="toc" aria-label="Is page par"><p>Is page par</p><ul><li><a href="#s-build">1. Release build</a></li><li><a href="#s-config">2. Configuration</a></li><li><a href="#s-systemd">3. systemd se chalao</a></li><li><a href="#s-nginx">4. Aage Nginx (https, WebSockets)</a></li><li><a href="#s-docker">5. Ya: Docker</a></li><li><a href="#s-health">6. Health checks aur graceful shutdown</a></li><li><a href="#s-checklist">Production checklist</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/deployment.html" lang="en">English</a> · <a href="../hinglish/deployment.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/deployment.html" lang="hi">हिन्दी</a> · <a href="../bn/deployment.html" lang="bn">বাংলা</a> · <a href="../zh/deployment.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/deployment.html" lang="es">Español</a> · <a href="../ar/deployment.html" lang="ar">العربية</a> · <a href="../fr/deployment.html" lang="fr">Français</a> · <a href="../pt/deployment.html" lang="pt-BR">Português</a> · <a href="../ru/deployment.html" lang="ru">Русский</a> · <a href="../ja/deployment.html" lang="ja">日本語</a> · <a href="../id/deployment.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Ye packages Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon aur node-telegram-bot-api se inspired hain. Ye alag (independent) projects hain, unse jude hue nahi hain.</p>
+  <p>Banaya: Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Copy" data-copied="Copy ho gaya"></script>
+</body>
+</html>

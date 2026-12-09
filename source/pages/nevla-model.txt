@@ -1,0 +1,454 @@
+title: Nevla models
+nav: Models (CRUD)
+summary: Every Model method: create, insertMany, find, findOne, findById, updateOne / updateMany, findOneAndUpdate, replace, delete, bulkWrite, counts, exists, distinct, one-line reports, REST query parameters, indexes, validators and discriminators.
+group: nevla
+repo: nevla
+check: main
+using: nevla
+nodelabel: Node.js · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+A **model** is a schema bound to a collection. Every database operation starts from it. `Model` is a cheap handle: copy it freely, keep it in a global or pass it around, and use it from any thread at the same time.
+
+:: note blocking
+The plain methods on this page **block** until MongoDB answers, which is right for scripts, tests and worker threads. Inside an Express++ / Drogon handler use the `...Async()` versions with `co_await`: see [co_await in handlers](page:nevla-express).
+
+:: h2 s-create
+Creating a model
+
+:: api model | model(name, schema, collection)
+```sig
+Model model(const std::string &name, const Schema &schema, const std::string &collection = "")
+Model model(const std::string &name)          // a model created earlier
+std::vector<std::string> modelNames()
+```
+Registers a model. The collection name comes from the model name, pluralised and lower-cased like Mongoose (`"User"` → `users`, `"Person"` → `people`), unless you give one. Create models once at start-up (for example as globals in a `models/` file) and use them everywhere; `model("User")` finds an existing one by name.
+```js
+const User = mongoose.model("User", userSchema);
+const Same = mongoose.model("User");
+mongoose.modelNames();
+```
+```cpp
+Schema userSchema({{"name", String().required()}, {"email", String()}});
+Model User = model("User", userSchema);
+Model Same = model("User");
+std::vector<std::string> names = modelNames();
+```
+
+:: api modelInfo | User.name() / collectionName() / schema()
+```sig
+const std::string &name() const;
+const std::string &collectionName() const;
+const Schema &schema() const;
+```
+```js
+User.modelName; User.collection.name; User.schema;
+```
+```cpp
+Model U = model("Info", Schema({{"a", String()}}));
+std::cout << U.name() << " -> " << U.collectionName() << "\n";   // Info -> infos
+```
+
+:: h2 s-insert
+Creating documents
+
+:: api create | User.create(object)
+```sig
+Document create(const Value &object) const
+Async<Document> createAsync(Value object) const
+```
+Builds a document, applies defaults and casting, validates it and inserts it. Returns the saved document (with `_id`, timestamps ...). Throws `ValidationError` for bad data and `DuplicateKeyError` for a unique conflict.
+```js
+const u = await User.create({ name: "Asha", email: "asha@x.in" });
+```
+```cpp
+connect("memory://demo");
+Model User = model("CreateDemo", Schema({{"name", String().required()}, {"email", String()}}));
+Document u = User.create({{"name", "Asha"}, {"email", "asha@x.in"}});
+std::cout << u.id() << "\n";
+```
+
+:: api new | User(object) + save()
+```sig
+Document operator()(const Value &object = Value::object()) const
+Document hydrate(const Value &object) const      // data from the DB -> Document (isNew = false)
+```
+`User({...})` makes a new document **without** saving it, like `new User({...})`. Change it, then `save()`. `hydrate` turns raw data you already have from the database into a document.
+```js
+const u = new User({ name: "Ravi" });
+u.email = "ravi@x.in";
+await u.save();
+```
+```cpp
+Document u = User({{"name", "Ravi"}});
+u.set("email", "ravi@x.in");
+u.save();
+```
+
+:: api insertMany | User.insertMany(list, options)
+```sig
+std::vector<Document> insertMany(const std::vector<Value> &objects, InsertManyOptions options = {}) const
+Async<std::vector<Document>> insertManyAsync(std::vector<Value> objects, InsertManyOptions o = {}) const
+struct InsertManyOptions { bool ordered = true; };
+```
+Validates and inserts many documents in one round trip. With `ordered = false` the rest is still inserted when one fails (a `DuplicateKeyError` is thrown at the end).
+```js
+await User.insertMany([{ name: "A" }, { name: "B" }], { ordered: false });
+```
+```cpp
+auto docs = User.insertMany({{{"name", "A"}}, {{"name", "B"}}}, {.ordered = false});
+```
+
+:: h2 s-read
+Reading
+
+:: api find | User.find(filter)
+```sig
+Query find(const Value &filter = Value::object()) const
+```
+Starts a query for many documents. Chain options (`sort`, `limit`, `select`, `populate` ...) and finish with `.exec()` (documents), `.lean()` (plain values, faster), `.execAsync()` / `.leanAsync()` in coroutines. The filter is a normal MongoDB filter, cast with the schema, **or a formula string** like `"age >= 18 && role == 'admin'"`. All of it: [Queries](page:nevla-query).
+```js
+const admins = await User.find({ role: "admin", age: { $gte: 18 } }).sort("-createdAt").limit(10);
+const plain = await User.find({ role: "admin" }).lean();
+```
+```cpp
+auto admins = User.find({{"role", "admin"}, {"age", {{"$gte", 18}}}}).sort("-createdAt").limit(10).exec();
+auto plain = User.find("role == 'admin' && age >= 18").lean();
+```
+
+:: api findOne | User.findOne(filter) / User.findById(id)
+```sig
+QueryOne findOne(const Value &filter = Value::object()) const
+QueryOne findById(const Value &id) const
+```
+One document. `.exec()` returns `std::optional<Document>` (empty when nothing matched); `.orFail()` returns the document or throws `NotFoundError`. `findById` accepts the id as a string and casts it.
+```js
+const u = await User.findOne({ email: "asha@x.in" });
+if (!u) return res.status(404).end();
+const v = await User.findById(id).orFail();
+```
+```cpp
+std::optional<Document> u = User.findOne({{"email", "asha@x.in"}}).exec();
+if (!u) std::cout << "not found\n";
+Document v = User.findById("665f1a2b3c4d5e6f70819203").orFail();
+```
+
+:: api where | User.where(path)
+```sig
+Query where(const std::string &path) const
+```
+Starts a query with the fluent condition builder.
+```js
+await User.where("age").gte(18).lte(60).exec();
+```
+```cpp
+auto list = User.where("age").gte(18).lte(60).exec();
+```
+
+:: api counts | countDocuments / estimatedDocumentCount / exists / distinct
+```sig
+int64_t countDocuments(const Value &filter = Value::object()) const
+int64_t estimatedDocumentCount() const          // fast, from collection metadata, no filter
+bool exists(const Value &filter) const
+std::vector<Value> distinct(const std::string &field, const Value &filter = Value::object()) const
+Async<int64_t> countDocumentsAsync(Value filter = Value::object()) const
+```
+Counting and checking without loading documents. `exists` is the cheapest "is there at least one?" check.
+```js
+await User.countDocuments({ role: "admin" });
+await User.estimatedDocumentCount();
+await User.exists({ email });          // null or { _id }
+await User.distinct("city", { active: true });
+```
+```cpp
+int64_t admins = User.countDocuments({{"role", "admin"}});
+int64_t all = User.estimatedDocumentCount();
+bool taken = User.exists({{"email", "asha@x.in"}});
+std::vector<Value> cities = User.distinct("city", {{"active", true}});
+```
+
+:: h2 s-update
+Updating
+
+:: api updateOne | User.updateOne(filter, update, options) / updateMany
+```sig
+UpdateResult updateOne(const Value &filter, const Value &update, UpdateOptions options = {}) const
+UpdateResult updateMany(const Value &filter, const Value &update, UpdateOptions options = {}) const
+Async<UpdateResult> updateOneAsync(...) / updateManyAsync(...)
+
+struct UpdateOptions { bool upsert = false; bool runValidators = false; };
+struct UpdateResult { int64_t matchedCount, modifiedCount; Value upsertedId; };
+```
+Updates without loading documents. The update uses MongoDB operators (`$set`, `$inc`, `$push`, `$pull`, `$addToSet`, `$unset` ...); a plain object is treated as `$set`, like Mongoose. Values are cast with the schema, unknown fields are dropped (strict), `updatedAt` is set. `runValidators` checks the schema rules on the new values.
+- `upsert = true` inserts a document when nothing matches; `upsertedId` tells you its id.
+```js
+await User.updateOne({ _id: id }, { $set: { name: "Asha K" }, $inc: { logins: 1 } });
+await User.updateMany({ active: false }, { role: "guest" });
+await User.updateOne({ email }, { $setOnInsert: { name } }, { upsert: true, runValidators: true });
+```
+```cpp
+User.updateOne({{"_id", "665f1a2b3c4d5e6f70819203"}}, {{"$set", {{"name", "Asha K"}}}, {"$inc", {{"logins", 1}}}});
+UpdateResult r = User.updateMany({{"active", false}}, {{"role", "guest"}});
+std::cout << r.matchedCount << " matched, " << r.modifiedCount << " changed\n";
+User.updateOne({{"email", "new@x.in"}}, {{"$setOnInsert", {{"name", "New"}}}}, {.upsert = true, .runValidators = true});
+```
+
+:: api findOneAndUpdate | findOneAndUpdate / findByIdAndUpdate
+```sig
+std::optional<Document> findOneAndUpdate(const Value &filter, const Value &update, FindUpdateOptions o = {}) const
+std::optional<Document> findByIdAndUpdate(const Value &id, const Value &update, FindUpdateOptions o = {}) const
+
+struct FindUpdateOptions {
+    bool returnNew = false;      // Mongoose { new: true }
+    bool upsert = false;
+    bool runValidators = false;
+    std::string select;          // fields of the returned document
+};
+```
+Updates **one** document atomically and returns it: the old version by default, the new one with `returnNew = true`. Perfect for counters and "claim this job" patterns.
+```js
+const u = await User.findByIdAndUpdate(id, { $inc: { credits: -1 } }, { new: true, runValidators: true });
+```
+```cpp
+auto u = User.findByIdAndUpdate("665f1a2b3c4d5e6f70819203", {{"$inc", {{"credits", -1}}}},
+                                {.returnNew = true, .runValidators = true});
+if (u) std::cout << u->get("credits").asInt() << "\n";
+```
+
+:: api replaceOne | replaceOne / findOneAndReplace
+```sig
+UpdateResult replaceOne(const Value &filter, const Value &replacement, UpdateOptions o = {}) const
+std::optional<Document> findOneAndReplace(const Value &filter, const Value &replacement, FindUpdateOptions o = {}) const
+```
+Replaces the whole document (except `_id`) with a new one. The replacement is validated like a new document.
+```js
+await User.replaceOne({ _id: id }, { name: "Only name now" });
+```
+```cpp
+User.replaceOne({{"_id", "665f1a2b3c4d5e6f70819203"}}, {{"name", "Only name now"}});
+```
+
+:: h2 s-delete
+Deleting
+
+:: api deleteOne | deleteOne / deleteMany / findOneAndDelete / findByIdAndDelete
+```sig
+int64_t deleteOne(const Value &filter) const
+int64_t deleteMany(const Value &filter = Value::object()) const
+std::optional<Document> findOneAndDelete(const Value &filter) const
+std::optional<Document> findByIdAndDelete(const Value &id) const
+Async<int64_t> deleteOneAsync(Value filter) / deleteManyAsync(Value filter)
+```
+`deleteOne` / `deleteMany` return how many documents were deleted. The `find...AndDelete` versions return the deleted document. `deleteMany()` without a filter empties the collection: careful.
+```js
+const { deletedCount } = await User.deleteMany({ lastSeen: { $lt: cutoff } });
+const gone = await User.findByIdAndDelete(id);
+```
+```cpp
+int64_t n = User.deleteMany("lastSeen < date('2025-01-01')");
+std::optional<Document> gone = User.findByIdAndDelete("665f1a2b3c4d5e6f70819203");
+```
+
+:: h2 s-bulk
+Bulk writes
+
+:: api bulkWrite | User.bulkWrite(operations, ordered)
+```sig
+BulkWriteResult bulkWrite(const std::vector<Value> &operations, bool ordered = true) const
+struct BulkWriteResult { int64_t insertedCount, matchedCount, modifiedCount, deletedCount, upsertedCount; };
+```
+Many different writes in one round trip, in the Mongoose format: `insertOne`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany`.
+```js
+await User.bulkWrite([
+  { insertOne: { document: { name: "C" } } },
+  { updateOne: { filter: { name: "A" }, update: { $set: { vip: true } }, upsert: true } },
+  { deleteMany: { filter: { name: "B" } } },
+]);
+```
+```cpp
+BulkWriteResult r = User.bulkWrite({
+    {{"insertOne", {{"document", {{"name", "C"}}}}}},
+    {{"updateOne", {{"filter", {{"name", "A"}}}, {"update", {{"$set", {{"vip", true}}}}}, {"upsert", true}}}},
+    {{"deleteMany", {{"filter", {{"name", "B"}}}}}},
+});
+```
+
+:: h2 s-reports
+One-line reports
+
+:: api reports | countBy / sumBy / avgBy / stats / latestPerGroup
+```sig
+Value countBy(const std::string &field, const Value &filter = {}) const
+Value sumBy(const std::string &groupField, const std::string &sumField, const Value &filter = {}) const
+Value avgBy(const std::string &groupField, const std::string &avgField, const Value &filter = {}) const
+Value stats(const std::string &field, const Value &filter = {}) const      // {count, sum, avg, min, max, stdDev}
+std::vector<Value> latestPerGroup(const std::string &groupField, const std::string &sortField = "_id",
+                                  const Value &filter = {}) const
+```
+Common dashboard questions without writing an aggregation pipeline. Filters may be objects or formulas. Results of `countBy` / `sumBy` / `avgBy` are objects `{group: number}`, biggest first.
+```js
+// Mongoose: a pipeline for each of these
+await Order.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }, { $sort: { n: -1 } }]);
+```
+```cpp
+Value byStatus = Order.countBy("status");                               // {"paid": 120, "pending": 8}
+Value revenue = Order.sumBy("customer", "amount", "status == 'paid'");  // {"asha": 5400, ...}
+Value temp = Reading.stats("value", "at >= date('2026-11-01')");        // {count, sum, avg, min, max, stdDev}
+std::vector<Value> latest = Reading.latestPerGroup("device", "at");    // newest reading of every device
+```
+
+:: h2 s-rest
+REST query parameters
+
+:: api fromQuery | User.fromQuery(params, options)
+```sig
+Page fromQuery(const std::map<std::string, std::string> &params, const QueryParamOptions &options) const
+std::map<std::string, std::string> parseQueryString(std::string_view query)
+
+struct QueryParamOptions {
+    std::vector<std::string> allow;        // fields that may be filtered / sorted / selected
+    std::vector<std::string> sortable;     // empty = allow
+    std::vector<std::string> selectable;   // empty = allow (+ _id)
+    int64_t defaultLimit = 20, maxLimit = 100;
+    std::string defaultSort;               // e.g. "-createdAt"
+    bool rejectUnknown = true;             // unknown parameter -> QueryParamError
+    bool allowRegex = false;
+};
+```
+Turns a URL like `/users?age[gte]=18&city[in]=Kolkata,Durgapur&sort=-createdAt&page=2&limit=20&fields=name,email` into a safe, paginated query. Only fields in `allow` can be used, values are cast with the schema, and the result is a [Page](page:nevla-query#paginate) with `toJSON()` ready for the response.
+- Operators: `field=v`, `field[eq|ne|gt|gte|lt|lte]=v`, `field[in|nin]=a,b`, `field[exists]=true`, `field[contains]=text`, `field[startsWith]=text` (case-insensitive, escaped), `field[regex]=` only with `allowRegex`.
+- Bad input throws `QueryParamError` (→ 400 with [express::nv::use](page:nevla-express#use)).
+```js
+// Node: usually hand-written parsing of req.query, or a package like mongoose-paginate + qs
+```
+```cpp
+auto params = parseQueryString("age[gte]=18&city[in]=Kolkata,Durgapur&sort=-createdAt&page=2&limit=20");
+Page page = User.fromQuery(params, {.allow = {"age", "city", "createdAt", "name"}, .defaultSort = "-createdAt"});
+std::cout << page.toJSON().toJson(2) << "\n";
+```
+
+:: h2 s-indexes
+Indexes, collections and validators
+
+:: api createIndexes | createIndexes / syncIndexes / listIndexes
+```sig
+void createIndexes() const;            // create the schema's indexes now (throws on failure)
+void syncIndexes() const;              // create + drop indexes that are no longer in the schema
+std::vector<Value> listIndexes() const;
+void onIndexError(std::function<void(const std::string &model, const std::string &message)> fn);
+```
+Indexes from the schema are created automatically before the first operation, and a failure (for example duplicates already in the collection) is only reported (to stderr, or to your `onIndexError` callback) so the app keeps running. Call `createIndexes()` in a deploy step when you want failures to stop you.
+```js
+await User.createIndexes();
+await User.syncIndexes();
+await User.listIndexes();
+```
+```cpp
+User.createIndexes();
+User.syncIndexes();
+for (const Value &ix : User.listIndexes()) std::cout << ix.toJson() << "\n";
+onIndexError([](const std::string &model, const std::string &msg) { std::cerr << model << ": " << msg << "\n"; });
+```
+
+:: api createCollection | createCollection / collectionInfo / dropCollection
+```sig
+void createCollection() const;    // now, with time-series options / validator
+Value collectionInfo() const;     // {name, type: "collection" | "timeseries", options}
+void dropCollection() const;
+```
+Collections are created on first use; call `createCollection()` when the collection needs special options (time-series) before the first insert.
+```js
+await Reading.createCollection();
+await User.collection.drop();
+```
+```cpp
+Reading.createCollection();
+std::cout << Reading.collectionInfo()["type"].str() << "\n";
+User.dropCollection();
+```
+
+:: api syncValidator | syncValidator / syncValidators
+```sig
+void syncValidator(const std::string &level = "strict", const std::string &action = "error") const;
+std::vector<std::string> syncValidators(const std::string &level = "strict", const std::string &action = "error");
+```
+Stores the schema inside MongoDB as a `$jsonSchema` validator. From then on **MongoDB itself** rejects bad documents, even from other programs or the shell. `level = "moderate"` lets old invalid documents still be updated; `action = "warn"` only logs. `syncValidators()` does it for all models.
+```js
+await mongoose.connection.db.command({ collMod: "users", validator: { $jsonSchema: jsonSchema } });
+```
+```cpp
+User.syncValidator();
+std::vector<std::string> synced = syncValidators("moderate", "error");
+```
+
+:: h2 s-more
+More
+
+:: api call | User.call(staticName, args)
+```sig
+Value call(const std::string &staticName, const Value &args = Value()) const
+```
+Calls a static defined with [schema.static_()](page:nevla-schema#method).
+```js
+await User.findByEmail("a@x.in");
+```
+```cpp
+Value found = User.call("findByEmail", "a@x.in");
+```
+
+:: api discriminator | User.discriminator(name, schema)
+```sig
+Model discriminator(const std::string &name, const Schema &extra) const
+```
+Several document "types" in **one** collection, each with its own extra fields: `Event` → `ClickEvent`, `PurchaseEvent`. Documents get a type key (`__t`); querying the child model only returns its type, querying the base returns all.
+```js
+const Event = mongoose.model("Event", new Schema({ at: Date }));
+const Click = Event.discriminator("Click", new Schema({ url: String }));
+```
+```cpp
+Model Event = model("Event", Schema({{"at", DateTime()}}));
+Model Click = Event.discriminator("Click", Schema({{"url", String()}}));
+Click.create({{"at", Date::now()}, {"url", "/pricing"}});
+```
+
+:: api batchWriter | User.batchWriter(options)
+```sig
+BatchWriter batchWriter(BatchOptions options = {}) const
+```
+High-volume inserts (sensor data, logs) in the background, in batches. See [Advanced](page:nevla-advanced#batch).
+```js
+// Node: collect in an array and insertMany on a timer
+```
+```cpp
+auto writer = Reading.batchWriter({.maxDocs = 500, .maxDelayMs = 200});
+writer.add({{"device", "d1"}, {"value", 30.5}});
+writer.flush();
+```
+
+:: api cache | User.cache(options)
+```sig
+void cache(CacheOptions options = {}) const;  void disableCache() const;
+void clearCache() const;                      CacheStats cacheStats() const;
+```
+Serves `findById()` from memory. See [Advanced](page:nevla-advanced#cache).
+```js
+// Node: a separate cache layer (node-cache, Redis)
+```
+```cpp
+User.cache({.ttlMs = 30000});
+CacheStats st = User.cacheStats();
+```
+
+:: api watch | User.watch(pipeline, options)
+```sig
+ChangeStream watch(const Value &pipeline = Value::array(), WatchOptions options = {}) const
+```
+Change streams: get every insert / update / delete of the collection as it happens. See [Advanced](page:nevla-advanced#watch).
+```js
+User.watch().on("change", (ev) => console.log(ev.operationType));
+```
+```cpp check=none
+auto stream = User.watch();
+while (true) if (auto ev = stream.next()) std::cout << (*ev)["operationType"].str() << "\n";
+```

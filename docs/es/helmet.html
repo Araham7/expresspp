@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabeceras de seguridad: express::helmet() · Express++</title>
+<meta name="description" content="Una línea añade las mismas cabeceras de seguridad que el paquete helmet (versión 7/8): Content-Security-Policy, HSTS, X-Frame-Options y más. Cada opción y cada cabecera explicadas.">
+<meta property="og:title" content="Cabeceras de seguridad: express::helmet() · Express++">
+<meta property="og:description" content="Una línea añade las mismas cabeceras de seguridad que el paquete helmet (versión 7/8): Content-Security-Policy, HSTS, X-Frame-Options y más. Cada opción y cada cabecera explicadas.">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/helmet.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/helmet.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/helmet.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/helmet.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/helmet.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/helmet.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/helmet.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/helmet.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/helmet.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/helmet.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/helmet.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/helmet.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/helmet.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menú</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Buscar</label>
+    <input id="q" type="search" placeholder="Buscar en la documentación  ( / )" autocomplete="off" data-empty="Sin resultados">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Idioma</label>
+  <select id="lang" class="lang"><option value="../en/helmet.html" lang="en">English</option><option value="../hinglish/helmet.html" lang="hi-Latn">Hinglish</option><option value="../hi/helmet.html" lang="hi">हिन्दी</option><option value="../bn/helmet.html" lang="bn">বাংলা</option><option value="../zh/helmet.html" lang="zh-Hans">中文 (简体)</option><option value="../es/helmet.html" selected lang="es">Español</option><option value="../ar/helmet.html" lang="ar">العربية</option><option value="../fr/helmet.html" lang="fr">Français</option><option value="../pt/helmet.html" lang="pt-BR">Português</option><option value="../ru/helmet.html" lang="ru">Русский</option><option value="../ja/helmet.html" lang="ja">日本語</option><option value="../id/helmet.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Claro / oscuro" title="Claro / oscuro"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Documentación"><p class="nav-group">Aprender</p><ul><li><a href="index.html">Inicio</a></li><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="cpp-for-js.html">C++ para desarrolladores JS</a></li><li><a href="tutorial.html">Tutorial: API REST</a></li><li><a href="concepts.html">Cómo funciona</a></li><li><a href="project-structure.html">Estructura del proyecto</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html">Despliegue</a></li><li><a href="migrate.html">Chuleta de migración</a></li></ul><p class="nav-group">Herramientas</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Núcleo de Express++</p><ul><li><a href="app.html">Aplicación (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Response (res)</a></li><li><a href="errors.html">Errores</a></li><li><a href="fast.html">Rutas rápidas</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, límites)</a></li><li><a href="static.html">Archivos estáticos</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html" aria-current="page">Helmet</a></li><li><a href="rate-limit.html">Rate limit</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Subidas (multer)</a></li><li><a href="validate.html">Validación (joi / zod)</a></li><li><a href="views.html">Plantillas (views)</a></li></ul><p class="nav-group">Seguridad y utilidades</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Contraseñas (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (pool de workers)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Visión general de Nevla</a></li><li><a href="nevla-schema.html">Schemas y campos</a></li><li><a href="nevla-model.html">Modelos (CRUD)</a></li><li><a href="nevla-query.html">Consultas</a></li><li><a href="nevla-document.html">Documentos</a></li><li><a href="nevla-aggregate.html">Agregación y fórmulas</a></li><li><a href="nevla-typed.html">Modelos tipados (structs)</a></li><li><a href="nevla-advanced.html">Avanzado</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Más paquetes</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Bot de Telegram</a></li></ul><p class="nav-group">Más</p><ul><li><a href="performance.html">Rendimiento</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Cabeceras de seguridad: express::helmet()</h1><p class="lead">Una línea añade las mismas cabeceras de seguridad que el paquete helmet (versión 7/8): Content-Security-Policy, HSTS, X-Frame-Options y más. Cada opción y cada cabecera explicadas.</p>
+    
+    <p>Los navegadores tienen muchas protecciones que el servidor debe activar con cabeceras de respuesta: no ejecutar scripts de otros sitios, no mostrar esta página dentro de un frame de otro sitio, usar siempre https ... <code>helmet()</code> envía un conjunto seguro de estas cabeceras en cada respuesta.</p>
+<section class="api" id="helmet"><h3 class="api-title"><a class="anchor" href="#helmet" aria-hidden="true">#</a><code>express::helmet(options)</code></h3><pre class="sig" dir="ltr"><code>Middleware <span class="tf">helmet</span>(HelmetOptions o = {})</code></pre><p>Añade a cada respuesta las cabeceras por defecto de abajo. Ponlo arriba, después del logger.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> helmet = <span class="tk">require</span>(<span class="ts">&quot;helmet&quot;</span>);
+app.<span class="tf">use</span>(<span class="tf">helmet</span>());</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>());</code></pre></figure></div></section>
+<div class="table-wrap"><table><thead><tr><th>Cabecera</th><th>Valor por defecto</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>Content-Security-Policy</code></td><td><code>default-src &#x27;self&#x27;; ...</code></td><td>qué scripts, estilos, imágenes y fuentes puede cargar la página</td></tr><tr><td><code>Cross-Origin-Opener-Policy</code></td><td><code>same-origin</code></td><td>aísla la ventana de pop-ups de otros sitios</td></tr><tr><td><code>Cross-Origin-Resource-Policy</code></td><td><code>same-origin</code></td><td>otros sitios no pueden incrustar tus archivos</td></tr><tr><td><code>Origin-Agent-Cluster</code></td><td><code>?1</code></td><td>pide al navegador que aísle el origen</td></tr><tr><td><code>Referrer-Policy</code></td><td><code>no-referrer</code></td><td>no enviar la URL de la página a otros sitios</td></tr><tr><td><code>Strict-Transport-Security</code></td><td><code>max-age=31536000; includeSubDomains</code></td><td>los navegadores usan solo https durante un año</td></tr><tr><td><code>X-Content-Type-Options</code></td><td><code>nosniff</code></td><td>no adivinar tipos de archivo</td></tr><tr><td><code>X-DNS-Prefetch-Control</code></td><td><code>off</code></td><td>sin DNS prefetching</td></tr><tr><td><code>X-Download-Options</code></td><td><code>noopen</code></td><td>protección del antiguo Internet Explorer</td></tr><tr><td><code>X-Frame-Options</code></td><td><code>SAMEORIGIN</code></td><td>otros sitios no pueden meterte en un frame (clickjacking)</td></tr><tr><td><code>X-Permitted-Cross-Domain-Policies</code></td><td><code>none</code></td><td>bloquea los antiguos archivos cross-domain de Flash / PDF</td></tr><tr><td><code>X-XSS-Protection</code></td><td><code>0</code></td><td>desactiva el antiguo filtro XSS, que tenía fallos</td></tr></tbody></table></div>
+<section class="api" id="options"><h3 class="api-title"><a class="anchor" href="#options" aria-hidden="true">#</a><code>HelmetOptions</code></h3><pre class="sig" dir="ltr"><code><span class="tk">struct</span> HelmetOptions {
+    <span class="tk">std</span>::string contentSecurityPolicy = <span class="ts">&quot;default-src &#x27;self&#x27;;base-uri &#x27;self&#x27;;...&quot;</span>;  <span class="tc">// &quot;&quot; = off</span>
+    <span class="tk">bool</span> cspReportOnly = <span class="tk">false</span>;
+    <span class="tk">std</span>::string crossOriginEmbedderPolicy;           <span class="tc">// &quot;&quot; = off; &quot;require-corp&quot;</span>
+    <span class="tk">std</span>::string crossOriginOpenerPolicy = <span class="ts">&quot;same-origin&quot;</span>;
+    <span class="tk">std</span>::string crossOriginResourcePolicy = <span class="ts">&quot;same-origin&quot;</span>;
+    <span class="tk">bool</span> originAgentCluster = <span class="tk">true</span>;
+    <span class="tk">std</span>::string referrerPolicy = <span class="ts">&quot;no-referrer&quot;</span>;
+    <span class="tk">bool</span> hsts = <span class="tk">true</span>;
+    <span class="tk">int</span> hstsMaxAge = <span class="tn">31536000</span>;
+    <span class="tk">bool</span> hstsIncludeSubDomains = <span class="tk">true</span>;
+    <span class="tk">bool</span> hstsPreload = <span class="tk">false</span>;
+    <span class="tk">bool</span> noSniff = <span class="tk">true</span>;
+    <span class="tk">bool</span> dnsPrefetchControl = <span class="tk">false</span>;                 <span class="tc">// false -&gt; &quot;off&quot;</span>
+    <span class="tk">bool</span> ieNoOpen = <span class="tk">true</span>;
+    <span class="tk">std</span>::string frameguard = <span class="ts">&quot;SAMEORIGIN&quot;</span>;           <span class="tc">// &quot;DENY&quot; | &quot;&quot; (off)</span>
+    <span class="tk">std</span>::string permittedCrossDomainPolicies = <span class="ts">&quot;none&quot;</span>;
+    <span class="tk">bool</span> xssFilter = <span class="tk">true</span>;                           <span class="tc">// sends &quot;X-XSS-Protection: 0&quot;</span>
+};</code></pre><p>Cambia cualquier cabecera, o desactívala con <code>&quot;&quot;</code> / <code>false</code>. Recuerda la regla de C++: los campos que establezcas deben escribirse en este orden.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">helmet</span>({
+  contentSecurityPolicy: <span class="tk">false</span>,
+  hsts: <span class="tk">false</span>,
+  frameguard: { action: <span class="ts">&quot;deny&quot;</span> },
+}));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>({.contentSecurityPolicy = <span class="ts">&quot;&quot;</span>, .hsts = <span class="tk">false</span>, .frameguard = <span class="ts">&quot;DENY&quot;</span>}));</code></pre></figure></div></section>
+<h2 id="s-csp"><a class="anchor" href="#s-csp" aria-hidden="true">#</a>Content-Security-Policy en la práctica</h2>
+<p>La política por defecto solo permite tu propio origen. Una página que carga Google Fonts, imágenes de un CDN o llama a una API en otro dominio necesita una política más amplia. Escribe la política completa como un string (directivas separadas por <code>;</code>):</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">helmet</span>({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>],
+      imgSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;data:&quot;</span>, <span class="ts">&quot;https://cdn.example.com&quot;</span>],
+      styleSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://fonts.googleapis.com&quot;</span>],
+      fontSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://fonts.gstatic.com&quot;</span>],
+      connectSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://api.example.com&quot;</span>],
+    },
+  },
+}));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>({
+    .contentSecurityPolicy = <span class="ts">&quot;default-src &#x27;self&#x27;;&quot;</span>
+                             <span class="ts">&quot;img-src &#x27;self&#x27; data: https://cdn.example.com;&quot;</span>
+                             <span class="ts">&quot;style-src &#x27;self&#x27; https://fonts.googleapis.com;&quot;</span>
+                             <span class="ts">&quot;font-src &#x27;self&#x27; https://fonts.gstatic.com;&quot;</span>
+                             <span class="ts">&quot;connect-src &#x27;self&#x27; https://api.example.com&quot;</span>,
+}));</code></pre></figure></div>
+<aside class="note tip"><p class="note-label">Consejo</p><p>¿No estás seguro de que la política es correcta? Establece <code>.cspReportOnly = true</code>: el navegador solo <strong>informa</strong> de las violaciones en su consola (cabecera <code>Content-Security-Policy-Report-Only</code>) y no bloquea nada. Corrige los avisos y luego quítalo.</p></aside>
+<h2 id="s-notes"><a class="anchor" href="#s-notes" aria-hidden="true">#</a>Cosas que conviene saber</h2>
+<ul><li>Una API que solo devuelve JSON no necesita CSP, pero las demás cabeceras siguen ayudando. <code>helmet()</code> es barato: solo copia unas pocas cabeceras ya preparadas.</li><li>HSTS solo tiene sentido con https. No lo envíes desde una máquina de desarrollo que también usas para otros sitios con https en <code>localhost</code>.</li><li><code>X-Powered-By</code>: en Node helmet quita la cabecera de Express. Drogon envía en su lugar <code>Server: drogon/...</code>; quítala con <code>app.disable(&quot;x-powered-by&quot;)</code>.</li><li>Las <a href="fast.html">rutas rápidas</a> se saltan todo el middleware, así que no reciben cabeceras de helmet.</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">Código fuente: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="cors.html"><span>Anterior</span>CORS</a><a class="pn next" href="rate-limit.html"><span>Siguiente</span>Rate limit</a></div>
+  </main>
+  <nav class="toc" aria-label="En esta página"><p>En esta página</p><ul><li class=sub><a href="#helmet">express::helmet(options)</a></li><li class=sub><a href="#options">HelmetOptions</a></li><li><a href="#s-csp">Content-Security-Policy en la práctica</a></li><li><a href="#s-notes">Cosas que conviene saber</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/helmet.html" lang="en">English</a> · <a href="../hinglish/helmet.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/helmet.html" lang="hi">हिन्दी</a> · <a href="../bn/helmet.html" lang="bn">বাংলা</a> · <a href="../zh/helmet.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/helmet.html" lang="es">Español</a> · <a href="../ar/helmet.html" lang="ar">العربية</a> · <a href="../fr/helmet.html" lang="fr">Français</a> · <a href="../pt/helmet.html" lang="pt-BR">Português</a> · <a href="../ru/helmet.html" lang="ru">Русский</a> · <a href="../ja/helmet.html" lang="ja">日本語</a> · <a href="../id/helmet.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Estos paquetes se inspiran en Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon y node-telegram-bot-api. Son proyectos independientes y no están afiliados a ellos.</p>
+  <p>Creado por Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Copiar" data-copied="Copiado"></script>
+</body>
+</html>

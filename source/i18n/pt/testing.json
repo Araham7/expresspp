@@ -1,0 +1,19 @@
+{
+ "title": "Testando sua API",
+ "nav": "Testes",
+ "summary": "Testes de ponta a ponta que sobem o app real em uma porta de teste com um banco em memória e o chamam via HTTP com axiospp (como jest + supertest), testes unitários para validadores e modelos, e tudo rodando com ctest no CI.",
+ "intro": "Os testes mais úteis para uma API a chamam do jeito que os clientes fazem: via HTTP. No Node você usaria `jest` + `supertest` e `mongodb-memory-server`. No Express++ você sobe o mesmo app em uma porta de teste, aponta o Nevla para `memory://` (sem precisar de MongoDB) e envia requisições com [axiospp](page:axiospp). Um `ctest` simples roda tudo; nenhum framework de testes é obrigatório, mas você pode usar GoogleTest ou Catch2 se quiser.",
+ "s-e2e": "Um teste de ponta a ponta",
+ "how.i1": "O app é montado pela **mesma** função `buildApp()` usada em produção (veja [Estrutura do projeto](page:project-structure)), então os testes verificam a ordem real dos middlewares, a validação e o tratamento de erros.",
+ "how.i2": "`listen()` bloqueia, então o código de teste roda em uma segunda thread e chama `express::App::stop()` no final.",
+ "how.i3": "`memory://test` dá a cada execução um banco vazio: sem limpeza, sem Docker. Aponte para um MongoDB real no CI se quiser (`MONGODB_URI`).",
+ "how.i4": "O valor de retorno de `main()` é o que o `ctest` reporta: 0 = passou.",
+ "s-unit": "Testes unitários sem HTTP",
+ "unit": "Validadores, schemas e funções auxiliares podem ser testados diretamente, o que é mais rápido e gera falhas mais claras.",
+ "s-cmake": "Ligando ao CMake e ao CI",
+ "cmake": "Adicione o executável de teste e registre-o no `ctest`. Então `expresspp test` (ou `ctest --test-dir build --output-on-failure`) roda tudo; no GitHub Actions o mesmo comando roda a cada push.",
+ "s-tips": "Dicas",
+ "tips.i1": "Simule serviços externos em vez de chamá-los: um [transporte de e-mail em arquivo / JSON](page:nodemailerpp#devTransports), `bullmq::memory()` para filas, e uma pequena rota HTTP falsa para APIs de terceiros (o projeto starter faz isso para o Telegram com `baseApiUrl`).",
+ "tips.i2": "Use uma porta que nada mais use (3999), e faça bind em `127.0.0.1`.",
+ "tips.i3": "Rode os testes sob o AddressSanitizer de vez em quando (`-DCMAKE_CXX_FLAGS=-fsanitize=address`): ele encontra bugs de memória antes dos usuários."
+}

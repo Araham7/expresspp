@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express++ の内部の仕組み · Express++</title>
+<meta name="description" content="リクエストのライフサイクル、ミドルウェアチェーン、Node のイベントループと比べた IO スレッド、「ブロッキング」の意味、コルーチンと co_await、コードがどのスレッドで動くか、そしてリクエスト間で安全にデータを共有する方法。">
+<meta property="og:title" content="Express++ の内部の仕組み · Express++">
+<meta property="og:description" content="リクエストのライフサイクル、ミドルウェアチェーン、Node のイベントループと比べた IO スレッド、「ブロッキング」の意味、コルーチンと co_await、コードがどのスレッドで動くか、そしてリクエスト間で安全にデータを共有する方法。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/concepts.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/concepts.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/concepts.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/concepts.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/concepts.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/concepts.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/concepts.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/concepts.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/concepts.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/concepts.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/concepts.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/concepts.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/concepts.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">メニュー</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">検索</label>
+    <input id="q" type="search" placeholder="ドキュメントを検索  ( / )" autocomplete="off" data-empty="見つかりませんでした">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">言語</label>
+  <select id="lang" class="lang"><option value="../en/concepts.html" lang="en">English</option><option value="../hinglish/concepts.html" lang="hi-Latn">Hinglish</option><option value="../hi/concepts.html" lang="hi">हिन्दी</option><option value="../bn/concepts.html" lang="bn">বাংলা</option><option value="../zh/concepts.html" lang="zh-Hans">中文 (简体)</option><option value="../es/concepts.html" lang="es">Español</option><option value="../ar/concepts.html" lang="ar">العربية</option><option value="../fr/concepts.html" lang="fr">Français</option><option value="../pt/concepts.html" lang="pt-BR">Português</option><option value="../ru/concepts.html" lang="ru">Русский</option><option value="../ja/concepts.html" selected lang="ja">日本語</option><option value="../id/concepts.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="ライト / ダーク" title="ライト / ダーク"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="ドキュメント"><p class="nav-group">学ぶ</p><ul><li><a href="index.html">ホーム</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="cpp-for-js.html">JS 開発者のための C++</a></li><li><a href="tutorial.html">チュートリアル: REST API</a></li><li><a href="concepts.html" aria-current="page">仕組み</a></li><li><a href="project-structure.html">プロジェクト構成</a></li><li><a href="testing.html">テスト</a></li><li><a href="deployment.html">デプロイ</a></li><li><a href="migrate.html">移行チートシート</a></li></ul><p class="nav-group">ツール</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ コア</p><ul><li><a href="app.html">アプリケーション (app)</a></li><li><a href="routing.html">ルーティング (Router)</a></li><li><a href="req.html">リクエスト (req)</a></li><li><a href="res.html">レスポンス (res)</a></li><li><a href="errors.html">エラー</a></li><li><a href="fast.html">高速ルート</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">ミドルウェア</p><ul><li><a href="body.html">ボディ (json、制限)</a></li><li><a href="static.html">静的ファイル</a></li><li><a href="logger.html">ロガー (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">レート制限</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">アップロード (multer)</a></li><li><a href="validate.html">バリデーション (joi / zod)</a></li><li><a href="views.html">テンプレート (views)</a></li></ul><p class="nav-group">セキュリティとユーティリティ</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">パスワード (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（ワーカープール）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla の概要</a></li><li><a href="nevla-schema.html">スキーマとフィールド</a></li><li><a href="nevla-model.html">モデル (CRUD)</a></li><li><a href="nevla-query.html">クエリ</a></li><li><a href="nevla-document.html">ドキュメント</a></li><li><a href="nevla-aggregate.html">集計と式</a></li><li><a href="nevla-typed.html">型付きモデル（構造体）</a></li><li><a href="nevla-advanced.html">応用</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">その他のパッケージ</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram ボット</a></li></ul><p class="nav-group">その他</p><ul><li><a href="performance.html">パフォーマンス</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Express++ の内部の仕組み</h1><p class="lead">リクエストのライフサイクル、ミドルウェアチェーン、Node のイベントループと比べた IO スレッド、「ブロッキング」の意味、コルーチンと co_await、コードがどのスレッドで動くか、そしてリクエスト間で安全にデータを共有する方法。</p>
+    
+    <p>これを何も知らなくても Express++ は使えます。でもここで数分使えば、後で何時間も節約できます。特にスレッドの部分は、Node との唯一の大きな違いなので重要です。</p>
+<h2 id="s-lifecycle"><a class="anchor" href="#s-lifecycle" aria-hidden="true">#</a>リクエストの一生</h2>
+<ol><li><strong>Drogon</strong> がいずれかの IO スレッドで接続を受け付け、HTTP リクエストを読み、コードが見る前にボディ（JSON、フォーム）を解析します。</li><li>Express++ はまず<strong>高速ルート</strong>を探します（ハッシュテーブルの検索）。一致すればそれが実行され、リクエストは終わります。</li><li>そうでなければ Express++ は <code>Req</code> と <code>Res</code> を作り、<code>use</code>、<code>get</code>、<code>post</code> ... で登録した<strong>レイヤー</strong>を追加した順にたどります。メソッドとパスが一致したレイヤーが実行されます。</li><li>各ミドルウェアはレスポンスを返すか、<code>next()</code> を呼びます。例外が投げられるとエラーハンドラーへジャンプします。</li><li>何かが送信されると、Express++ はヘッダーと Cookie を追加し、<code>onFinish</code> フック（ロガー）を呼び、リクエストの IO スレッド上で Drogon にレスポンスを渡します。</li><li>誰も応答しないままチェーンが終わると、404 ハンドラーが実行されます。</li></ol>
+<h2 id="s-threads"><a class="anchor" href="#s-threads" aria-hidden="true">#</a>スレッド: Node との大きな違い</h2>
+<p>Node はすべての JavaScript を<strong>一つ</strong>のスレッドとイベントループで実行します。Express++ は <strong>CPU コアごとに一つのイベントループ</strong>（Drogon の IO スレッド）を動かします。各接続は一つの IO スレッドに属するので、別々の接続のリクエストは別々のコアで本当に<strong>同時に</strong>実行されます。速度向上の大部分はここから来ており、<code>cluster</code> モジュールは必要ありません。</p>
+<div class="table-wrap"><table><thead><tr><th></th><th>Node.js</th><th>Express++</th></tr></thead><tbody><tr><td>ハンドラーを実行するスレッド</td><td>1</td><td>コアごとに一つ（<code>app.threads(n)</code>）</td></tr><tr><td>より多くのコア</td><td><code>cluster</code>、pm2 <code>-i max</code></td><td>自動</td></tr><tr><td>同じ瞬間の二つのリクエスト</td><td>ありえない（順番に処理）</td><td>ある（別々のスレッドで）</td></tr><tr><td>リクエスト間で共有するグローバル変数</td><td>ロックなしで安全</td><td><code>std::mutex</code> か <code>std::atomic</code> が必要</td></tr><tr><td>ハンドラー内の遅いループ</td><td><strong>すべての</strong>リクエストをブロック</td><td><strong>その</strong> IO スレッドのリクエストをブロック</td></tr></tbody></table></div>
+<aside class="note warn"><p class="note-label">注意</p><p>ハンドラーは並列に動くので、複数のリクエストが変更するデータ（カウンター、キャッシュ用マップ、接続中ユーザーの一覧）は保護する必要があります。数値には <code>std::atomic</code> を、それ以外には <code>std::mutex</code> を使ってください。起動後は読むだけのデータ（設定、モデル）には何も必要ありません。</p></aside>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">let</span> visits = <span class="tn">0</span>;
+<span class="tk">const</span> cache = <span class="tk">new</span> <span class="tf">Map</span>();
+app.<span class="tf">get</span>(<span class="ts">&quot;/visit&quot;</span>, (req, res) =&gt; {
+  visits++;
+  cache.<span class="tf">set</span>(req.ip, Date.<span class="tf">now</span>());
+  res.<span class="tf">json</span>({ visits });
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">static</span> <span class="tk">std</span>::atomic&lt;<span class="tk">long</span>&gt; visits{<span class="tn">0</span>};
+<span class="tk">static</span> <span class="tk">std</span>::mutex cacheMutex;
+<span class="tk">static</span> <span class="tk">std</span>::map&lt;<span class="tk">std</span>::string, <span class="tk">long</span> <span class="tk">long</span>&gt; cache;
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/visit&quot;</span>, [](express::Req req, express::Res res) {
+    <span class="tk">long</span> n = ++visits;
+    {
+        <span class="tk">std</span>::lock_guard&lt;<span class="tk">std</span>::mutex&gt; <span class="tf">lock</span>(cacheMutex);   <span class="tc">// only one thread inside this block at a time</span>
+        cache[req.<span class="tf">ip</span>()] = <span class="tk">std</span>::chrono::system_clock::<span class="tf">now</span>().<span class="tf">time_since_epoch</span>().<span class="tf">count</span>();
+    }
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;visits&quot;</span>, n));
+});</code></pre></figure></div>
+<h2 id="s-blocking"><a class="anchor" href="#s-blocking" aria-hidden="true">#</a>ブロッキングとノンブロッキング</h2>
+<p>「ブロックする」とは、スレッドが待つだけで他に何もできないことです: 普通の <code>exec()</code> によるデータベースクエリ、<code>std::this_thread::sleep_for</code>、大きなファイルの読み込み、パスワードのハッシュ化、重いループ。IO スレッドでこれは良くありません。Node の <code>fs.readFileSync</code> やビジーループとまったく同じです。対策も Node と同じ考え方で、<strong>待たずに await する</strong>ことです。C++ ではそれが <code>co_await</code> です。</p>
+<div class="table-wrap"><table><thead><tr><th>こう書く代わりに（IO スレッドをブロック）</th><th>こう書く</th></tr></thead><tbody><tr><td><code>User.find().exec()</code></td><td><code>co_await User.find().execAsync()</code></td></tr><tr><td><code>User.create(x)</code></td><td><code>co_await User.createAsync(x)</code></td></tr><tr><td><code>axios::get(url).get()</code></td><td><code>co_await axios::get(url)</code></td></tr><tr><td><code>mailer.sendMail(m).get()</code></td><td><code>co_await mailer.sendMail(m)</code></td></tr><tr><td><code>express::hash::make(pw)</code></td><td><code>co_await express::hash::makeAsync(pw)</code></td></tr><tr><td>任意の遅い関数 <code>f()</code></td><td><code>co_await express::offload(f)</code></td></tr></tbody></table></div>
+<h2 id="s-async"><a class="anchor" href="#s-async" aria-hidden="true">#</a>コルーチンと co_await</h2>
+<p><strong>コルーチン</strong>は一時停止して後で再開できる関数で、<code>async</code> 関数の C++20 版です。ハンドラーは <code>express::Task&lt;&gt;</code> を返すとコルーチンになります（ラムダの引数の後に <code>-&gt; express::Task&lt;&gt;</code> と書きます）。その中で <code>co_await something</code> と書くと、結果が準備できるまでハンドラーが一時停止します。その間、IO スレッドは他のリクエストを処理できます。結果が届くと、ハンドラーは<strong>開始したのと同じ IO スレッドで再開</strong>します。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id).<span class="tf">lean</span>();
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Not found&quot;</span> });
+  <span class="tk">const</span> posts = <span class="tk">await</span> Post.<span class="tf">find</span>({ author: user._id }).<span class="tf">lean</span>();
+  res.<span class="tf">json</span>({ user, posts });
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">leanAsync</span>();
+    <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Not found&quot;</span>);
+    <span class="tk">auto</span> posts = <span class="tk">co_await</span> Post.<span class="tf">find</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;author&quot;</span>, (*user)[<span class="ts">&quot;_id&quot;</span>])).<span class="tf">leanAsync</span>();
+    nevla::Value list = nevla::Value::<span class="tf">array</span>();
+    <span class="tk">for</span> (<span class="tk">auto</span> &amp;p : posts) list.<span class="tf">push_back</span>(p);
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;user&quot;</span>, *user, <span class="ts">&quot;posts&quot;</span>, list));
+});</code></pre></figure></div>
+<div class="table-wrap"><table><thead><tr><th>JavaScript</th><th>C++</th></tr></thead><tbody><tr><td><code>async (req, res) =&gt; { ... }</code></td><td><code>[](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; { ... }</code></td></tr><tr><td><code>await x</code></td><td><code>co_await x</code></td></tr><tr><td><code>return value</code>（async 関数内）</td><td><code>co_return value;</code>（<code>express::Task&lt;T&gt;</code> 内）</td></tr><tr><td>async 内の <code>throw new Error()</code></td><td>コルーチン内の <code>throw ...</code>（エラーレスポンスになる）</td></tr><tr><td><code>Promise.all([a, b])</code></td><td>順番に <code>co_await</code> する（または両方を一つの <code>express::offload</code> / <code>nevla::asyncCall</code> の中で実行する）</td></tr></tbody></table></div>
+<h2 id="s-lifetime"><a class="anchor" href="#s-lifetime" aria-hidden="true">#</a>コルーチン内の寿命</h2>
+<p>コルーチンは一時停止して後で再開できるので、使うものはすべてその時点でまだ存在している必要があります。ルールは短いです:</p>
+<ul><li>引数 <code>Req req, Res res</code> は<strong>値で</strong>受け取られ、共有状態へのハンドルなので常に安全です。</li><li>コルーチンの中で宣言した変数は安全です（コルーチンのフレームに存在します）。</li><li>外側にあるものへの<strong>参照</strong>はダングリングする可能性があります（<code>const auto &amp;body = req.json()</code> は <code>req</code> が生きているので問題ありませんが、一時オブジェクトへの参照はだめです）。迷ったらコピーしてください: <code>express::Json body = req.json();</code>。</li><li>ラムダでは、コルーチンが <code>co_await</code> の後で使うものを<strong>値で</strong>キャプチャしてください（<code>[secret]</code>）。ラムダを作った関数のローカル変数への参照ではいけません。</li></ul>
+<h2 id="s-memory"><a class="anchor" href="#s-memory" aria-hidden="true">#</a>ガベージコレクターのないメモリ</h2>
+<p>C++ にはガベージコレクターがありません。オブジェクトはスコープを抜けたとき（またはそれを指す最後の <code>shared_ptr</code> がなくなったとき）、予測できるタイミングで破棄されます。Express++、Nevla、その他のパッケージはこれを<strong>ハンドル</strong>の裏に隠しています: <code>Req</code>、<code>Res</code>、<code>Model</code>、<code>Router</code>、<code>Document</code>、<code>axios::Instance</code> は自由にコピーでき、コピーが一つでも残っている限り有効です。普通のアプリケーションコードで <code>new</code> や <code>delete</code> を書くことはありません。</p>
+<h2 id="s-drogon"><a class="anchor" href="#s-drogon" aria-hidden="true">#</a>その下にある Drogon</h2>
+<p>Express++ は、最速クラスの C++ Web フレームワークである <a href="https://github.com/drogonframework/drogon" rel="noopener">Drogon</a> の上の薄いレイヤーです。Drogon の機能はすべて使えます: 自身のリクエストとレスポンスのオブジェクトには <code>req.raw()</code> / <code>res.sendRaw()</code>、Drogon のコントローラーを混ぜるには <code>app.passUnmatchedToDrogon()</code>、Drogon を自分で起動するには <code>app.attach()</code>。Express++ はなじみのある API とパッケージを上に追加するだけで、Drogon を置き換えたり隠したりはしません。</p>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">ソースコード: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="tutorial.html"><span>前へ</span>チュートリアル: REST API</a><a class="pn next" href="project-structure.html"><span>次へ</span>プロジェクト構成</a></div>
+  </main>
+  <nav class="toc" aria-label="このページの内容"><p>このページの内容</p><ul><li><a href="#s-lifecycle">リクエストの一生</a></li><li><a href="#s-threads">スレッド: Node との大きな違い</a></li><li><a href="#s-blocking">ブロッキングとノンブロッキング</a></li><li><a href="#s-async">コルーチンと co_await</a></li><li><a href="#s-lifetime">コルーチン内の寿命</a></li><li><a href="#s-memory">ガベージコレクターのないメモリ</a></li><li><a href="#s-drogon">その下にある Drogon</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/concepts.html" lang="en">English</a> · <a href="../hinglish/concepts.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/concepts.html" lang="hi">हिन्दी</a> · <a href="../bn/concepts.html" lang="bn">বাংলা</a> · <a href="../zh/concepts.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/concepts.html" lang="es">Español</a> · <a href="../ar/concepts.html" lang="ar">العربية</a> · <a href="../fr/concepts.html" lang="fr">Français</a> · <a href="../pt/concepts.html" lang="pt-BR">Português</a> · <a href="../ru/concepts.html" lang="ru">Русский</a> · <a href="../ja/concepts.html" lang="ja">日本語</a> · <a href="../id/concepts.html" lang="id">Bahasa Indonesia</a></p>
+  <p>これらのパッケージは Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon、node-telegram-bot-api から着想を得ています。独立したプロジェクトであり、それらとは提携していません。</p>
+  <p>作成：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="コピー" data-copied="コピーしました"></script>
+</body>
+</html>

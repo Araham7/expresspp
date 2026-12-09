@@ -1,0 +1,20 @@
+{
+ "title": "CORS : express::cors()",
+ "nav": "CORS",
+ "summary": "Permettez à un frontend sur une autre origine (une application React sur localhost:5173, votre site web) d'appeler votre API. Origines autorisées, credentials (cookies), requêtes preflight, toutes les CorsOptions, comparées au paquet cors.",
+ "intro": "Les navigateurs empêchent le JavaScript d'une origine (par exemple `http://localhost:5173`) de lire les réponses d'une autre origine (`http://localhost:3000`), sauf si le serveur l'autorise avec des en-têtes `Access-Control-Allow-*`. C'est cela, CORS. Les serveurs, curl et les applications mobiles ne sont pas concernés : CORS est une règle du **navigateur**.",
+ "cors.d1": "Ajoute les en-têtes CORS et répond immédiatement avec `204` aux requêtes **preflight** (une requête `OPTIONS` avec `Access-Control-Request-Method`, que les navigateurs envoient avant `PUT`, `DELETE`, un `POST` JSON ...). Placez-le en haut, avant vos routes.",
+ "origins.d1": "Avec une liste, seules ces origines reçoivent `Access-Control-Allow-Origin` (il renvoie celle qui correspond) et `Vary: Origin` est défini pour que les caches séparent les réponses. Les autres origines ne reçoivent aucun en-tête CORS et le navigateur les bloque. L'origine doit correspondre exactement : schéma, hôte et port, sans barre oblique finale.",
+ "origins.n1": "Gardez la liste dans votre `.env` pour que développement et production diffèrent sans changer le code.",
+ "credentials.d1": "Permet au navigateur d'envoyer les cookies et l'en-tête `Authorization` (`fetch(url, {credentials: \"include\"})` ou `axios.create({withCredentials: true})`) et de lire la réponse. Les navigateurs n'acceptent jamais `*` avec les credentials, donc Express++ renvoie à la place l'origine de la requête. Avec `origins = {\"*\"}` et `credentials = true`, **n'importe quel** site web pourrait appeler votre API avec les cookies de vos utilisateurs : utilisez une liste explicite.",
+ "more.n1": "`methods` : méthodes qu'un preflight peut demander.",
+ "more.n2": "`allowedHeaders` : en-têtes de requête que JavaScript peut envoyer. Vide (par défaut) signifie \"ce que le navigateur a demandé\".",
+ "more.n3": "`exposedHeaders` : en-têtes de réponse que JavaScript peut lire (par défaut, seuls quelques en-têtes simples comme `Content-Type` sont lisibles). Nécessaire pour des en-têtes de pagination comme `X-Total-Count`.",
+ "more.n4": "`maxAge` : combien de temps (en secondes) le navigateur peut réutiliser une réponse de preflight, pour envoyer moins de requêtes `OPTIONS`.",
+ "perRoute.d1": "Comme tout middleware, `cors()` peut être donné à une seule route ou à un routeur au lieu de toute l'application.",
+ "s-trouble": "Quand le navigateur dit encore \"blocked by CORS policy\"",
+ "trouble.i1": "L'origine dans la liste doit correspondre **exactement** à ce que le navigateur affiche dans la console, y compris `http` vs `https` et le port.",
+ "trouble.i2": "L'erreur est dans la réponse à la requête **preflight** (OPTIONS) : vérifiez-la dans l'onglet Réseau du navigateur. Si un middleware placé avant `cors()` rejette OPTIONS (par exemple une vérification d'authentification), remontez `cors()`.",
+ "trouble.i3": "La requête n'a jamais atteint `cors()` : le serveur est arrêté, un proxy (Nginx) a répondu avec une page d'erreur, ou une [route rapide](page:fast) a répondu (aucun middleware ne s'exécute pour elles). Les navigateurs signalent alors aussi une erreur CORS, car cette réponse n'a pas d'en-têtes CORS. Les erreurs levées **après** `cors()` conservent ses en-têtes.",
+ "trouble.i4": "Les cookies ne sont pas envoyés : il faut `credentials = true` ici **et** `credentials: \"include\"` dans `fetch`, plus des cookies avec `sameSite = \"None\"` et `secure = true` quand les sites sont sur des domaines différents."
+}

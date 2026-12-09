@@ -1,0 +1,21 @@
+{
+ "title": "Log de requisições: express::logger()",
+ "nav": "Logger (morgan)",
+ "summary": "Uma linha por requisição com método, URL, status e tempo, como o pacote morgan. Formatos prontos, seu próprio formato com tokens, ignorar requisições e enviar as linhas para seu próprio log.",
+ "intro": "`morgan(\"dev\")` vira `express::logger(\"dev\")`. A linha é escrita quando a resposta é **enviada**, então o status e o tempo são os reais, mesmo para corrotinas e respostas enviadas de outras threads.",
+ "logger.d1": "Adicione-o **primeiro**, para que ele veja toda requisição, inclusive as que middlewares seguintes rejeitam.",
+ "s-formats": "Formatos prontos",
+ "formats.r0c0": "Nome",
+ "formats.r0c1": "Saída",
+ "formats.r1c1": "`GET /users/42 200 1.234 ms - 57` (status colorido no terminal: verde 2xx, ciano 3xx, amarelo 4xx, vermelho 5xx)",
+ "formats.r4c1": "formato de log common do Apache",
+ "formats.r5c1": "formato de log combined do Apache (common + referrer + user agent): o que o Nginx escreve e as ferramentas de log entendem",
+ "s-custom": "Seu próprio formato",
+ "tokens.d1": "Qualquer texto que não seja um token é copiado como está. `:req[x-request-id]` imprime um cabeçalho da requisição (`-` se ausente). `:res[content-length]` é o tamanho do corpo em bytes. `:url` inclui a query string. `:remote-addr` usa [req.ip()](page:req#ip), então respeita o \"trust proxy\".",
+ "tokens.n1": "Outros cabeçalhos `:res[...]` imprimem `-`. Tokens de função (`morgan.token(...)`) não existem; use `onFinish` (abaixo) para qualquer coisa especial.",
+ "s-options": "Opções",
+ "skip.d1": "Retorne `true` para deixar uma requisição fora do log. `info` tem o `status`, os `bytes` e os `ms` finais. Usos típicos: registrar só erros, ou esconder health checks.",
+ "sink.d1": "Para onde vai cada linha. O padrão é o terminal (stdout). Com seu próprio destino, as cores do `dev` são desligadas, para que os arquivos fiquem limpos. O destino é chamado pelas threads de IO, então torne-o thread-safe (o exemplo usa um mutex).",
+ "s-own": "Medindo as requisições você mesmo",
+ "own": "O logger é construído sobre [res.onFinish()](page:res#onFinish). Use-o diretamente para métricas (contadores do Prometheus, alertas de requisições lentas)."
+}

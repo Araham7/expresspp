@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nodemonpp: 保存したら再ビルドして再起動 · Express++</title>
+<meta name="description" content="C++ のための nodemon: ソースファイルを監視し、変更されたものだけを再ビルドし、古いサーバーをきれいに止めて新しいサーバーを起動します。コマンドラインオプション、nodemonpp.json の設定、変更の種類ごとに何が起きるかを説明します。">
+<meta property="og:title" content="nodemonpp: 保存したら再ビルドして再起動 · Express++">
+<meta property="og:description" content="C++ のための nodemon: ソースファイルを監視し、変更されたものだけを再ビルドし、古いサーバーをきれいに止めて新しいサーバーを起動します。コマンドラインオプション、nodemonpp.json の設定、変更の種類ごとに何が起きるかを説明します。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/nodemonpp.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/nodemonpp.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/nodemonpp.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/nodemonpp.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/nodemonpp.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/nodemonpp.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/nodemonpp.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/nodemonpp.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/nodemonpp.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/nodemonpp.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/nodemonpp.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/nodemonpp.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/nodemonpp.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">メニュー</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">検索</label>
+    <input id="q" type="search" placeholder="ドキュメントを検索  ( / )" autocomplete="off" data-empty="見つかりませんでした">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">言語</label>
+  <select id="lang" class="lang"><option value="../en/nodemonpp.html" lang="en">English</option><option value="../hinglish/nodemonpp.html" lang="hi-Latn">Hinglish</option><option value="../hi/nodemonpp.html" lang="hi">हिन्दी</option><option value="../bn/nodemonpp.html" lang="bn">বাংলা</option><option value="../zh/nodemonpp.html" lang="zh-Hans">中文 (简体)</option><option value="../es/nodemonpp.html" lang="es">Español</option><option value="../ar/nodemonpp.html" lang="ar">العربية</option><option value="../fr/nodemonpp.html" lang="fr">Français</option><option value="../pt/nodemonpp.html" lang="pt-BR">Português</option><option value="../ru/nodemonpp.html" lang="ru">Русский</option><option value="../ja/nodemonpp.html" selected lang="ja">日本語</option><option value="../id/nodemonpp.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="ライト / ダーク" title="ライト / ダーク"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="ドキュメント"><p class="nav-group">学ぶ</p><ul><li><a href="index.html">ホーム</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="cpp-for-js.html">JS 開発者のための C++</a></li><li><a href="tutorial.html">チュートリアル: REST API</a></li><li><a href="concepts.html">仕組み</a></li><li><a href="project-structure.html">プロジェクト構成</a></li><li><a href="testing.html">テスト</a></li><li><a href="deployment.html">デプロイ</a></li><li><a href="migrate.html">移行チートシート</a></li></ul><p class="nav-group">ツール</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html" aria-current="page">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ コア</p><ul><li><a href="app.html">アプリケーション (app)</a></li><li><a href="routing.html">ルーティング (Router)</a></li><li><a href="req.html">リクエスト (req)</a></li><li><a href="res.html">レスポンス (res)</a></li><li><a href="errors.html">エラー</a></li><li><a href="fast.html">高速ルート</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">ミドルウェア</p><ul><li><a href="body.html">ボディ (json、制限)</a></li><li><a href="static.html">静的ファイル</a></li><li><a href="logger.html">ロガー (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">レート制限</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">アップロード (multer)</a></li><li><a href="validate.html">バリデーション (joi / zod)</a></li><li><a href="views.html">テンプレート (views)</a></li></ul><p class="nav-group">セキュリティとユーティリティ</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">パスワード (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（ワーカープール）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla の概要</a></li><li><a href="nevla-schema.html">スキーマとフィールド</a></li><li><a href="nevla-model.html">モデル (CRUD)</a></li><li><a href="nevla-query.html">クエリ</a></li><li><a href="nevla-document.html">ドキュメント</a></li><li><a href="nevla-aggregate.html">集計と式</a></li><li><a href="nevla-typed.html">型付きモデル（構造体）</a></li><li><a href="nevla-advanced.html">応用</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">その他のパッケージ</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram ボット</a></li></ul><p class="nav-group">その他</p><ul><li><a href="performance.html">パフォーマンス</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">nodemonpp: 保存したら再ビルドして再起動</h1><p class="lead">C++ のための nodemon: ソースファイルを監視し、変更されたものだけを再ビルドし、古いサーバーをきれいに止めて新しいサーバーを起動します。コマンドラインオプション、nodemonpp.json の設定、変更の種類ごとに何が起きるかを説明します。</p>
+    
+    <p>Node の <code>nodemon</code> では、ファイルを保存するとサーバーが再起動します。C++ ではまずコードを<strong>コンパイル</strong>しなければなりません。<code>nodemonpp</code> は三つの手順をすべて代わりにやります: ビルド（変更されたファイルだけ。Ninja と ccache があれば使う）、古いサーバーの停止、新しいサーバーの起動。ビルドに失敗した場合は古いサーバーが動き続け、コンパイラーのエラーが表示されるので、サーバーがなくなることはありません。</p>
+<figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code><span class="tk">npm</span> install -D nodemon
+<span class="tk">npx</span> nodemon server.js</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code>expresspp add -D nodemonpp
+expresspp dev          <span class="tc"># or simply: nodemonpp</span></code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>出力</span></div><pre><code>[nodemonpp] v0.1.1  watching src CMakeLists.txt .env  (2 folders)
+[nodemonpp] to restart at any time, enter `rs`
+[nodemonpp] building...
+[nodemonpp] built in 3.2s
+[nodemonpp] starting `./build/server`
+[nodemonpp] src/main.cc changed
+[nodemonpp] building...
+[nodemonpp] built in 2.5s
+[nodemonpp] restarting...
+[nodemonpp] starting `./build/server`</code></pre></figure>
+<h2 id="s-auto"><a class="anchor" href="#s-auto" aria-hidden="true">#</a>自動で判断すること</h2>
+<ul><li><strong>何を実行するか:</strong> <code>CMakeLists.txt</code> の最初の <code>add_executable(server ...)</code> → <code>./build/server</code>。</li><li><strong>どうビルドするか:</strong> 初回は <code>cmake</code> で <code>build/</code> を構成し（Ninja と ccache がインストールされていれば使う）、その後は <code>cmake --build build</code>。</li><li><strong>何を監視するか:</strong> <code>src/</code>、<code>include/</code>、<code>cmake/</code>、<code>CMakeLists.txt</code>、<code>.env</code>。新しいサブフォルダーは作成されるとすぐに監視対象になります。</li></ul>
+<h2 id="s-changes"><a class="anchor" href="#s-changes" aria-hidden="true">#</a>変更ごとに何が起きるか</h2>
+<div class="table-wrap"><table><thead><tr><th>変更されたファイル</th><th>動作</th></tr></thead><tbody><tr><td><code>.cc</code> / <code>.hpp</code> / <code>.h</code> ...</td><td>ビルド → 再起動（Ninja は変更されたものだけコンパイル）</td></tr><tr><td><code>CMakeLists.txt</code> / <code>*.cmake</code></td><td>cmake を再実行 → ビルド → 再起動</td></tr><tr><td><code>.env</code></td><td>再起動のみ。ビルドなし（コードは変わっていない）</td></tr><tr><td>エディターの一時ファイル（<code>.swp</code>、<code>~</code>、<code>.#...</code>）</td><td>何もしない</td></tr><tr><td>無視するフォルダー（<code>build</code>、<code>.git</code> ...）</td><td>何もしない</td></tr></tbody></table></div>
+<ul><li>複数のファイルが一度に保存された場合（"すべて保存"、git checkout）: <code>delay</code>（300 ms）待ってから<strong>一度だけ</strong>ビルドします。</li><li>きれいな再起動: 古いサーバーには処理中のリクエストを終えられるよう <code>SIGTERM</code> を送り、<code>killTimeout</code>（3 秒）後に <code>SIGKILL</code> を送ります。サーバーの子プロセスも止まります（独自のプロセスグループで動くため）。新しいサーバーは古いサーバーが終わってから起動するので、ポートは空いています。</li><li>クラッシュは報告され（<code>app exited with code 3</code>、<code>crashed (signal 11, segfault)</code>）、次に保存したときに再び起動します。</li><li><code>rs</code> + Enter で手動で再ビルドして再起動します。Ctrl+C でサーバーと nodemonpp を止めます。</li><li>サーバーは環境変数 <code>NODEMONPP=1</code> を受け取るので、nodemonpp の下で動いていることが分かります。</li></ul>
+<h2 id="s-options"><a class="anchor" href="#s-options" aria-hidden="true">#</a>コマンドラインオプション</h2>
+<div class="table-wrap"><table><thead><tr><th>nodemon</th><th>nodemonpp</th><th>意味</th></tr></thead><tbody><tr><td><code>nodemon server.js</code></td><td><code>nodemonpp</code></td><td>実行ファイルは自動で見つかる</td></tr><tr><td><code>--watch src</code></td><td><code>-w, --watch src</code></td><td>このファイル / フォルダーを監視する（繰り返し指定可。デフォルトを置き換える）</td></tr><tr><td><code>--ignore tests</code></td><td><code>-i, --ignore tests</code></td><td>このフォルダーを無視する（繰り返し指定可。デフォルトに追加される）</td></tr><tr><td><code>-e js,json</code></td><td><code>-e, --ext cc,hpp,env</code></td><td>監視する拡張子</td></tr><tr><td><code>--delay 2</code>（秒）</td><td><code>-d, --delay 2000</code>（ms）</td><td>ビルド前にさらなる変更を待つ</td></tr><tr><td><code>--exec &quot;python app.py&quot;</code></td><td><code>-x, --exec &quot;./build/server --port 4000&quot;</code></td><td>アプリを実行するコマンド</td></tr><tr><td></td><td><code>-b, --build &quot;cmake --build build --target server&quot;</code></td><td>ビルドコマンド</td></tr><tr><td></td><td><code>--no-build</code></td><td>ビルドせず、再起動だけ行う</td></tr><tr><td><code>--quiet</code> / <code>--verbose</code></td><td><code>-q, --quiet</code> / <code>-V, --verbose</code></td><td>出力を減らす / 増やす</td></tr><tr><td><code>nodemon server.js -- --port 4000</code></td><td><code>nodemonpp -- --port 4000</code></td><td>アプリへの引数</td></tr></tbody></table></div>
+<h2 id="s-config"><a class="anchor" href="#s-config" aria-hidden="true">#</a>設定ファイル</h2>
+<section class="api" id="config"><h3 class="api-title"><a class="anchor" href="#config" aria-hidden="true">#</a><code>nodemonpp.json (or &quot;nodemonpp&quot; in expresspp.json)</code></h3><pre class="sig" dir="ltr"><code>{ watch, ignore, ext, restartOnly, delay, killTimeout, buildDir, build, exec, args, env, noBuild }</code></pre><p>すべてのフィールドは省略可能で、省略したものはデフォルトのままです。コマンドラインオプションがファイルより優先されます。<code>.env</code> は nodemonpp が読み込むのでは<strong>ありません</strong>。サーバーが <a href="env.html#load">express::env::load()</a> で読み、nodemonpp は変更時に再起動するだけです。</p><figure class="code" data-lang="json"><div class="code-head"><span>json</span></div><pre><code>{
+  <span class="ts">&quot;watch&quot;</span>: [<span class="ts">&quot;src&quot;</span>, <span class="ts">&quot;include&quot;</span>, <span class="ts">&quot;CMakeLists.txt&quot;</span>, <span class="ts">&quot;.env&quot;</span>],
+  <span class="ts">&quot;ignore&quot;</span>: [<span class="ts">&quot;build&quot;</span>, <span class="ts">&quot;src/generated&quot;</span>],
+  <span class="ts">&quot;ext&quot;</span>: [<span class="ts">&quot;.cc&quot;</span>, <span class="ts">&quot;.hpp&quot;</span>, <span class="ts">&quot;.h&quot;</span>, <span class="ts">&quot;.env&quot;</span>],
+  <span class="ts">&quot;restartOnly&quot;</span>: [<span class="ts">&quot;.env&quot;</span>],
+  <span class="ts">&quot;delay&quot;</span>: <span class="tn">300</span>,
+  <span class="ts">&quot;killTimeout&quot;</span>: <span class="tn">3000</span>,
+  <span class="ts">&quot;buildDir&quot;</span>: <span class="ts">&quot;build&quot;</span>,
+  <span class="ts">&quot;build&quot;</span>: <span class="ts">&quot;cmake --build build --target server&quot;</span>,
+  <span class="ts">&quot;exec&quot;</span>: <span class="ts">&quot;./build/server&quot;</span>,
+  <span class="ts">&quot;args&quot;</span>: [<span class="ts">&quot;--port&quot;</span>, <span class="ts">&quot;4000&quot;</span>],
+  <span class="ts">&quot;env&quot;</span>: { <span class="ts">&quot;EXPRESS_ENV&quot;</span>: <span class="ts">&quot;development&quot;</span> },
+  <span class="ts">&quot;noBuild&quot;</span>: <span class="tk">false</span>
+}</code></pre></figure><ul class="notes"><li><code>ignore</code>: 単純な名前（<code>&quot;node_modules&quot;</code>）はそのフォルダーをどこでも無視し、パス（<code>&quot;src/generated&quot;</code>）はそのフォルダーだけを無視します。</li><li><code>env</code>: サーバーだけが受け取る変数。</li></ul></section>
+<h2 id="s-speed"><a class="anchor" href="#s-speed" aria-hidden="true">#</a>再ビルドを速くする</h2>
+<ul><li><strong>ccache</strong> と <strong>Ninja</strong> をインストールしてください（<code>sudo apt install ccache ninja-build</code>）。nodemonpp は <code>build/</code> を構成するときに自動で使います。</li><li><code>.cc</code> ファイルの変更では 1 ファイルだけ再コンパイルされます（通常 1〜5 秒）。ヘッダーの変更では、それを include するすべてのファイルが再コンパイルされます。ヘッダーは小さく安定させましょう。</li><li>開発中は Debug ビルドを使い（コンパイルが速い）、リリースビルドは本番用にします。</li></ul>
+<h2 id="s-limits"><a class="anchor" href="#s-limits" aria-hidden="true">#</a>制限</h2>
+<ul><li>Linux のみ（<code>inotify</code> を使用）。macOS / Windows には別の監視の仕組みが必要です。</li><li>非常に大きなプロジェクトでは inotify の監視数の上限に達することがあります。そのときは nodemonpp が <code>fs.inotify.max_user_watches</code> を増やす方法を教えてくれます。</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/nodemonpp" rel="noopener">ソースコード: github.com/Araham7/nodemonpp</a></p>
+    <div class="prevnext"><a class="pn prev" href="cli.html"><span>前へ</span>expresspp CLI</a><a class="pn next" href="app.html"><span>次へ</span>アプリケーション (app)</a></div>
+  </main>
+  <nav class="toc" aria-label="このページの内容"><p>このページの内容</p><ul><li><a href="#s-auto">自動で判断すること</a></li><li><a href="#s-changes">変更ごとに何が起きるか</a></li><li><a href="#s-options">コマンドラインオプション</a></li><li><a href="#s-config">設定ファイル</a></li><li class=sub><a href="#config">nodemonpp.json (or &quot;nodemonpp&quot; in expresspp.json)</a></li><li><a href="#s-speed">再ビルドを速くする</a></li><li><a href="#s-limits">制限</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/nodemonpp.html" lang="en">English</a> · <a href="../hinglish/nodemonpp.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/nodemonpp.html" lang="hi">हिन्दी</a> · <a href="../bn/nodemonpp.html" lang="bn">বাংলা</a> · <a href="../zh/nodemonpp.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/nodemonpp.html" lang="es">Español</a> · <a href="../ar/nodemonpp.html" lang="ar">العربية</a> · <a href="../fr/nodemonpp.html" lang="fr">Français</a> · <a href="../pt/nodemonpp.html" lang="pt-BR">Português</a> · <a href="../ru/nodemonpp.html" lang="ru">Русский</a> · <a href="../ja/nodemonpp.html" lang="ja">日本語</a> · <a href="../id/nodemonpp.html" lang="id">Bahasa Indonesia</a></p>
+  <p>これらのパッケージは Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon、node-telegram-bot-api から着想を得ています。独立したプロジェクトであり、それらとは提携していません。</p>
+  <p>作成：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="コピー" data-copied="コピーしました"></script>
+</body>
+</html>

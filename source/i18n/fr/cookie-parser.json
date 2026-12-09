@@ -1,0 +1,16 @@
+{
+ "title": "Cookies et cookies signés : express::cookieParser()",
+ "nav": "Cookies (cookie-parser)",
+ "summary": "Lecture des cookies, cookies signés (infalsifiables), rotation des secrets et fonctions cookieSign / cookieUnsign. Les signatures sont compatibles octet pour octet avec le cookie-parser de Node.",
+ "intro": "Les cookies simples n'ont besoin d'aucun middleware dans Express++ : [req.cookie()](page:req#cookie) et [res.cookie()](page:res#cookie) fonctionnent tout de suite. `cookieParser` est nécessaire pour les cookies **signés** : des valeurs accompagnées d'une signature HMAC-SHA256, pour qu'un utilisateur ne puisse pas changer `uid=42` en `uid=1` dans le navigateur. Le format est le même que celui de `cookie-parser` / `cookie-signature` dans Node : une application Node et une application Express++ partageant le même secret peuvent lire les cookies l'une de l'autre.",
+ "notSecret": "Un cookie signé n'est **pas chiffré** : l'utilisateur peut lire la valeur, mais pas la modifier. Ne mettez pas de secrets dans les cookies. Pour les sessions de connexion, utilisez un cookie `httpOnly` avec un id de session aléatoire ou un [JWT](page:jwt).",
+ "cookieParser.d1": "Vérifie les cookies signés à chaque requête et active `res.cookie(..., {.sign = true})`. Ensuite, les cookies signés valides sont dans [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies), et ils sont retirés de `req.cookies()` (comme Express). Gardez le secret dans `.env`.",
+ "rotation.d1": "Avec une liste, les nouveaux cookies sont signés avec le **premier** secret et les cookies signés avec **n'importe lequel** d'entre eux sont acceptés. Pour changer de secret sans déconnecter tout le monde : mettez le nouveau en premier, gardez l'ancien jusqu'à l'expiration des anciens cookies, puis retirez-le.",
+ "cookieSign.d1": "Les fonctions de signature seules (Node : `sign` et `unsign` de `cookie-signature`). `cookieSign(\"42\", s)` renvoie `\"42.<signature>\"`. `cookieUnsign` renvoie la valeur, ou `std::nullopt` si la signature ne correspond pas. La comparaison se fait en temps constant. Utilisez-les pour des valeurs signées dans des URLs (liens de désabonnement) ou entre services.",
+ "s-format": "Ce qui transite sur le réseau",
+ "format": "Un cookie signé est stocké sous la forme `s:` + valeur + `.` + HMAC-SHA256 en base64 (sans remplissage `=`), encodé pour l'URL. Par exemple `uid=s%3A42.Qx3f...`. Un cookie qui commence par `s:` mais dont la signature est fausse est aussi retiré de `req.cookies()`, le code ne lit donc jamais par erreur la valeur falsifiée.",
+ "s-table": "Comparaison rapide",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (optionnel)"
+}

@@ -1,0 +1,157 @@
+title: Rate limiting: express::rateLimit()
+nav: Rate limit
+summary: Limit how many requests one client may send per time window, like express-rate-limit. Login brute-force protection, standard RateLimit headers, custom keys and responses, and a shared store for several servers.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+A rate limiter counts requests per client (by default per IP address) in a time window. Above the limit the client gets `429 Too Many Requests` with a `Retry-After` header until the window ends. Use a loose limit for the whole API and a strict one for login, sign-up and password reset.
+
+:: api rateLimit | express::rateLimit(options)
+```sig
+RateLimiter rateLimit(RateLimitOptions o = {})
+```
+Creates a limiter. Use it like any middleware: for the whole app, a router or one route. Each `rateLimit(...)` call has its **own** counters.
+```js
+const rateLimit = require("express-rate-limit");
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 }));
+app.post("/login", rateLimit({ windowMs: 60 * 1000, limit: 5, message: "Too many login attempts" }), login);
+```
+```cpp
+app.use(express::rateLimit({.windowMs = 15 * 60 * 1000, .limit = 100}));
+app.post("/login", express::rateLimit({.windowMs = 60 * 1000, .limit = 5, .message = "Too many login attempts"}),
+         [](express::Req, express::Res res) { res.send("ok"); });
+```
+```json label=@out
+HTTP/1.1 429 Too Many Requests
+Retry-After: 42
+RateLimit-Limit: 5
+RateLimit-Remaining: 0
+{"error":"Too many login attempts"}
+```
+
+:: api options | RateLimitOptions
+```sig
+struct RateLimitOptions {
+    long long windowMs = 60 * 1000;                     // window length in ms
+    long long limit = 60;                               // requests per window ("max" in old versions)
+    std::string message = "Too many requests, please try again later.";
+    int statusCode = 429;
+    bool standardHeaders = true;                        // RateLimit-* headers
+    bool legacyHeaders = false;                         // X-RateLimit-* headers
+    bool skipSuccessfulRequests = false;                // don't count status < 400
+    bool skipFailedRequests = false;                    // don't count status >= 400
+    std::function<std::string(const Req &)> keyGenerator;   // default: req.ip()
+    std::function<bool(const Req &)> skip;              // true = not limited
+    std::function<void(Req, Res)> handler;              // your own 429 answer
+    std::shared_ptr<RateLimitStore> store;              // default: in memory
+};
+```
+The same option names as express-rate-limit. The window is fixed: it starts with a client's first request and resets after `windowMs`.
+
+:: api headers | Response headers
+```sig
+RateLimit-Policy: 100;w=900     RateLimit-Limit: 100
+RateLimit-Remaining: 37         RateLimit-Reset: 412     (seconds)
+X-RateLimit-Limit / -Remaining / -Reset                   (legacyHeaders = true)
+Retry-After: 412                                          (only on 429)
+```
+With `standardHeaders` (on by default) every response tells the client its quota, so a well-behaved client can slow down before it is blocked.
+```js
+app.use(rateLimit({ windowMs: 900000, limit: 100, standardHeaders: "draft-7", legacyHeaders: false }));
+```
+```cpp
+app.use(express::rateLimit({.windowMs = 900000, .limit = 100, .standardHeaders = true, .legacyHeaders = false}));
+```
+
+:: h2 s-login
+Login brute-force protection
+
+:: api skipSuccessful | skipSuccessfulRequests
+```sig
+express::rateLimit({.windowMs = 15 * 60 * 1000, .limit = 5, .skipSuccessfulRequests = true})
+```
+Only failed requests (status 400 and above) count. A user who types the right password is never blocked; an attacker trying passwords is stopped after 5 failures. `skipFailedRequests` is the opposite.
+```js
+app.post("/login", rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, skipSuccessfulRequests: true }), login);
+```
+```cpp
+app.post("/login", express::rateLimit({.windowMs = 15 * 60 * 1000, .limit = 5, .skipSuccessfulRequests = true}),
+         [](express::Req req, express::Res res) {
+             if (req.json()["password"].asString() != "right") return res.status(401).json(express::obj("error", "Wrong password"));
+             res.json(express::obj("ok", true));
+         });
+```
+
+:: h2 s-custom
+Keys, skipping, custom answers
+
+:: api keyGenerator | keyGenerator
+```sig
+.keyGenerator = [](const express::Req &req) { return std::string(...); }
+```
+What a "client" is. The default is the IP address. Limit per user, per API key or per route instead.
+- Behind Nginx or a load balancer every request has the proxy's IP. Turn on `app.set("trust proxy", true)`, or everybody shares one counter.
+```js
+app.use(rateLimit({ keyGenerator: (req) => req.get("x-api-key") || req.ip }));
+```
+```cpp
+app.use(express::rateLimit({.keyGenerator = [](const express::Req &req) {
+    std::string key = req.header("x-api-key");
+    return key.empty() ? req.ip() : key;
+}}));
+```
+
+:: api skip | skip
+```sig
+.skip = [](const express::Req &req) { return true-to-skip; }
+```
+Requests for which the function returns `true` are not counted and never blocked: health checks, your office IP, internal services.
+```js
+app.use(rateLimit({ skip: (req) => req.ip === "10.0.0.5" }));
+```
+```cpp
+app.use(express::rateLimit({.skip = [](const express::Req &req) { return req.ip() == "10.0.0.5"; }}));
+```
+
+:: api handler | handler
+```sig
+.handler = [](express::Req req, express::Res res) { ... }
+```
+Your own response when the limit is hit (an HTML page, a different JSON shape). `Retry-After` is already set when it runs.
+```js
+app.use(rateLimit({ handler: (req, res) => res.status(429).send("Slow down 🙏") }));
+```
+```cpp
+app.use(express::rateLimit({.handler = [](express::Req, express::Res res) { res.status(429).send("Slow down 🙏"); }}));
+```
+
+:: h2 s-store
+Stores: one server or many
+
+:: api store | RateLimiter.store / RateLimitStore
+```sig
+struct RateLimiter { Middleware middleware; std::shared_ptr<RateLimitStore> store; };
+
+class RateLimitStore {
+    struct Hit { long long count; long long resetAtMs; };
+    virtual Hit increment(const std::string &key, long long windowMs) = 0;
+    virtual void decrement(const std::string &key) = 0;
+    virtual void reset(const std::string &key) = 0;
+};
+```
+The default `MemoryStore` keeps counters inside the server process: perfect for one server, but with several servers each one counts separately, and a restart forgets everything. For a cluster implement `RateLimitStore` on Redis (`INCR` + `PEXPIRE`) and pass it as `.store`. `rateLimit()` returns the store too, so you can reset a client by hand (for example after a successful password reset).
+```js
+const limiter = rateLimit({ windowMs: 60000, limit: 5 });
+app.post("/login", limiter, login);
+limiter.resetKey(req.ip);
+```
+```cpp
+auto limiter = express::rateLimit({.windowMs = 60000, .limit = 5});
+app.post("/login", limiter, [](express::Req, express::Res res) { res.send("ok"); });
+app.post("/unblock/:ip", [limiter](express::Req req, express::Res res) {
+    limiter.store->reset(req.param("ip"));
+    res.sendStatus(204);
+});
+```

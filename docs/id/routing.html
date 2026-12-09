@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr" data-lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routing dan Router · Express++</title>
+<meta name="description" content="Route, pola path, parameter route, urutan middleware, sub-router, app.route(), dan app.param(). Semua yang Anda kenal dari routing Express, dalam C++.">
+<meta property="og:title" content="Routing dan Router · Express++">
+<meta property="og:description" content="Route, pola path, parameter route, urutan middleware, sub-router, app.route(), dan app.param(). Semua yang Anda kenal dari routing Express, dalam C++.">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/routing.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/routing.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/routing.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/routing.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/routing.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/routing.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/routing.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/routing.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/routing.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/routing.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/routing.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/routing.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/routing.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke konten</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Cari</label>
+    <input id="q" type="search" placeholder="Cari di dokumentasi  ( / )" autocomplete="off" data-empty="Tidak ada hasil">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Bahasa</label>
+  <select id="lang" class="lang"><option value="../en/routing.html" lang="en">English</option><option value="../hinglish/routing.html" lang="hi-Latn">Hinglish</option><option value="../hi/routing.html" lang="hi">हिन्दी</option><option value="../bn/routing.html" lang="bn">বাংলা</option><option value="../zh/routing.html" lang="zh-Hans">中文 (简体)</option><option value="../es/routing.html" lang="es">Español</option><option value="../ar/routing.html" lang="ar">العربية</option><option value="../fr/routing.html" lang="fr">Français</option><option value="../pt/routing.html" lang="pt-BR">Português</option><option value="../ru/routing.html" lang="ru">Русский</option><option value="../ja/routing.html" lang="ja">日本語</option><option value="../id/routing.html" selected lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Terang / gelap" title="Terang / gelap"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Dokumentasi"><p class="nav-group">Belajar</p><ul><li><a href="index.html">Beranda</a></li><li><a href="getting-started.html">Memulai</a></li><li><a href="cpp-for-js.html">C++ untuk developer JS</a></li><li><a href="tutorial.html">Tutorial: REST API</a></li><li><a href="concepts.html">Cara kerjanya</a></li><li><a href="project-structure.html">Struktur proyek</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html">Deployment</a></li><li><a href="migrate.html">Contekan migrasi</a></li></ul><p class="nav-group">Alat</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Inti Express++</p><ul><li><a href="app.html">Aplikasi (app)</a></li><li><a href="routing.html" aria-current="page">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Respons (res)</a></li><li><a href="errors.html">Error</a></li><li><a href="fast.html">Fast route</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, batas)</a></li><li><a href="static.html">File statis</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Batas laju</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">Upload (multer)</a></li><li><a href="validate.html">Validasi (joi / zod)</a></li><li><a href="views.html">Template (views)</a></li></ul><p class="nav-group">Keamanan &amp; utilitas</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Password (argon2 / bcrypt)</a></li><li><a href="crypto.html">Kripto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Ikhtisar Nevla</a></li><li><a href="nevla-schema.html">Skema &amp; field</a></li><li><a href="nevla-model.html">Model (CRUD)</a></li><li><a href="nevla-query.html">Query</a></li><li><a href="nevla-document.html">Dokumen</a></li><li><a href="nevla-aggregate.html">Agregasi &amp; formula</a></li><li><a href="nevla-typed.html">Model bertipe (struct)</a></li><li><a href="nevla-advanced.html">Lanjutan</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Paket lainnya</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Bot Telegram</a></li></ul><p class="nav-group">Lainnya</p><ul><li><a href="performance.html">Performa</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Routing dan Router</h1><p class="lead">Route, pola path, parameter route, urutan middleware, sub-router, app.route(), dan app.param(). Semua yang Anda kenal dari routing Express, dalam C++.</p>
+    
+    <p>Routing menentukan kode mana yang menjawab URL mana. Cara kerjanya persis seperti Express: Anda mendaftarkan <strong>layer</strong> (middleware dan route) dan setiap request melewatinya <strong>sesuai urutan penambahan</strong> sampai salah satunya mengirim respons.</p>
+<h2 id="s-handlers"><a class="anchor" href="#s-handlers" aria-hidden="true">#</a>Empat jenis fungsi</h2>
+<p>Apa pun yang Anda berikan ke <code>get</code>, <code>post</code>, <code>use</code> ... harus berbentuk salah satu dari ini. Express++ melihat parameternya dan tahu apa itu:</p>
+<div class="table-wrap"><table><thead><tr><th>Bentuk</th><th>Apa itu</th><th>Express</th></tr></thead><tbody><tr><td><code>void(Req, Res)</code></td><td>handler: menjawab request</td><td><code>(req, res) =&gt; {}</code></td></tr><tr><td><code>void(Req, Res, Next)</code></td><td>middleware: melakukan sesuatu, lalu memanggil <code>next()</code></td><td><code>(req, res, next) =&gt; {}</code></td></tr><tr><td><code>void(Error, Req, Res, Next)</code></td><td>error middleware: hanya berjalan ketika ada error</td><td><code>(err, req, res, next) =&gt; {}</code></td></tr><tr><td><code>express::Task&lt;&gt;(...)</code></td><td>salah satu dari ketiganya sebagai coroutine (<code>co_await</code> di dalamnya)</td><td><code>async (req, res) =&gt; {}</code></td></tr></tbody></table></div>
+<p>Fungsi biasa, lambda, atau objek apa pun dengan <code>operator()</code> bisa dipakai. Melempar exception sama dengan <code>next(error)</code>: melompat ke error handler. Lebih lanjut tentang error: <a href="errors.html">Penanganan error</a>.</p>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> handler = (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">&quot;hi&quot;</span>);
+<span class="tk">const</span> logTime = (req, res, next) =&gt; { console.<span class="tf">log</span>(Date.<span class="tf">now</span>()); <span class="tf">next</span>(); };
+<span class="tk">const</span> onError = (err, req, res, next) =&gt; res.<span class="tf">status</span>(<span class="tn">500</span>).<span class="tf">json</span>({ error: err.message });
+<span class="tk">const</span> loadAsync = <span class="tk">async</span> (req, res) =&gt; { <span class="tk">const</span> u = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id); res.<span class="tf">json</span>(u); };</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">void</span> <span class="tf">handler</span>(express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;hi&quot;</span>); }
+
+<span class="tk">void</span> <span class="tf">logTime</span>(express::Req req, express::Res res, express::Next next) {
+    <span class="tk">std</span>::cout &lt;&lt; <span class="tk">std</span>::chrono::system_clock::<span class="tf">now</span>().<span class="tf">time_since_epoch</span>().<span class="tf">count</span>() &lt;&lt; <span class="ts">&quot;\n&quot;</span>;
+    <span class="tf">next</span>();
+}
+
+<span class="tk">void</span> <span class="tf">onError</span>(express::Error err, express::Req req, express::Res res, express::Next next) {
+    res.<span class="tf">status</span>(<span class="tn">500</span>).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;error&quot;</span>, err.<span class="tf">message</span>()));
+}
+
+express::Task&lt;&gt; <span class="tf">loadAsync</span>(express::Req req, express::Res res) {
+    <span class="tk">auto</span> u = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">execAsync</span>();
+    res.<span class="tf">json</span>(u ? u-&gt;<span class="tf">toJSON</span>() : nevla::<span class="tf">Value</span>());
+}</code></pre></figure></div>
+<h2 id="s-methods"><a class="anchor" href="#s-methods" aria-hidden="true">#</a>Method route</h2>
+<section class="api" id="get"><h3 class="api-title"><a class="anchor" href="#get" aria-hidden="true">#</a><code>app.get / post / put / patch / del / options / head / all</code></h3><pre class="sig" dir="ltr"><code>Router &amp;<span class="tf">get</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">post</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">put</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">patch</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">del</span>(Path path, Fs &amp;&amp;...fns)      <span class="tc">// DELETE (&quot;delete&quot; is a C++ keyword)</span>
+Router &amp;<span class="tf">options</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">head</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">all</span>(Path path, Fs &amp;&amp;...fns)      <span class="tc">// every method</span></code></pre><p>Menambahkan route untuk satu method HTTP dan sebuah path. Anda bisa memberikan beberapa fungsi: semua kecuali yang terakhir biasanya middleware yang memanggil <code>next()</code>. Route cocok dengan <strong>seluruh</strong> path (berbeda dengan <code>use</code>, yang cocok dengan prefiks).</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/books&quot;</span>, listBooks);
+app.<span class="tf">post</span>(<span class="ts">&quot;/books&quot;</span>, requireLogin, createBook);
+app.<span class="tf">put</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, replaceBook);
+app.<span class="tf">patch</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, updateBook);
+app.<span class="tf">delete</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, deleteBook);
+app.<span class="tf">all</span>(<span class="ts">&quot;/health&quot;</span>, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">&quot;ok&quot;</span>));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">void</span> <span class="tf">listBooks</span>(express::Req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">arr</span>()); }
+<span class="tk">void</span> <span class="tf">createBook</span>(express::Req, express::Res res) { res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;ok&quot;</span>, <span class="tk">true</span>)); }
+<span class="tk">void</span> <span class="tf">requireLogin</span>(express::Req req, express::Res res, express::Next next) {
+    <span class="tk">if</span> (req.<span class="tf">header</span>(<span class="ts">&quot;authorization&quot;</span>).<span class="tf">empty</span>()) <span class="tk">return</span> res.<span class="tf">sendStatus</span>(<span class="tn">401</span>);
+    <span class="tf">next</span>();
+}
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    app.<span class="tf">get</span>(<span class="ts">&quot;/books&quot;</span>, listBooks);
+    app.<span class="tf">post</span>(<span class="ts">&quot;/books&quot;</span>, requireLogin, createBook);
+    app.<span class="tf">put</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, createBook);
+    app.<span class="tf">patch</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, createBook);
+    app.<span class="tf">del</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, [](express::Req, express::Res res) { res.<span class="tf">sendStatus</span>(<span class="tn">204</span>); });
+    app.<span class="tf">all</span>(<span class="ts">&quot;/health&quot;</span>, [](express::Req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;ok&quot;</span>); });
+}</code></pre></figure></div><ul class="notes"><li><code>del</code> alih-alih <code>delete</code>: <code>delete</code> adalah kata kunci di C++. Selebihnya memakai nama Express.</li><li>Request <code>HEAD</code> juga menemukan route <code>GET</code> ketika tidak ada route <code>head</code> (Drogon mengirim header tanpa body).</li></ul></section>
+<section class="api" id="route"><h3 class="api-title"><a class="anchor" href="#route" aria-hidden="true">#</a><code>app.route(path)</code></h3><pre class="sig" dir="ltr"><code>Route <span class="tf">route</span>(Path path)</code></pre><p>Satu path, beberapa method, ditulis sekali. Mengembalikan <code>Route</code> dengan <code>.get()</code>, <code>.post()</code>, <code>.put()</code>, <code>.patch()</code>, <code>.del()</code>, <code>.options()</code>, <code>.head()</code>, dan <code>.all()</code> yang bisa Anda rangkai.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">route</span>(<span class="ts">&quot;/books/:id&quot;</span>)
+  .<span class="tf">get</span>(getBook)
+  .<span class="tf">put</span>(updateBook)
+  .<span class="tf">delete</span>(deleteBook);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">auto</span> getBook = [](express::Req req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>))); };
+<span class="tk">auto</span> updateBook = [](express::Req req, express::Res res) { res.<span class="tf">json</span>(req.<span class="tf">json</span>()); };
+<span class="tk">auto</span> deleteBook = [](express::Req req, express::Res res) { res.<span class="tf">sendStatus</span>(<span class="tn">204</span>); };
+app.<span class="tf">route</span>(<span class="ts">&quot;/books/:id&quot;</span>)
+    .<span class="tf">get</span>(getBook)
+    .<span class="tf">put</span>(updateBook)
+    .<span class="tf">del</span>(deleteBook);</code></pre></figure></div></section>
+<section class="api" id="param"><h3 class="api-title"><a class="anchor" href="#param" aria-hidden="true">#</a><code>app.param(name, fn)</code></h3><pre class="sig" dir="ltr"><code><span class="tk">template</span> &lt;<span class="tk">class</span> F&gt; Router &amp;<span class="tf">param</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;name, F &amp;&amp;fn)
+<span class="tc">// fn: void(Req, Res, Next, std::string value)   or the Task&lt;&gt; version</span></code></pre><p>Menjalankan <code>fn</code> sebelum route mana pun di router ini yang punya <code>:name</code> di path-nya, <strong>sekali per request</strong>, dengan nilai parameternya. Sempurna untuk memuat objek yang dimaksud URL, sehingga setiap route di bawah <code>/users/:id</code> mendapatkan user yang sudah siap.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>, <span class="tk">async</span> (req, res, next, id) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(id);
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;User not found&quot;</span> });
+  req.user = user;
+  <span class="tf">next</span>();
+});
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, (req, res) =&gt; res.<span class="tf">json</span>(req.user));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>, [](express::Req req, express::Res res, express::Next next, <span class="tk">std</span>::string id) -&gt; express::Task&lt;&gt; {
+    <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(id).<span class="tf">execAsync</span>();
+    <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;User not found&quot;</span>);
+    req.<span class="tf">set</span>(<span class="ts">&quot;user&quot;</span>, *user);
+    <span class="tf">next</span>();
+});
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) {
+    res.<span class="tf">json</span>(req.get&lt;nevla::Document&gt;(<span class="ts">&quot;user&quot;</span>).<span class="tf">toJSON</span>());
+});</code></pre></figure></div></section>
+<section class="api" id="use"><h3 class="api-title"><a class="anchor" href="#use" aria-hidden="true">#</a><code>app.use(...)</code></h3><pre class="sig" dir="ltr"><code>Router &amp;<span class="tf">use</span>(mw...)                         <span class="tc">// every request</span>
+Router &amp;<span class="tf">use</span>(<span class="tk">const</span> <span class="tk">char</span> *path, mw-or-router...)   <span class="tc">// path prefix</span>
+Router &amp;<span class="tf">use</span>(<span class="tk">std</span>::regex re, mw...)          <span class="tc">// paths matching a regex</span></code></pre><p>Menambahkan middleware (atau sub-router) yang berjalan untuk <strong>setiap method</strong> dan setiap path yang <strong>diawali</strong> path yang diberikan. <code>app.use(&quot;/api&quot;, fn)</code> berjalan untuk <code>/api</code>, <code>/api/users</code>, <code>/api/users/7</code>, tetapi tidak untuk <code>/apiary</code> (prefiks harus berakhir di <code>/</code>). Di dalamnya, <a href="req.html#path">req.path()</a> adalah sisa path dan <a href="req.html#baseUrl">req.baseUrl()</a> adalah prefiksnya.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(express.<span class="tf">json</span>());
+app.<span class="tf">use</span>(<span class="ts">&quot;/admin&quot;</span>, requireAdmin);
+app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, v1Router);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>express::Router v1Router;
+app.<span class="tf">use</span>(express::<span class="tf">json</span>());
+app.<span class="tf">use</span>(<span class="ts">&quot;/admin&quot;</span>, [](express::Req req, express::Res res, express::Next next) {
+    <span class="tk">if</span> (req.<span class="tf">header</span>(<span class="ts">&quot;x-admin&quot;</span>) != <span class="ts">&quot;yes&quot;</span>) <span class="tk">return</span> res.<span class="tf">sendStatus</span>(<span class="tn">403</span>);
+    <span class="tf">next</span>();
+});
+app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, v1Router);</code></pre></figure></div></section>
+<h2 id="s-paths"><a class="anchor" href="#s-paths" aria-hidden="true">#</a>Pola path</h2>
+<p>Path adalah string dengan placeholder opsional, atau sebuah <code>std::regex</code>. Nilai placeholder tiba di <a href="req.html#param">req.param()</a>.</p>
+<div class="table-wrap"><table><thead><tr><th>Pola</th><th>Cocok dengan</th><th><code>req.param(...)</code></th></tr></thead><tbody><tr><td><code>/about</code></td><td><code>/about</code>, <code>/about/</code></td><td></td></tr><tr><td><code>/users/:id</code></td><td><code>/users/42</code></td><td><code>id</code> = <code>&quot;42&quot;</code></td></tr><tr><td><code>/users/:id/posts/:postId</code></td><td><code>/users/4/posts/9</code></td><td><code>id</code> = <code>&quot;4&quot;</code>, <code>postId</code> = <code>&quot;9&quot;</code></td></tr><tr><td><code>/archive/:year?</code></td><td><code>/archive</code>, <code>/archive/2026</code></td><td><code>year</code> = <code>&quot;&quot;</code> atau <code>&quot;2026&quot;</code></td></tr><tr><td><code>/orders/:id(\\d+)</code></td><td><code>/orders/17</code> tetapi tidak <code>/orders/abc</code></td><td><code>id</code> = <code>&quot;17&quot;</code></td></tr><tr><td><code>/files/*</code></td><td><code>/files/a/b/c.txt</code></td><td><code>*</code> = <code>&quot;a/b/c.txt&quot;</code></td></tr><tr><td><code>std::regex(&quot;^/v(\\d+)/items$&quot;)</code></td><td><code>/v2/items</code></td><td><code>&quot;0&quot;</code> = <code>&quot;2&quot;</code> (grup pertama)</td></tr></tbody></table></div>
+<ul><li>Pencocokan <strong>peka huruf besar-kecil</strong>: <code>/Users</code> tidak cocok dengan <code>/users</code>. (Express mengabaikan huruf besar-kecil secara default.)</li><li>Garis miring di akhir diabaikan: <code>/users/7/</code> cocok dengan <code>/users/:id</code>.</li><li>Karakter yang di-percent-encode didekode sebelum pencocokan: <code>/users/asha%20k</code> memberi <code>id</code> = <code>&quot;asha k&quot;</code>.</li><li>Di string C++, backslash harus digandakan: tulis <code>&quot;\\d+&quot;</code> untuk regex <code>\d+</code>. Atau gunakan raw string: <code>R&quot;(/orders/:id(\d+))&quot;</code>.</li><li><code>*</code> hanya diizinkan sebagai segmen terakhir.</li></ul>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/orders/:id(\\d+)&quot;</span>, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">`order ${req.params.id}`</span>));
+app.<span class="tf">get</span>(<span class="ts">&quot;/files/*&quot;</span>, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">`file ${req.params[0]}`</span>));
+app.<span class="tf">get</span>(/^\/<span class="tf">v</span>(\d+)\/items$/, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">`version ${req.params[0]}`</span>));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">R&quot;(/orders/:id(\d+))&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;order &quot;</span> + req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)); });
+app.<span class="tf">get</span>(<span class="ts">&quot;/files/*&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;file &quot;</span> + req.<span class="tf">param</span>(<span class="ts">&quot;*&quot;</span>)); });
+app.<span class="tf">get</span>(<span class="tk">std</span>::<span class="tf">regex</span>(<span class="ts">R&quot;(^/v(\d+)/items$)&quot;</span>), [](express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;version &quot;</span> + req.<span class="tf">param</span>(<span class="ts">&quot;0&quot;</span>)); });</code></pre></figure></div>
+<h2 id="s-order"><a class="anchor" href="#s-order" aria-hidden="true">#</a>Urutan itu penting</h2>
+<p>Layer berjalan dari atas ke bawah. Middleware yang tidak memanggil <code>next()</code> dan tidak menjawab akan menghentikan request. Route yang menjawab mengakhiri rantai. Jadi: middleware umum (logger, cors, json) dulu, lalu route, lalu handler 404 dan error. Aturan yang sama seperti Express.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">logger</span>(<span class="ts">&quot;dev&quot;</span>));          <span class="tc">// 1. every request</span>
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/me&quot;</span>, me);         <span class="tc">// 2. must come BEFORE /users/:id ...</span>
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, byId);      <span class="tc">// 3. ... or &quot;me&quot; would be taken as an id</span>
+app.<span class="tf">use</span>(notFound);                <span class="tc">// 4. nobody answered</span>
+app.<span class="tf">use</span>(errorHandler);            <span class="tc">// 5. errors</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">logger</span>(<span class="ts">&quot;dev&quot;</span>));
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/me&quot;</span>, [](express::Req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;me&quot;</span>); });
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">send</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)); });
+app.<span class="tf">notFound</span>([](express::Req, express::Res res) { res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">send</span>(<span class="ts">&quot;nothing here&quot;</span>); });
+app.<span class="tf">use</span>([](express::Error err, express::Req, express::Res res, express::Next) {
+    res.<span class="tf">status</span>(err.<span class="tf">status</span>()).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;error&quot;</span>, err.<span class="tf">message</span>()));
+});</code></pre></figure></div>
+<h2 id="s-next"><a class="anchor" href="#s-next" aria-hidden="true">#</a>next()</h2>
+<section class="api" id="next"><h3 class="api-title"><a class="anchor" href="#next" aria-hidden="true">#</a><code>next() / next(error) / next.error(message, status)</code></h3><pre class="sig" dir="ltr"><code><span class="tk">void</span> <span class="tk">operator</span>()() <span class="tk">const</span>
+<span class="tk">void</span> <span class="tk">operator</span>()(<span class="tk">std</span>::exception_ptr err) <span class="tk">const</span>
+<span class="tk">void</span> <span class="tf">error</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;message, <span class="tk">int</span> status = <span class="tn">500</span>) <span class="tk">const</span>
+<span class="tk">bool</span> <span class="tf">called</span>() <span class="tk">const</span></code></pre><p>Di dalam middleware: <code>next()</code> lanjut ke layer berikutnya yang cocok. <code>next(err)</code> (dengan <code>std::exception_ptr</code>) atau <code>next.error(&quot;message&quot;, 400)</code> melompat ke error handler. Memanggil <code>next</code> untuk kedua kalinya diabaikan dan dicatat, sehingga sebuah kesalahan tidak pernah menjalankan route dua kali.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">function</span> <span class="tf">requireJson</span>(req, res, next) {
+  <span class="tk">if</span> (!req.<span class="tf">is</span>(<span class="ts">&quot;json&quot;</span>)) <span class="tk">return</span> <span class="tf">next</span>(<span class="tf">createError</span>(<span class="tn">415</span>, <span class="ts">&quot;JSON only&quot;</span>));
+  <span class="tf">next</span>();
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">void</span> <span class="tf">requireJson</span>(express::Req req, express::Res res, express::Next next) {
+    <span class="tk">if</span> (!req.<span class="tf">is</span>(<span class="ts">&quot;json&quot;</span>)) <span class="tk">return</span> next.<span class="tf">error</span>(<span class="ts">&quot;JSON only&quot;</span>, <span class="tn">415</span>);
+    <span class="tf">next</span>();
+}</code></pre></figure></div><ul class="notes"><li>Di dalam coroutine Anda cukup <code>throw</code>: hasilnya sama seperti <code>next(err)</code>.</li><li><code>next(&quot;route&quot;)</code> dan <code>next(&quot;router&quot;)</code> milik Express tidak ada. Pecah route menjadi dua route, atau return lebih awal.</li></ul></section>
+<h2 id="s-router"><a class="anchor" href="#s-router" aria-hidden="true">#</a>Sub-router</h2>
+<section class="api" id="Router"><h3 class="api-title"><a class="anchor" href="#Router" aria-hidden="true">#</a><code>express::Router</code></h3><pre class="sig" dir="ltr"><code><span class="tk">class</span> Router {   <span class="tc">// App is a Router too</span>
+    use, get, post, put, patch, del, options, head, all, route, param
+};</code></pre><p><code>Router</code> adalah app mini: middleware dan route-nya sendiri, dipasang di bawah sebuah path dengan <code>app.use(&quot;/prefix&quot;, router)</code>. Gunakan satu router per area (user, order, admin) di file-nya sendiri. Router bisa disarangkan sedalam yang Anda mau, dan middleware sebuah router hanya berjalan untuk request-nya sendiri.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// routes/users.js</span>
+<span class="tk">const</span> router = express.<span class="tf">Router</span>();
+router.<span class="tf">use</span>(requireLogin);
+router.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, listUsers);
+router.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, getUser);
+<span class="tk">module</span>.exports = router;
+
+<span class="tc">// app.js</span>
+app.<span class="tf">use</span>(<span class="ts">&quot;/users&quot;</span>, <span class="tk">require</span>(<span class="ts">&quot;./routes/users&quot;</span>));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// routes/users.cc</span>
+express::Router <span class="tf">usersRouter</span>() {
+    express::Router r;
+    r.<span class="tf">use</span>([](express::Req req, express::Res res, express::Next next) {
+        <span class="tk">if</span> (req.<span class="tf">header</span>(<span class="ts">&quot;authorization&quot;</span>).<span class="tf">empty</span>()) <span class="tk">return</span> res.<span class="tf">sendStatus</span>(<span class="tn">401</span>);
+        <span class="tf">next</span>();
+    });
+    r.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, [](express::Req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">arr</span>()); });
+    r.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>))); });
+    <span class="tk">return</span> r;
+}
+
+<span class="tc">// main.cc</span>
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    app.<span class="tf">use</span>(<span class="ts">&quot;/users&quot;</span>, <span class="tf">usersRouter</span>());
+    app.<span class="tf">listen</span>(<span class="tn">3000</span>);
+}</code></pre></figure></div><ul class="notes"><li><code>Router</code> adalah handle: salinannya berbagi route yang sama. Tambahkan route sebelum atau sesudah dipasang, keduanya bisa.</li><li>Error middleware di dalam router hanya menangani error dari router itu. Jika ia memanggil <code>next(err)</code>, error diteruskan ke handler di luar.</li></ul></section>
+<aside class="note tip"><p class="note-label">Tips</p><p>Untuk seluruh proyek yang ditata seperti ini (route, controller, service, model), lihat <a href="project-structure.html">Struktur proyek</a>.</p></aside>
+<h2 id="s-table"><a class="anchor" href="#s-table" aria-hidden="true">#</a>Perbandingan cepat</h2>
+<div class="table-wrap"><table><thead><tr><th>Express (Node.js)</th><th>Express++ (C++)</th></tr></thead><tbody><tr><td><code>app.delete(path, fn)</code></td><td><code>app.del(path, fn)</code></td></tr><tr><td><code>express.Router()</code></td><td><code>express::Router r;</code></td></tr><tr><td><code>app.use(&quot;/x&quot;, router)</code></td><td><code>app.use(&quot;/x&quot;, router)</code></td></tr><tr><td><code>app.route(&quot;/a&quot;).get(f).post(g)</code></td><td><code>app.route(&quot;/a&quot;).get(f).post(g)</code></td></tr><tr><td><code>app.param(&quot;id&quot;, fn)</code></td><td><code>app.param(&quot;id&quot;, fn)</code> (nilainya argumen ke-4)</td></tr><tr><td><code>/^\/v(\d+)$/</code></td><td><code>std::regex(R&quot;(^/v(\d+)$)&quot;)</code></td></tr><tr><td><code>req.params[0]</code> (grup regex)</td><td><code>req.param(&quot;0&quot;)</code></td></tr><tr><td><code>req.params[0]</code> (wildcard)</td><td><code>req.param(&quot;*&quot;)</code></td></tr><tr><td><code>next(err)</code></td><td><code>next(std::current_exception())</code>, <code>next.error(msg, status)</code> atau <code>throw</code></td></tr><tr><td><code>next(&quot;route&quot;)</code></td><td>tidak tersedia</td></tr></tbody></table></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">Kode sumber: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="app.html"><span>Sebelumnya</span>Aplikasi (app)</a><a class="pn next" href="req.html"><span>Berikutnya</span>Request (req)</a></div>
+  </main>
+  <nav class="toc" aria-label="Di halaman ini"><p>Di halaman ini</p><ul><li><a href="#s-handlers">Empat jenis fungsi</a></li><li><a href="#s-methods">Method route</a></li><li class=sub><a href="#get">app.get / post / put / patch / del / options / head / all</a></li><li class=sub><a href="#route">app.route(path)</a></li><li class=sub><a href="#param">app.param(name, fn)</a></li><li class=sub><a href="#use">app.use(...)</a></li><li><a href="#s-paths">Pola path</a></li><li><a href="#s-order">Urutan itu penting</a></li><li><a href="#s-next">next()</a></li><li class=sub><a href="#next">next() / next(error) / next.error(message, status)</a></li><li><a href="#s-router">Sub-router</a></li><li class=sub><a href="#Router">express::Router</a></li><li><a href="#s-table">Perbandingan cepat</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/routing.html" lang="en">English</a> · <a href="../hinglish/routing.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/routing.html" lang="hi">हिन्दी</a> · <a href="../bn/routing.html" lang="bn">বাংলা</a> · <a href="../zh/routing.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/routing.html" lang="es">Español</a> · <a href="../ar/routing.html" lang="ar">العربية</a> · <a href="../fr/routing.html" lang="fr">Français</a> · <a href="../pt/routing.html" lang="pt-BR">Português</a> · <a href="../ru/routing.html" lang="ru">Русский</a> · <a href="../ja/routing.html" lang="ja">日本語</a> · <a href="../id/routing.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Paket-paket ini terinspirasi oleh Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon, dan node-telegram-bot-api. Ini adalah proyek independen dan tidak berafiliasi dengan proyek-proyek tersebut.</p>
+  <p>Dibuat oleh Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Salin" data-copied="Tersalin"></script>
+</body>
+</html>

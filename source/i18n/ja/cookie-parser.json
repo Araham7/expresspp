@@ -1,0 +1,16 @@
+{
+ "title": "Cookie と署名付き Cookie: express::cookieParser()",
+ "nav": "Cookie (cookie-parser)",
+ "summary": "Cookie の読み取り、署名付き（改ざん防止）Cookie、シークレットのローテーション、cookieSign / cookieUnsign ヘルパー。署名は Node の cookie-parser とバイト単位で互換です。",
+ "intro": "Express++ では、普通の Cookie にミドルウェアは不要です: [req.cookie()](page:req#cookie) と [res.cookie()](page:res#cookie) はすぐに使えます。`cookieParser` が必要なのは**署名付き** Cookie のためです。HMAC-SHA256 の署名が付いた値なので、ユーザーがブラウザーで `uid=42` を `uid=1` に変えることはできません。形式は Node の `cookie-parser` / `cookie-signature` と同じなので、同じシークレットを持つ Node アプリと Express++ アプリは互いの Cookie を読めます。",
+ "notSecret": "署名付き Cookie は**暗号化されていません**: ユーザーは値を読めます。変更できないだけです。Cookie に秘密を入れないでください。ログインセッションには、ランダムなセッション ID を入れた `httpOnly` Cookie か [JWT](page:jwt) を使ってください。",
+ "cookieParser.d1": "すべてのリクエストで署名付き Cookie を検証し、`res.cookie(..., {.sign = true})` を有効にします。その後、有効な署名付き Cookie は [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies) に入り、`req.cookies()` からは取り除かれます（Express と同様）。シークレットは `.env` に置いてください。",
+ "rotation.d1": "一覧を渡すと、新しい Cookie は**最初の**シークレットで署名され、**どれか**で署名された Cookie が受け付けられます。全員をログアウトさせずにシークレットを変えるには: 新しいものを先頭に置き、古い Cookie が期限切れになるまで古いものを残し、その後で削除します。",
+ "cookieSign.d1": "署名関数単体です（Node: `cookie-signature` の `sign` と `unsign`）。`cookieSign(\"42\", s)` は `\"42.<signature>\"` を返します。`cookieUnsign` は値を返し、署名が一致しなければ `std::nullopt` を返します。比較は定数時間です。URL 内の署名付きの値（配信停止リンク）やサービス間で使ってください。",
+ "s-format": "実際に送られるもの",
+ "format": "署名付き Cookie は `s:` + 値 + `.` + base64 の HMAC-SHA256（`=` のパディングなし）として、URL エンコードされて保存されます。たとえば `uid=s%3A42.Qx3f...`。`s:` で始まるのに署名が間違っている Cookie は `req.cookies()` からも削除されるので、コードが改ざんされた値をうっかり読むことはありません。",
+ "s-table": "簡単な比較",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")`（optional）"
+}

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr" data-lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial: notes API, कदम-दर-कदम · Express++</title>
+<meta name="description" content="खाली project से पूरी REST API बनाएँ: CRUD routes, validation, Nevla के साथ MongoDB, JWT से sign-up और login, protected routes, error handling और एक test। हर कदम पर आपका जाना-पहचाना Express + Mongoose ">
+<meta property="og:title" content="Tutorial: notes API, कदम-दर-कदम · Express++">
+<meta property="og:description" content="खाली project से पूरी REST API बनाएँ: CRUD routes, validation, Nevla के साथ MongoDB, JWT से sign-up और login, protected routes, error handling और एक test। हर कदम पर आपका जाना-पहचाना Express + Mongoose ">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/tutorial.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/tutorial.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/tutorial.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/tutorial.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/tutorial.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/tutorial.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/tutorial.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/tutorial.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/tutorial.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/tutorial.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/tutorial.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/tutorial.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/tutorial.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">सामग्री पर जाएँ</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">मेन्यू</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">खोजें</label>
+    <input id="q" type="search" placeholder="दस्तावेज़ में खोजें  ( / )" autocomplete="off" data-empty="कुछ नहीं मिला">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">भाषा</label>
+  <select id="lang" class="lang"><option value="../en/tutorial.html" lang="en">English</option><option value="../hinglish/tutorial.html" lang="hi-Latn">Hinglish</option><option value="../hi/tutorial.html" selected lang="hi">हिन्दी</option><option value="../bn/tutorial.html" lang="bn">বাংলা</option><option value="../zh/tutorial.html" lang="zh-Hans">中文 (简体)</option><option value="../es/tutorial.html" lang="es">Español</option><option value="../ar/tutorial.html" lang="ar">العربية</option><option value="../fr/tutorial.html" lang="fr">Français</option><option value="../pt/tutorial.html" lang="pt-BR">Português</option><option value="../ru/tutorial.html" lang="ru">Русский</option><option value="../ja/tutorial.html" lang="ja">日本語</option><option value="../id/tutorial.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="लाइट / डार्क" title="लाइट / डार्क"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="दस्तावेज़"><p class="nav-group">सीखें</p><ul><li><a href="index.html">होम</a></li><li><a href="getting-started.html">शुरुआत</a></li><li><a href="cpp-for-js.html">JS developers के लिए C++</a></li><li><a href="tutorial.html" aria-current="page">Tutorial: REST API</a></li><li><a href="concepts.html">यह कैसे काम करता है</a></li><li><a href="project-structure.html">Project structure</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html">Deployment</a></li><li><a href="migrate.html">Migration cheat sheet</a></li></ul><p class="nav-group">टूल्स</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ कोर</p><ul><li><a href="app.html">Application (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Response (res)</a></li><li><a href="errors.html">Errors</a></li><li><a href="fast.html">Fast routes</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">मिडलवेयर</p><ul><li><a href="body.html">Body (json, limits)</a></li><li><a href="static.html">Static files</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Rate limit</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Uploads (multer)</a></li><li><a href="validate.html">Validation (joi / zod)</a></li><li><a href="views.html">Templates (views)</a></li></ul><p class="nav-group">सुरक्षा और यूटिलिटी</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Passwords (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla overview</a></li><li><a href="nevla-schema.html">Schemas और fields</a></li><li><a href="nevla-model.html">Models (CRUD)</a></li><li><a href="nevla-query.html">Queries</a></li><li><a href="nevla-document.html">Documents</a></li><li><a href="nevla-aggregate.html">Aggregation और formulas</a></li><li><a href="nevla-typed.html">Typed models (structs)</a></li><li><a href="nevla-advanced.html">Advanced</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">और पैकेज</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram bot</a></li></ul><p class="nav-group">और</p><ul><li><a href="performance.html">Performance</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Tutorial: notes API, कदम-दर-कदम</h1><p class="lead">खाली project से पूरी REST API बनाएँ: CRUD routes, validation, Nevla के साथ MongoDB, JWT से sign-up और login, protected routes, error handling और एक test। हर कदम पर आपका जाना-पहचाना Express + Mongoose code Express++ code के साथ दिखाया गया है।</p>
+    
+    <p>हम एक छोटी <strong>notes</strong> service बनाते हैं: users sign up और log in करते हैं, और हर user अपने notes बना, देख, बदल और delete कर सकता है। आखिर तक आप एक आम backend का हर हिस्सा इस्तेमाल कर चुके होंगे। हर कदम <code>src/main.cc</code> में कुछ जोड़ता है; पूरी file अंत में है। आपको <a href="getting-started.html">शुरुआत</a> वाला project चाहिए।</p>
+<h2 id="s-step1"><a class="anchor" href="#s-step1" aria-hidden="true">#</a>कदम 1: packages</h2><figure class="code" data-lang="bash"><div class="code-head"><span>टर्मिनल</span></div><pre><code><span class="tk">npm</span> install express mongoose jsonwebtoken argon2 zod dotenv</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>टर्मिनल</span></div><pre><code>expresspp add nevla</code></pre></figure>
+<p><code>expresspp</code> (JWT, password hashing और validation built-in के साथ) project में पहले से है; Nevla MongoDB लाता है। हम in-memory database (<code>memory://notes</code>) इस्तेमाल करते हैं ताकि आपको MongoDB server न चाहिए; बाद में आप <code>.env</code> की एक line बदल देते हैं।</p>
+<figure class="code" data-lang="env"><div class="code-head"><span>.env</span></div><pre><code>PORT=<span class="tn">3000</span>
+MONGODB_URI=memory://notes
+JWT_SECRET=please-change-me-to-a-long-random-string</code></pre></figure>
+<h2 id="s-step2"><a class="anchor" href="#s-step2" aria-hidden="true">#</a>कदम 2: model</h2>
+<p>एक note में title, text, optional tags और उसके owner का id होता है। Timestamps अपने आप जुड़ जाते हैं।</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> noteSchema = <span class="tk">new</span> mongoose.<span class="tf">Schema</span>({
+  title: { type: String, required: <span class="tk">true</span>, trim: <span class="tk">true</span>, maxlength: <span class="tn">120</span> },
+  body: { type: String, <span class="tk">default</span>: <span class="ts">&quot;&quot;</span> },
+  tags: [String],
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: <span class="ts">&quot;User&quot;</span>, required: <span class="tk">true</span>, index: <span class="tk">true</span> },
+}, { timestamps: <span class="tk">true</span> });
+<span class="tk">const</span> Note = mongoose.<span class="tf">model</span>(<span class="ts">&quot;Note&quot;</span>, noteSchema);
+
+<span class="tk">const</span> User = mongoose.<span class="tf">model</span>(<span class="ts">&quot;User&quot;</span>, <span class="tk">new</span> mongoose.<span class="tf">Schema</span>({
+  email: { type: String, required: <span class="tk">true</span>, unique: <span class="tk">true</span>, lowercase: <span class="tk">true</span>, trim: <span class="tk">true</span> },
+  password: { type: String, required: <span class="tk">true</span>, select: <span class="tk">false</span> },
+}, { timestamps: <span class="tk">true</span> }));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+
+Model Note = <span class="tf">model</span>(<span class="ts">&quot;Note&quot;</span>, <span class="tf">Schema</span>({
+    {<span class="ts">&quot;title&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">trim</span>().<span class="tf">maxLength</span>(<span class="tn">120</span>)},
+    {<span class="ts">&quot;body&quot;</span>, <span class="tf">String</span>().<span class="tf">def</span>(<span class="ts">&quot;&quot;</span>)},
+    {<span class="ts">&quot;tags&quot;</span>, <span class="tf">Array</span>(<span class="tf">String</span>())},
+    {<span class="ts">&quot;owner&quot;</span>, <span class="tf">Id</span>().<span class="tf">ref</span>(<span class="ts">&quot;User&quot;</span>).<span class="tf">required</span>().<span class="tf">index</span>()},
+}, {.timestamps = <span class="tk">true</span>}));
+
+Model User = <span class="tf">model</span>(<span class="ts">&quot;User&quot;</span>, <span class="tf">Schema</span>({
+    {<span class="ts">&quot;email&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">unique</span>().<span class="tf">lowercase</span>().<span class="tf">trim</span>()},
+    {<span class="ts">&quot;password&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">select</span>(<span class="tk">false</span>)},
+}, {.timestamps = <span class="tk">true</span>}));</code></pre></figure></div>
+<h2 id="s-step3"><a class="anchor" href="#s-step3" aria-hidden="true">#</a>कदम 3: sign-up और login</h2>
+<p>Sign-up body validate करता है, password को argon2 से hash करता है और user store करता है। Login password check करके 7 दिन तक valid JWT लौटाता है। ध्यान दें कि "अनजान email" और "गलत password" के लिए एक ही error message है।</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> { z } = <span class="tk">require</span>(<span class="ts">&quot;zod&quot;</span>);
+<span class="tk">const</span> credentials = z.<span class="tf">object</span>({ email: z.<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">toLowerCase</span>().<span class="tf">email</span>(), password: z.<span class="tf">string</span>().<span class="tf">min</span>(<span class="tn">8</span>).<span class="tf">max</span>(<span class="tn">128</span>) });
+
+app.<span class="tf">post</span>(<span class="ts">&quot;/auth/signup&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> { email, password } = credentials.<span class="tf">parse</span>(req.body);
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">create</span>({ email, password: <span class="tk">await</span> argon2.<span class="tf">hash</span>(password) });
+  res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>({ id: user.id, email: user.email });
+});
+
+app.<span class="tf">post</span>(<span class="ts">&quot;/auth/login&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> { email, password } = credentials.<span class="tf">parse</span>(req.body);
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findOne</span>({ email }).<span class="tf">select</span>(<span class="ts">&quot;+password&quot;</span>);
+  <span class="tk">if</span> (!user || !(<span class="tk">await</span> argon2.<span class="tf">verify</span>(user.password, password)))
+    <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">401</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Wrong email or password&quot;</span> });
+  res.<span class="tf">json</span>({ token: jwt.<span class="tf">sign</span>({ id: user.id }, process.env.JWT_SECRET, { expiresIn: <span class="ts">&quot;7d&quot;</span> }) });
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">namespace</span> v = express::v;
+<span class="tk">auto</span> credentials = v::<span class="tf">object</span>({
+    {<span class="ts">&quot;email&quot;</span>, v::<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">lowercase</span>().<span class="tf">email</span>().<span class="tf">required</span>()},
+    {<span class="ts">&quot;password&quot;</span>, v::<span class="tf">string</span>().<span class="tf">min</span>(<span class="tn">8</span>).<span class="tf">max</span>(<span class="tn">128</span>).<span class="tf">required</span>()},
+});
+
+<span class="tk">void</span> <span class="tf">authRoutes</span>(express::App &amp;app, <span class="tk">std</span>::string secret) {
+    app.<span class="tf">post</span>(<span class="ts">&quot;/auth/signup&quot;</span>, express::<span class="tf">validate</span>({.body = credentials}),
+             [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+                 express::Json body = express::<span class="tf">validated</span>(req);
+                 <span class="tk">std</span>::string hash = <span class="tk">co_await</span> express::hash::<span class="tf">makeAsync</span>(body[<span class="ts">&quot;password&quot;</span>].<span class="tf">asString</span>());
+                 <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">createAsync</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, body[<span class="ts">&quot;email&quot;</span>].<span class="tf">asString</span>(), <span class="ts">&quot;password&quot;</span>, hash));
+                 res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, user.<span class="tf">id</span>(), <span class="ts">&quot;email&quot;</span>, user.get&lt;<span class="tk">std</span>::string&gt;(<span class="ts">&quot;email&quot;</span>)));
+             });
+
+    app.<span class="tf">post</span>(<span class="ts">&quot;/auth/login&quot;</span>, express::<span class="tf">validate</span>({.body = credentials}),
+             [secret](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+                 express::Json body = express::<span class="tf">validated</span>(req);
+                 <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findOne</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, body[<span class="ts">&quot;email&quot;</span>].<span class="tf">asString</span>())).<span class="tf">select</span>(<span class="ts">&quot;+password&quot;</span>).<span class="tf">execAsync</span>();
+                 <span class="tk">bool</span> ok = user &amp;&amp; <span class="tk">co_await</span> express::hash::<span class="tf">verifyAsync</span>(body[<span class="ts">&quot;password&quot;</span>].<span class="tf">asString</span>(),
+                                                                       user-&gt;get&lt;<span class="tk">std</span>::string&gt;(<span class="ts">&quot;password&quot;</span>));
+                 <span class="tk">if</span> (!ok) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">401</span>, <span class="ts">&quot;Wrong email or password&quot;</span>);
+                 res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;token&quot;</span>, express::jwt::<span class="tf">sign</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, user-&gt;<span class="tf">id</span>()), secret, {.expiresIn = <span class="ts">&quot;7d&quot;</span>})));
+             });
+}</code></pre></figure></div>
+<h2 id="s-step4"><a class="anchor" href="#s-step4" aria-hidden="true">#</a>कदम 4: notes के routes</h2>
+<p>सभी note routes को logged-in user चाहिए, इसलिए वे <code>express::auth()</code> से protected router में रहते हैं। हर query में <code>owner</code> शामिल है, इसलिए कोई user कभी किसी और के notes देख या बदल नहीं सकता। Coroutine handler (<code>-&gt; express::Task&lt;&gt;</code>) हमें server block किए बिना database का <code>co_await</code> करने देता है।</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> notes = express.<span class="tf">Router</span>();
+notes.<span class="tf">use</span>(<span class="tf">expressjwt</span>({ secret: process.env.JWT_SECRET, algorithms: [<span class="ts">&quot;HS256&quot;</span>] }));
+
+notes.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  res.<span class="tf">json</span>(<span class="tk">await</span> Note.<span class="tf">find</span>({ owner: req.auth.id }).<span class="tf">sort</span>(<span class="ts">&quot;-updatedAt&quot;</span>).<span class="tf">lean</span>());
+});
+notes.<span class="tf">post</span>(<span class="ts">&quot;/&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> note = <span class="tk">await</span> Note.<span class="tf">create</span>({ ...noteInput.<span class="tf">parse</span>(req.body), owner: req.auth.id });
+  res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(note);
+});
+notes.<span class="tf">patch</span>(<span class="ts">&quot;/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> note = <span class="tk">await</span> Note.<span class="tf">findOneAndUpdate</span>({ _id: req.params.id, owner: req.auth.id }, noteUpdate.<span class="tf">parse</span>(req.body),
+                                           { <span class="tk">new</span>: <span class="tk">true</span>, runValidators: <span class="tk">true</span> });
+  <span class="tk">if</span> (!note) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Note not found&quot;</span> });
+  res.<span class="tf">json</span>(note);
+});
+notes.<span class="tf">delete</span>(<span class="ts">&quot;/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> r = <span class="tk">await</span> Note.<span class="tf">deleteOne</span>({ _id: req.params.id, owner: req.auth.id });
+  <span class="tk">if</span> (!r.deletedCount) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Note not found&quot;</span> });
+  res.<span class="tf">sendStatus</span>(<span class="tn">204</span>);
+});
+app.<span class="tf">use</span>(<span class="ts">&quot;/notes&quot;</span>, notes);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">auto</span> noteInput = v::<span class="tf">object</span>({
+    {<span class="ts">&quot;title&quot;</span>, v::<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">min</span>(<span class="tn">1</span>).<span class="tf">max</span>(<span class="tn">120</span>).<span class="tf">required</span>()},
+    {<span class="ts">&quot;body&quot;</span>, v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">10000</span>)},
+    {<span class="ts">&quot;tags&quot;</span>, v::<span class="tf">array</span>(v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">20</span>)).<span class="tf">max</span>(<span class="tn">10</span>)},
+});
+<span class="tk">auto</span> noteUpdate = v::<span class="tf">object</span>({
+    {<span class="ts">&quot;title&quot;</span>, v::<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">min</span>(<span class="tn">1</span>).<span class="tf">max</span>(<span class="tn">120</span>)},
+    {<span class="ts">&quot;body&quot;</span>, v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">10000</span>)},
+    {<span class="ts">&quot;tags&quot;</span>, v::<span class="tf">array</span>(v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">20</span>)).<span class="tf">max</span>(<span class="tn">10</span>)},
+});
+
+express::Router <span class="tf">notesRouter</span>(<span class="tk">std</span>::string secret) {
+    express::Router notes;
+    notes.<span class="tf">use</span>(express::<span class="tf">auth</span>({.secret = secret}));
+
+    notes.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">std</span>::string me = express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>();
+        <span class="tk">auto</span> list = <span class="tk">co_await</span> Note.<span class="tf">find</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;owner&quot;</span>, me)).<span class="tf">sort</span>(<span class="ts">&quot;-updatedAt&quot;</span>).<span class="tf">leanAsync</span>();
+        nevla::Value out = nevla::Value::<span class="tf">array</span>();
+        <span class="tk">for</span> (<span class="tk">auto</span> &amp;n : list) out.<span class="tf">push_back</span>(n);
+        res.<span class="tf">json</span>(out);
+    });
+
+    notes.<span class="tf">post</span>(<span class="ts">&quot;/&quot;</span>, express::<span class="tf">validate</span>({.body = noteInput}), [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        nevla::Value data = nevla::Value::<span class="tf">parse</span>(express::<span class="tf">stringify</span>(express::<span class="tf">validated</span>(req)));
+        data[<span class="ts">&quot;owner&quot;</span>] = express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>();
+        <span class="tk">auto</span> note = <span class="tk">co_await</span> Note.<span class="tf">createAsync</span>(data);
+        res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(note.<span class="tf">toJSON</span>());
+    });
+
+    notes.<span class="tf">patch</span>(<span class="ts">&quot;/:id&quot;</span>, express::<span class="tf">validate</span>({.body = noteUpdate}), [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        nevla::Value filter = nevla::<span class="tf">obj</span>(<span class="ts">&quot;_id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>), <span class="ts">&quot;owner&quot;</span>, express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>());
+        nevla::Value changes = nevla::Value::<span class="tf">parse</span>(express::<span class="tf">stringify</span>(express::<span class="tf">validated</span>(req)));
+        <span class="tk">auto</span> note = <span class="tk">co_await</span> nevla::<span class="tf">asyncCall</span>([filter, changes] {
+            <span class="tk">return</span> Note.<span class="tf">findOneAndUpdate</span>(filter, changes, {.returnNew = <span class="tk">true</span>, .runValidators = <span class="tk">true</span>});
+        });
+        <span class="tk">if</span> (!note) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Note not found&quot;</span>);
+        res.<span class="tf">json</span>(note-&gt;<span class="tf">toJSON</span>());
+    });
+
+    notes.<span class="tf">del</span>(<span class="ts">&quot;/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">int64_t</span> n = <span class="tk">co_await</span> Note.<span class="tf">deleteOneAsync</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;_id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>), <span class="ts">&quot;owner&quot;</span>,
+                                                            express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>()));
+        <span class="tk">if</span> (n == <span class="tn">0</span>) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Note not found&quot;</span>);
+        res.<span class="tf">sendStatus</span>(<span class="tn">204</span>);
+    });
+    <span class="tk">return</span> notes;
+}</code></pre></figure></div>
+<h2 id="s-step5"><a class="anchor" href="#s-step5" aria-hidden="true">#</a>कदम 5: सब जोड़ना</h2>
+<p><code>main()</code> <code>.env</code> load करता है, global middleware जोड़ता है, Nevla connect करता है (जो database errors को सही HTTP जवाबों में भी बदलता है) और routes mount करता है। यह पूरी <code>src/main.cc</code> है (कदम 2 से 4 इसके ऊपर)।</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">require</span>(<span class="ts">&quot;dotenv&quot;</span>).<span class="tf">config</span>();
+<span class="tk">const</span> app = <span class="tf">express</span>();
+app.<span class="tf">use</span>(<span class="tf">helmet</span>());
+app.<span class="tf">use</span>(<span class="tf">morgan</span>(<span class="ts">&quot;dev&quot;</span>));
+app.<span class="tf">use</span>(express.<span class="tf">json</span>());
+<span class="tk">await</span> mongoose.<span class="tf">connect</span>(process.env.MONGODB_URI);
+app.<span class="tf">use</span>(<span class="ts">&quot;/notes&quot;</span>, notes);
+app.<span class="tf">use</span>((err, req, res, next) =&gt; res.<span class="tf">status</span>(err.status || <span class="tn">500</span>).<span class="tf">json</span>({ error: err.message }));
+app.<span class="tf">listen</span>(process.env.PORT || <span class="tn">3000</span>);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+<span class="tk">namespace</span> v = express::v;
+
+Model Note = <span class="tf">model</span>(<span class="ts">&quot;Note&quot;</span>, <span class="tf">Schema</span>({
+    {<span class="ts">&quot;title&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">trim</span>().<span class="tf">maxLength</span>(<span class="tn">120</span>)},
+    {<span class="ts">&quot;body&quot;</span>, <span class="tf">String</span>().<span class="tf">def</span>(<span class="ts">&quot;&quot;</span>)},
+    {<span class="ts">&quot;tags&quot;</span>, <span class="tf">Array</span>(<span class="tf">String</span>())},
+    {<span class="ts">&quot;owner&quot;</span>, <span class="tf">Id</span>().<span class="tf">ref</span>(<span class="ts">&quot;User&quot;</span>).<span class="tf">required</span>().<span class="tf">index</span>()},
+}, {.timestamps = <span class="tk">true</span>}));
+Model User = <span class="tf">model</span>(<span class="ts">&quot;User&quot;</span>, <span class="tf">Schema</span>({
+    {<span class="ts">&quot;email&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">unique</span>().<span class="tf">lowercase</span>().<span class="tf">trim</span>()},
+    {<span class="ts">&quot;password&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">select</span>(<span class="tk">false</span>)},
+}, {.timestamps = <span class="tk">true</span>}));
+
+<span class="tk">auto</span> credentials = v::<span class="tf">object</span>({{<span class="ts">&quot;email&quot;</span>, v::<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">lowercase</span>().<span class="tf">email</span>().<span class="tf">required</span>()},
+                              {<span class="ts">&quot;password&quot;</span>, v::<span class="tf">string</span>().<span class="tf">min</span>(<span class="tn">8</span>).<span class="tf">max</span>(<span class="tn">128</span>).<span class="tf">required</span>()}});
+<span class="tk">auto</span> noteInput = v::<span class="tf">object</span>({{<span class="ts">&quot;title&quot;</span>, v::<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">min</span>(<span class="tn">1</span>).<span class="tf">max</span>(<span class="tn">120</span>).<span class="tf">required</span>()},
+                            {<span class="ts">&quot;body&quot;</span>, v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">10000</span>)},
+                            {<span class="ts">&quot;tags&quot;</span>, v::<span class="tf">array</span>(v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">20</span>)).<span class="tf">max</span>(<span class="tn">10</span>)}});
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::env::<span class="tf">load</span>();
+    <span class="tk">std</span>::string secret = express::env::<span class="tf">require</span>(<span class="ts">&quot;JWT_SECRET&quot;</span>);
+
+    express::App app;
+    app.<span class="tf">use</span>(express::<span class="tf">helmet</span>());
+    app.<span class="tf">use</span>(express::<span class="tf">logger</span>(<span class="ts">&quot;dev&quot;</span>));
+    app.<span class="tf">use</span>(express::<span class="tf">json</span>());
+    express::nv::<span class="tf">use</span>(app, express::env::<span class="tf">get</span>(<span class="ts">&quot;MONGODB_URI&quot;</span>, <span class="ts">&quot;memory://notes&quot;</span>));
+
+    app.<span class="tf">post</span>(<span class="ts">&quot;/auth/signup&quot;</span>, express::<span class="tf">validate</span>({.body = credentials}), [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        express::Json body = express::<span class="tf">validated</span>(req);
+        <span class="tk">std</span>::string hash = <span class="tk">co_await</span> express::hash::<span class="tf">makeAsync</span>(body[<span class="ts">&quot;password&quot;</span>].<span class="tf">asString</span>());
+        <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">createAsync</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, body[<span class="ts">&quot;email&quot;</span>].<span class="tf">asString</span>(), <span class="ts">&quot;password&quot;</span>, hash));
+        res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, user.<span class="tf">id</span>()));
+    });
+    app.<span class="tf">post</span>(<span class="ts">&quot;/auth/login&quot;</span>, express::<span class="tf">validate</span>({.body = credentials}), [secret](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        express::Json body = express::<span class="tf">validated</span>(req);
+        <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findOne</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, body[<span class="ts">&quot;email&quot;</span>].<span class="tf">asString</span>())).<span class="tf">select</span>(<span class="ts">&quot;+password&quot;</span>).<span class="tf">execAsync</span>();
+        <span class="tk">bool</span> ok = user &amp;&amp; <span class="tk">co_await</span> express::hash::<span class="tf">verifyAsync</span>(body[<span class="ts">&quot;password&quot;</span>].<span class="tf">asString</span>(), user-&gt;get&lt;<span class="tk">std</span>::string&gt;(<span class="ts">&quot;password&quot;</span>));
+        <span class="tk">if</span> (!ok) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">401</span>, <span class="ts">&quot;Wrong email or password&quot;</span>);
+        res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;token&quot;</span>, express::jwt::<span class="tf">sign</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, user-&gt;<span class="tf">id</span>()), secret, {.expiresIn = <span class="ts">&quot;7d&quot;</span>})));
+    });
+
+    express::Router notes;
+    notes.<span class="tf">use</span>(express::<span class="tf">auth</span>({.secret = secret}));
+    notes.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> list = <span class="tk">co_await</span> Note.<span class="tf">find</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;owner&quot;</span>, express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>())).<span class="tf">sort</span>(<span class="ts">&quot;-updatedAt&quot;</span>).<span class="tf">leanAsync</span>();
+        nevla::Value out = nevla::Value::<span class="tf">array</span>();
+        <span class="tk">for</span> (<span class="tk">auto</span> &amp;n : list) out.<span class="tf">push_back</span>(n);
+        res.<span class="tf">json</span>(out);
+    });
+    notes.<span class="tf">post</span>(<span class="ts">&quot;/&quot;</span>, express::<span class="tf">validate</span>({.body = noteInput}), [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        nevla::Value data = nevla::Value::<span class="tf">parse</span>(express::<span class="tf">stringify</span>(express::<span class="tf">validated</span>(req)));
+        data[<span class="ts">&quot;owner&quot;</span>] = express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>();
+        <span class="tk">auto</span> note = <span class="tk">co_await</span> Note.<span class="tf">createAsync</span>(data);
+        res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(note.<span class="tf">toJSON</span>());
+    });
+    notes.<span class="tf">del</span>(<span class="ts">&quot;/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">int64_t</span> n = <span class="tk">co_await</span> Note.<span class="tf">deleteOneAsync</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;_id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>), <span class="ts">&quot;owner&quot;</span>, express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>()));
+        <span class="tk">if</span> (n == <span class="tn">0</span>) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Note not found&quot;</span>);
+        res.<span class="tf">sendStatus</span>(<span class="tn">204</span>);
+    });
+    app.<span class="tf">use</span>(<span class="ts">&quot;/notes&quot;</span>, notes);
+
+    <span class="tk">auto</span> port = express::process.env[<span class="ts">&quot;PORT&quot;</span>] || <span class="tn">3000</span>;
+    app.<span class="tf">listen</span>(port);
+}</code></pre></figure></div>
+<h2 id="s-step6"><a class="anchor" href="#s-step6" aria-hidden="true">#</a>कदम 6: आज़माएँ</h2><figure class="code" data-lang="bash"><div class="code-head"><span>टर्मिनल</span></div><pre><code><span class="tk">curl</span> -s -X POST localhost:<span class="tn">3000</span>/auth/signup -H <span class="ts">&#x27;Content-Type: application/json&#x27;</span> -d <span class="ts">&#x27;{&quot;email&quot;:&quot;Asha@X.in&quot;,&quot;password&quot;:&quot;longpassword&quot;}&#x27;</span>
+TOKEN=$(<span class="tk">curl</span> -s -X POST localhost:<span class="tn">3000</span>/auth/login -H <span class="ts">&#x27;Content-Type: application/json&#x27;</span> \
+        -d <span class="ts">&#x27;{&quot;email&quot;:&quot;asha@x.in&quot;,&quot;password&quot;:&quot;longpassword&quot;}&#x27;</span> | sed <span class="ts">&#x27;s/.*&quot;token&quot;:&quot;\([^&quot;]*\)&quot;.*/\1/&#x27;</span>)
+<span class="tk">curl</span> -s -X POST localhost:<span class="tn">3000</span>/notes -H <span class="ts">&quot;Authorization: Bearer $TOKEN&quot;</span> -H <span class="ts">&#x27;Content-Type: application/json&#x27;</span> \
+     -d <span class="ts">&#x27;{&quot;title&quot;:&quot;  Buy milk &quot;,&quot;tags&quot;:[&quot;home&quot;]}&#x27;</span>
+<span class="tk">curl</span> -s localhost:<span class="tn">3000</span>/notes -H <span class="ts">&quot;Authorization: Bearer $TOKEN&quot;</span>
+<span class="tk">curl</span> -s localhost:<span class="tn">3000</span>/notes                                   <span class="tc"># 401: no token</span>
+<span class="tk">curl</span> -s -X POST localhost:<span class="tn">3000</span>/notes -H <span class="ts">&quot;Authorization: Bearer $TOKEN&quot;</span> -H <span class="ts">&#x27;Content-Type: application/json&#x27;</span> -d <span class="ts">&#x27;{}&#x27;</span>   <span class="tc"># 400</span></code></pre></figure><figure class="code" data-lang="json"><div class="code-head"><span>आउटपुट</span></div><pre><code>{<span class="ts">&quot;id&quot;</span>:<span class="ts">&quot;6aff...&quot;</span>}
+{<span class="ts">&quot;_id&quot;</span>:<span class="ts">&quot;6aff...&quot;</span>,<span class="ts">&quot;tags&quot;</span>:[<span class="ts">&quot;home&quot;</span>],<span class="ts">&quot;title&quot;</span>:<span class="ts">&quot;Buy milk&quot;</span>,<span class="ts">&quot;owner&quot;</span>:<span class="ts">&quot;6aff...&quot;</span>,<span class="ts">&quot;body&quot;</span>:<span class="ts">&quot;&quot;</span>,<span class="ts">&quot;createdAt&quot;</span>:<span class="ts">&quot;...&quot;</span>,<span class="ts">&quot;updatedAt&quot;</span>:<span class="ts">&quot;...&quot;</span>,<span class="ts">&quot;__v&quot;</span>:<span class="tn">0</span>}
+[{<span class="ts">&quot;_id&quot;</span>:<span class="ts">&quot;6aff...&quot;</span>,<span class="ts">&quot;tags&quot;</span>:[<span class="ts">&quot;home&quot;</span>],<span class="ts">&quot;title&quot;</span>:<span class="ts">&quot;Buy milk&quot;</span>,...}]
+{<span class="ts">&quot;error&quot;</span>:<span class="ts">&quot;No authorization token was found&quot;</span>}
+{<span class="ts">&quot;error&quot;</span>:<span class="ts">&quot;Validation failed&quot;</span>,<span class="ts">&quot;errors&quot;</span>:{<span class="ts">&quot;title&quot;</span>:<span class="ts">&quot;is required&quot;</span>}}</code></pre></figure>
+<h2 id="s-step7"><a class="anchor" href="#s-step7" aria-hidden="true">#</a>कदम 7: आपको मुफ़्त में क्या मिला</h2>
+<ul><li>Validator और schema की वजह से e-mail lower-case में store होता है और title trim होता है।</li><li>उसी e-mail से दूसरा sign-up <code>409</code> जवाब देता है (unique index + <code>express::nv::use</code>)।</li><li>गायब या expired token <code>401</code>, खराब body <code>400</code>, अनजान note <code>404</code> जवाब देता है।</li><li>Passwords argon2id hashes हैं, कभी लौटाए नहीं जाते (<code>select(false)</code>)।</li><li>हर धीमा operation (hashing, database) IO threads से अलग चलता है, इसलिए load में भी server तेज़ रहता है।</li></ul>
+<h2 id="s-next"><a class="anchor" href="#s-next" aria-hidden="true">#</a>यहाँ से आगे कहाँ</h2>
+<div class="cards"><a class="card" href="testing.html"><span class="card-t">Tests</span><span class="card-x">यह सब अपने आप check करें</span></a><a class="card" href="project-structure.html"><span class="card-t">Project structure</span><span class="card-x">main.cc को models, routes, controllers में बाँटें</span></a><a class="card" href="deployment.html"><span class="card-t">Deployment</span><span class="card-x">release build, systemd, Nginx, Docker</span></a><a class="card" href="nevla.html#s-connect"><span class="card-t">असली MongoDB</span><span class="card-x">MONGODB_URI=mongodb://127.0.0.1:27017/notes set करें</span></a></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">सोर्स कोड: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="cpp-for-js.html"><span>पिछला</span>JS developers के लिए C++</a><a class="pn next" href="concepts.html"><span>अगला</span>यह कैसे काम करता है</a></div>
+  </main>
+  <nav class="toc" aria-label="इस पेज पर"><p>इस पेज पर</p><ul><li><a href="#s-step1">कदम 1: packages</a></li><li><a href="#s-step2">कदम 2: model</a></li><li><a href="#s-step3">कदम 3: sign-up और login</a></li><li><a href="#s-step4">कदम 4: notes के routes</a></li><li><a href="#s-step5">कदम 5: सब जोड़ना</a></li><li><a href="#s-step6">कदम 6: आज़माएँ</a></li><li><a href="#s-step7">कदम 7: आपको मुफ़्त में क्या मिला</a></li><li><a href="#s-next">यहाँ से आगे कहाँ</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/tutorial.html" lang="en">English</a> · <a href="../hinglish/tutorial.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/tutorial.html" lang="hi">हिन्दी</a> · <a href="../bn/tutorial.html" lang="bn">বাংলা</a> · <a href="../zh/tutorial.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/tutorial.html" lang="es">Español</a> · <a href="../ar/tutorial.html" lang="ar">العربية</a> · <a href="../fr/tutorial.html" lang="fr">Français</a> · <a href="../pt/tutorial.html" lang="pt-BR">Português</a> · <a href="../ru/tutorial.html" lang="ru">Русский</a> · <a href="../ja/tutorial.html" lang="ja">日本語</a> · <a href="../id/tutorial.html" lang="id">Bahasa Indonesia</a></p>
+  <p>ये पैकेज Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon और node-telegram-bot-api से प्रेरित हैं। ये स्वतंत्र प्रोजेक्ट हैं और उनसे जुड़े हुए नहीं हैं।</p>
+  <p>निर्माता: Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="कॉपी" data-copied="कॉपी हो गया"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+ "title": "Cookie dan cookie bertanda tangan: express::cookieParser()",
+ "nav": "Cookie (cookie-parser)",
+ "summary": "Membaca cookie, cookie bertanda tangan (anti-manipulasi), rotasi secret, dan helper cookieSign / cookieUnsign. Tanda tangannya kompatibel byte demi byte dengan cookie-parser milik Node.",
+ "intro": "Cookie biasa tidak memerlukan middleware di Express++: [req.cookie()](page:req#cookie) dan [res.cookie()](page:res#cookie) langsung bekerja. `cookieParser` diperlukan untuk cookie **bertanda tangan**: nilai dengan tanda tangan HMAC-SHA256, sehingga pengguna tidak bisa mengubah `uid=42` menjadi `uid=1` di browser. Formatnya sama dengan `cookie-parser` / `cookie-signature` milik Node, sehingga aplikasi Node dan aplikasi Express++ dengan secret yang sama bisa membaca cookie satu sama lain.",
+ "notSecret": "Cookie bertanda tangan **tidak terenkripsi**: pengguna bisa membaca nilainya, hanya tidak bisa mengubahnya. Jangan taruh rahasia di cookie. Untuk sesi login gunakan cookie `httpOnly` dengan id sesi acak atau [JWT](page:jwt).",
+ "cookieParser.d1": "Memverifikasi cookie bertanda tangan di setiap request dan mengaktifkan `res.cookie(..., {.sign = true})`. Setelahnya cookie bertanda tangan yang valid ada di [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies), dan dihapus dari `req.cookies()` (seperti Express). Simpan secret di `.env`.",
+ "rotation.d1": "Dengan sebuah daftar, cookie baru ditandatangani dengan secret **pertama** dan cookie yang ditandatangani dengan **salah satu** dari mereka diterima. Untuk mengganti secret tanpa membuat semua orang logout: taruh yang baru di depan, pertahankan yang lama sampai cookie lama kedaluwarsa, lalu hapus.",
+ "cookieSign.d1": "Fungsi penandatanganan saja (Node: `sign` dan `unsign` dari `cookie-signature`). `cookieSign(\"42\", s)` mengembalikan `\"42.<signature>\"`. `cookieUnsign` mengembalikan nilainya, atau `std::nullopt` jika tanda tangan tidak cocok. Perbandingannya constant-time. Gunakan untuk nilai bertanda tangan di URL (link berhenti berlangganan) atau antar-layanan.",
+ "s-format": "Apa yang dikirim lewat jaringan",
+ "format": "Cookie bertanda tangan disimpan sebagai `s:` + nilai + `.` + HMAC-SHA256 base64 (tanpa padding `=`), di-URL-encode. Misalnya `uid=s%3A42.Qx3f...`. Cookie yang diawali `s:` tetapi tanda tangannya salah juga dibuang dari `req.cookies()`, sehingga kode tidak pernah membaca nilai yang dimanipulasi secara tidak sengaja.",
+ "s-table": "Perbandingan cepat",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (opsional)"
+}

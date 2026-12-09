@@ -1,0 +1,197 @@
+title: Working with JSON
+nav: JSON
+summary: express::Json, express::obj(), express::arr(), parseJson() and stringify(): how to build, read and change JSON in C++ when you are used to JavaScript objects.
+group: core
+repo: expresspp
+check: main
+
+:: p intro
+In JavaScript JSON is just objects and arrays. C++ is statically typed, so Express++ uses one type for "any JSON value": `express::Json`, which is `Json::Value` from the **jsoncpp** library that Drogon already uses. The same type appears in [axiospp](page:axiospp), [socketiopp](page:socketiopp), [bullmqpp](page:bullmqpp) and the [Telegram bot](page:telegram), so you learn it once.
+
+:: h2 s-build
+Building JSON
+
+:: api obj | express::obj(key, value, ...)
+```sig
+template <class... A> express::Json obj(A &&...keyValuePairs)
+```
+Builds a JSON object from alternating keys and values. Values can be strings, numbers, `bool`, `nullptr`, other `Json` values (nested objects / arrays), or anything with a `.toJson()` method (Nevla documents). Keys must be strings, and the number of arguments must be even (a compile error otherwise).
+```js
+const user = { id: 7, name: "Asha", admin: true, address: { city: "Durgapur" }, manager: null };
+```
+```cpp
+express::Json user = express::obj(
+    "id", 7,
+    "name", "Asha",
+    "admin", true,
+    "address", express::obj("city", "Durgapur"),
+    "manager", nullptr);
+```
+
+:: api arr | express::arr(items...)
+```sig
+template <class... A> express::Json arr(A &&...items)
+```
+Builds a JSON array. Items can be of different types, like in JavaScript.
+```js
+const list = [1, "two", 3.5, { four: 4 }];
+const empty = [];
+```
+```cpp
+express::Json list = express::arr(1, "two", 3.5, express::obj("four", 4));
+express::Json empty = express::arr();
+```
+
+:: note why
+Why not write `{{"id", 7}, {"name", "Asha"}}` with braces? You can use jsoncpp directly, but brace lists inside a `co_await` expression crash GCC 13 (an internal compiler error). `obj()` and `arr()` take plain arguments, so they always compile. Nevla, axiospp, socketiopp, bullmqpp and the Telegram package have the same helpers (`nevla::obj`, `axios::obj` ...).
+
+:: api build-loop | Building in a loop
+```sig
+express::Json o(Json::objectValue);   // {}
+express::Json a(Json::arrayValue);    // []
+o["key"] = value;   a.append(value);
+```
+When the shape depends on data, start with an empty object or array and fill it.
+```js
+const out = [];
+for (const p of products) out.push({ name: p.name, price: p.price * 1.18 });
+const byId = {};
+for (const p of products) byId[p.id] = p.name;
+```
+```cpp
+struct Product { std::string id, name; double price; };
+std::vector<Product> products = {{"p1", "Pen", 10}, {"p2", "Book", 250}};
+
+express::Json out(Json::arrayValue);
+for (const auto &p : products) out.append(express::obj("name", p.name, "price", p.price * 1.18));
+
+express::Json byId(Json::objectValue);
+for (const auto &p : products) byId[p.id] = p.name;
+```
+
+:: h2 s-read
+Reading JSON
+
+:: api read | Reading values
+```sig
+v["key"]  v[0]                          // child (null if missing, for const values)
+v.asString() v.asInt() v.asInt64() v.asDouble() v.asBool()
+v.get("key", default)                   // child or a default
+v.isMember("key")  v.isNull()  v.isString()  v.isInt()  v.isNumeric()  v.isBool()  v.isArray()  v.isObject()
+v.size()  v.getMemberNames()
+```
+Read with `[]` and convert with `as...()`. Reading a missing key from a `const Json &` gives a null value (no exception), like `undefined` in JavaScript. Converting a value of the wrong type (for example `asInt()` on `"abc"`) **throws** `Json::LogicError`, which becomes a 500 in a handler, so check types first or use [validate](page:validate).
+- Writing `v["key"]` on a **non-const** value creates the key. Use `isMember("key")` to test without creating it.
+```js
+const body = { name: "Asha", age: 21, tags: ["a", "b"] };
+const name = body.name;
+const age = body.age ?? 18;
+const hasEmail = "email" in body;
+for (const t of body.tags) console.log(t);
+for (const [k, v] of Object.entries(body)) console.log(k, v);
+```
+```cpp
+express::Json body = express::parseJson(R"({"name": "Asha", "age": 21, "tags": ["a", "b"]})");
+std::string name = body["name"].asString();
+int age = body.get("age", 18).asInt();
+bool hasEmail = body.isMember("email");
+for (const auto &t : body["tags"]) std::cout << t.asString() << "\n";
+for (const auto &k : body.getMemberNames()) std::cout << k << " = " << body[k] << "\n";
+```
+
+:: h2 s-text
+Text ↔ JSON
+
+:: api parseJson | express::parseJson(text)
+```sig
+express::Json parseJson(std::string_view text)
+```
+Parses JSON text. Throws `std::runtime_error` (message starts with `Express++: invalid JSON:`) when the text is not valid JSON, like `JSON.parse` throws `SyntaxError`.
+```js
+try {
+  const cfg = JSON.parse(text);
+} catch (e) {
+  console.error("bad config", e.message);
+}
+```
+```cpp
+std::string text = R"({"port": 3000})";
+try {
+    express::Json cfg = express::parseJson(text);
+    std::cout << cfg["port"].asInt() << "\n";
+} catch (const std::exception &e) {
+    std::cerr << "bad config " << e.what() << "\n";
+}
+```
+
+:: api stringify | express::stringify(value, pretty = false)
+```sig
+std::string stringify(const express::Json &v, bool pretty = false)
+```
+Turns JSON into text. `pretty = true` indents with two spaces. Non-ASCII text (Hindi, emoji ...) is written as UTF-8, not as `\u` escapes.
+```js
+JSON.stringify(user);            // compact
+JSON.stringify(user, null, 2);   // pretty
+```
+```cpp
+express::Json user = express::obj("name", "आशा", "age", 21);
+std::string compact = express::stringify(user);        // {"age":21,"name":"आशा"}
+std::string pretty = express::stringify(user, true);
+```
+- jsoncpp keeps object keys **sorted by name**, not in insertion order. If order matters to you (it rarely does for an API), use [nevla::Value](page:nevla#s-value), which keeps insertion order.
+
+:: api toJsonValue | express::toJsonValue(x)
+```sig
+template <class T> express::Json toJsonValue(T &&v)
+```
+Converts one C++ value to `Json` with the same rules `obj()` and `arr()` use: `bool`, integers, floating point, strings, `nullptr`, `Json`, and types with `.toJson()`. Other types are a compile error (so you notice right away).
+```js
+const v = JSON.parse(JSON.stringify(x));
+```
+```cpp
+express::Json n = express::toJsonValue(42);
+express::Json s = express::toJsonValue(std::string("hi"));
+```
+
+:: h2 s-struct
+Your own structs
+
+:: p struct
+For your own types write a small function that returns `express::Json`, or give the struct a `toJson()` member that returns JSON text. Then `res.json(x)` and `obj(..., x)` accept it directly.
+
+```js
+class Point { constructor(x, y) { this.x = x; this.y = y; } toJSON() { return { x: this.x, y: this.y }; } }
+res.json(new Point(1, 2));
+```
+```cpp check=file
+#include <express/express.hpp>
+
+struct Point {
+    double x, y;
+    std::string toJson() const { return express::stringify(express::obj("x", x, "y", y)); }
+};
+
+int main() {
+    express::App app;
+    app.get("/p", [](express::Req, express::Res res) { res.json(Point{1, 2}); });
+    express::Json both = express::obj("a", Point{1, 2}, "b", Point{3, 4});
+}
+```
+
+:: h2 s-table
+Quick comparison
+
+:: table cmp
+| JavaScript | Express++ (C++) |
+|---|---|
+| `{ a: 1, b: "x" }` | `express::obj("a", 1, "b", "x")` |
+| `[1, 2, 3]` | `express::arr(1, 2, 3)` |
+| `{}` / `[]` | `express::Json(Json::objectValue)` / `express::Json(Json::arrayValue)` |
+| `o.a` | `o["a"].asInt()` |
+| `o.a ?? 5` | `o.get("a", 5).asInt()` |
+| `"a" in o` | `o.isMember("a")` |
+| `o.a = 2` | `o["a"] = 2` |
+| `delete o.a` | `o.removeMember("a")` |
+| `arr.push(x)` / `arr.length` | `arr.append(x)` / `arr.size()` |
+| `Object.keys(o)` | `o.getMemberNames()` |
+| `JSON.parse(t)` / `JSON.stringify(o)` | `express::parseJson(t)` / `express::stringify(o)` |

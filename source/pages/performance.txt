@@ -1,0 +1,62 @@
+title: Performance
+nav: Performance
+summary: Measured numbers: Express++ against Node.js Express and pure Drogon on the same machine, requests per second and memory, what fast routes add, and practical advice for making a real API fast.
+group: more
+repo: expresspp-bench
+check: none
+
+:: p intro
+All numbers on this page were measured on the same small cloud VM (2 cores), with the server pinned to **one** core and the load generator `wrk` (100 connections, 6 seconds) on the other, so every server gets exactly one CPU. On real hardware with more cores Express++ uses all of them automatically, while Node.js needs `cluster` / pm2 for that. The code is in the [expresspp-bench](https://github.com/Araham7/expresspp-bench) repository.
+
+:: table vsNode num
+Express++ and Node.js Express (both one core, Node with `NODE_ENV=production`, Express 4):
+| Endpoint | Node.js Express | Express++ (normal route) | Express++ (fast route) |
+|---|---|---|---|
+| plain text | 12.6k req/s | 101k req/s | 154k req/s |
+| JSON | 11.9k req/s | 65k req/s | 92k req/s |
+| `/users/:id` (param + JSON) | 14.4k req/s | 44k req/s | 51k req/s |
+| memory under load (RSS) | 131 MB | 16 MB | 16 MB |
+
+:: table vsDrogon num
+Express++ and pure Drogon (the framework underneath):
+| Endpoint | pure Drogon | Express++ normal | Express++ fast |
+|---|---|---|---|
+| plain text | 162k | 98k | 154k |
+| JSON | 73k | 65k | 92k |
+| `/users/:id` | 50k | 44k | 51k |
+| POST echo (JSON body) | 38k | 35k | |
+| JWT-protected route | 36k | 32k | |
+| Nevla query (`memory://`) | 7.3k | 7.4k | |
+
+:: h2 s-read
+How to read these numbers
+
+:: list read
+- These are **framework overhead** numbers: almost no work happens inside the handlers. They show how much a framework costs per request, not how fast your app will be.
+- Express++ normal routes cost a little more than pure Drogon because of the middleware chain, `Req` / `Res` objects and error handling. [Fast routes](page:fast) remove that for hot endpoints.
+- As soon as a request does real work (the database row above), the framework hardly matters: Drogon and Express++ are equal. The database, the network and your own code dominate.
+- Compared with Node.js the gap per core is large (several times the throughput, about one eighth of the memory), and it grows with more cores because Express++ needs no extra processes.
+
+:: h2 s-tips
+Making a real API fast
+
+:: ol tips
+- **Release build.** A debug build can be several times slower. `cmake -DCMAKE_BUILD_TYPE=Release`.
+- **Never block an IO thread.** Use `co_await` with the `...Async()` methods, [offload](page:offload) for heavy work, [bullmqpp](page:bullmqpp) for slow jobs.
+- **Indexes.** Most slow endpoints are a missing MongoDB index. Turn on the [slow query log](page:nevla-advanced#slowQuery) and check queries with [plan()](page:nevla-aggregate#explain).
+- **lean() for reads.** `lean()` / `leanAsync()` skip building documents when you only send data out.
+- **Select less.** `.select("name email")` sends less data from MongoDB and to the client.
+- **Cache hot reads.** [Model.cache()](page:nevla-advanced#cache) for `findById`, or your own cache for computed answers.
+- **Batch writes.** Thousands of inserts per second: the [batch writer](page:nevla-advanced#batch).
+- **Fast routes** for the few endpoints with the most traffic (health checks, sensor ingestion), after you have measured.
+- **Keep middleware lean.** Every global middleware runs for every request; mount the expensive ones only where they are needed (`app.use("/api", ...)`).
+
+:: h2 s-measure
+Measure yourself
+
+```bash
+git clone https://github.com/Araham7/expresspp-bench && cd expresspp-bench
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+./run.sh                                          # CSV: server, route, req/s, p50, p99
+wrk -t2 -c100 -d10s http://127.0.0.1:8002/json    # any single endpoint
+```

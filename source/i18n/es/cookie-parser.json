@@ -1,0 +1,16 @@
+{
+ "title": "Cookies y cookies firmadas: express::cookieParser()",
+ "nav": "Cookies (cookie-parser)",
+ "summary": "Leer cookies, cookies firmadas (a prueba de manipulaciones), rotación de secretos y los helpers cookieSign / cookieUnsign. Las firmas son compatibles byte a byte con el cookie-parser de Node.",
+ "intro": "Las cookies normales no necesitan middleware en Express++: [req.cookie()](page:req#cookie) y [res.cookie()](page:res#cookie) funcionan de inmediato. `cookieParser` sirve para las cookies **firmadas**: valores con una firma HMAC-SHA256, para que un usuario no pueda cambiar `uid=42` por `uid=1` en su navegador. El formato es el mismo que el de `cookie-parser` / `cookie-signature` de Node, así que una app Node y una app Express++ con el mismo secreto pueden leer las cookies de la otra.",
+ "notSecret": "Una cookie firmada **no está cifrada**: el usuario puede leer el valor, solo que no puede cambiarlo. No pongas secretos en cookies. Para sesiones de login usa un id de sesión aleatorio o una cookie `httpOnly` con un [JWT](page:jwt).",
+ "cookieParser.d1": "Verifica las cookies firmadas en cada petición y habilita `res.cookie(..., {.sign = true})`. Después, las cookies firmadas válidas están en [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies), y se quitan de `req.cookies()` (como en Express). Guarda el secreto en `.env`.",
+ "rotation.d1": "Con una lista, las cookies nuevas se firman con el **primer** secreto y se aceptan las cookies firmadas con **cualquiera** de ellos. Para cambiar el secreto sin cerrar la sesión de todos: pon el nuevo primero, conserva el viejo hasta que caduquen las cookies antiguas y luego quítalo.",
+ "cookieSign.d1": "Las funciones de firma por sí solas (Node: `sign` y `unsign` de `cookie-signature`). `cookieSign(\"42\", s)` devuelve `\"42.<signature>\"`. `cookieUnsign` devuelve el valor, o `std::nullopt` si la firma no coincide. La comparación es de tiempo constante. Úsalas para valores firmados en URLs (enlaces para darse de baja) o entre servicios.",
+ "s-format": "Qué viaja por la red",
+ "format": "Una cookie firmada se guarda como `s:` + valor + `.` + HMAC-SHA256 en base64 (sin relleno `=`), codificado en URL. Por ejemplo `uid=s%3A42.Qx3f...`. Una cookie que empieza por `s:` pero tiene una firma incorrecta también se quita de `req.cookies()`, para que el código no lea por error un valor manipulado.",
+ "s-table": "Comparación rápida",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (optional)"
+}

@@ -1,0 +1,343 @@
+title: The expresspp CLI: npm for C++
+nav: expresspp CLI
+summary: Create projects, add and remove packages with version ranges, lock exact versions, build, run, hot-reload and check your machine, with commands you already know from npm. Every command and every file explained.
+group: tools
+repo: expresspp-cli
+check: none
+
+:: p intro
+C++ has no npm: normally you clone libraries, build them, install them and write `find_package` lines by hand. The `expresspp` command does that for you. Packages are downloaded from GitHub at an exact version, built **once** into a shared cache, and wired into your CMake project with a single include. The project file is `expresspp.json` (your `package.json`) and the lock file `expresspp-lock.json` (your `package-lock.json`).
+
+:: table npm
+| npm | expresspp |
+|---|---|
+| `npx create-...` / `npm init` | `expresspp init my-app` |
+| `npm install` / `npm i` | `expresspp install` / `expresspp i` |
+| `npm ci` | `expresspp ci` |
+| `npm install axios` | `expresspp add axiospp` |
+| `npm install -D nodemon` | `expresspp add -D nodemonpp` |
+| `npm uninstall axios` | `expresspp remove axiospp` |
+| `npm update` | `expresspp update` |
+| `npm outdated` | `expresspp outdated` |
+| `npm ls` | `expresspp list` |
+| `npm run build` / `npm start` / `npm test` | `expresspp build` / `expresspp start` / `expresspp test` |
+| `npm run dev` | `expresspp dev` |
+| `npm search` / `npm view axios` | `expresspp search` / `expresspp info axiospp` |
+| `node_modules/` | `.expresspp/` + the shared store `~/.cache/expresspp/store` |
+
+:: h2 s-install
+Installing the CLI
+
+:: p installCli
+You need `git`, `cmake` and a C++20 compiler (g++ 13 or newer). Linux only for now (Ubuntu / Debian are tested).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Araham7/expresspp-cli/main/install.sh | bash   # -> ~/.local/bin/expresspp
+expresspp doctor      # what is missing on this machine
+expresspp setup       # install the missing system libraries with apt (asks first)
+```
+```bash
+# or by hand
+git clone https://github.com/Araham7/expresspp-cli.git && cd expresspp-cli
+cmake -S . -B build && cmake --build build -j && sudo cmake --install build
+```
+
+:: h2 s-project
+Projects
+
+:: api init | expresspp init [name] [--template minimal|starter] [--no-install] [--no-git]
+```sig
+expresspp init my-app
+expresspp init shop --template starter
+expresspp init . --no-install
+```
+Creates a project folder, writes the files, runs `git init` and installs the packages. `minimal` (default) is a hello-world Express++ server with a fast route and hot reload. `starter` is a complete backend: auth with JWT, users and posts with Nevla, Socket.IO, a job queue, e-mail, a Telegram bot, tests and a Dockerfile (see [Project structure](page:project-structure)). `.` uses the current folder.
+```bash
+npx express-generator my-app
+npm create vite@latest
+```
+```bash
+expresspp init my-app
+cd my-app && expresspp dev
+```
+```text label=@out
+my-app/
+├── expresspp.json        # package.json
+├── expresspp-lock.json   # package-lock.json (commit it)
+├── CMakeLists.txt        # includes .expresspp/deps.cmake, links expresspp_deps
+├── src/main.cc
+├── .env  .env.example  .gitignore  README.md
+└── .expresspp/           # like node_modules (not in git)
+```
+
+:: api install | expresspp install / expresspp i
+```sig
+expresspp install
+```
+Installs everything listed in `expresspp.json` and writes `expresspp-lock.json`. Versions already in the lock file are kept when they still fit the ranges; new packages are resolved to the newest matching version. Dependencies of packages come automatically (`cpp-telegram-bot-api` brings `axiospp`). Afterwards `.expresspp/deps.cmake` is up to date and you can build.
+```bash
+npm install
+```
+```bash
+expresspp install
+```
+
+:: api ci | expresspp ci
+```sig
+expresspp ci
+```
+Installs **exactly** what the lock file says and changes nothing. If the lock file does not match `expresspp.json`, it stops with an error. Use it on build servers, in Docker images and for production, so every machine gets the same code.
+- The lock file stores the git **commit** of every version. If somebody moves a version tag to another commit on GitHub, installation stops: a protection against tampered releases.
+```bash
+npm ci
+```
+```bash
+expresspp ci
+```
+
+:: h2 s-packages
+Packages
+
+:: api add | expresspp add <pkg[@range]>... [-D]
+```sig
+expresspp add axiospp
+expresspp add nevla@^0.5.0 "expresspp@~0.5.0"
+expresspp add -D nodemonpp
+```
+Adds packages to `expresspp.json` (with `^` and the newest version unless you give a range) and installs them. `-D` / `--dev` puts it into `devDependencies`; tools like `nodemonpp` go there automatically. If anything fails (no version matches, a build error), `expresspp.json` is restored as it was. Typing the npm name gives a hint: `expresspp add axios` → "did you mean axiospp?".
+```bash
+npm install axios
+npm install mongoose@^8
+npm install -D nodemon
+```
+```bash
+expresspp add axiospp
+expresspp add nevla@^0.5.0
+expresspp add -D nodemonpp
+```
+
+:: api remove | expresspp remove <pkg>... / expresspp rm
+```sig
+expresspp remove axiospp
+```
+Removes packages from `expresspp.json` and the lock file and updates `deps.cmake`. The cached build stays in the store for other projects.
+```bash
+npm uninstall axios
+```
+```bash
+expresspp remove axiospp
+```
+
+:: api update | expresspp update [pkg...]
+```sig
+expresspp update
+expresspp update axiospp
+```
+Moves packages to the newest version their range allows and rewrites the lock file. It never jumps outside the range: to go from `^0.4` to `0.5`, change the range (`expresspp add expresspp@^0.5.0`).
+```bash
+npm update
+npm update axios
+```
+```bash
+expresspp update
+expresspp update axiospp
+```
+
+:: api outdated | expresspp outdated / expresspp list
+```sig
+expresspp outdated      # Package  Current  Wanted  Latest
+expresspp list          # installed tree with dependencies
+```
+`outdated` shows what you have, what your range allows, and the newest release. `list` (or `ls`) shows the installed packages and their dependencies.
+```bash
+npm outdated
+npm ls
+```
+```bash
+expresspp outdated
+expresspp list
+```
+
+:: api search | expresspp search [text] / expresspp info <pkg>
+```sig
+expresspp search
+expresspp search mail
+expresspp info nevla
+```
+`search` lists the available packages and the npm package each one mirrors. `info` shows description, versions, dependencies and the repository.
+```bash
+npm search mongoose
+npm view mongoose
+```
+```bash
+expresspp search mongo
+expresspp info nevla
+```
+
+:: table pkgs
+Packages in the registry:
+| Package | Mirrors (npm) | What it is |
+|---|---|---|
+| `expresspp` | `express` + helmet, cors, morgan, multer, jsonwebtoken, dotenv ... | the web framework |
+| `nevla` | `mongoose` | MongoDB ODM |
+| `axiospp` | `axios` | HTTP client |
+| `nodemailerpp` | `nodemailer` | e-mail over SMTP |
+| `socketiopp` | `socket.io` | real-time server |
+| `bullmqpp` | `bullmq` | job queues |
+| `cpp-telegram-bot-api` | `node-telegram-bot-api` | Telegram bots |
+| `nodemonpp` | `nodemon` | rebuild + restart on save (a tool) |
+
+:: h2 s-scripts
+Scripts
+
+:: api run | expresspp run <script> / build / start / test / dev
+```sig
+expresspp run <script> [args...]
+expresspp build | expresspp start | expresspp test
+expresspp dev
+```
+Runs a command from `"scripts"` in `expresspp.json`, like `npm run`. `build`, `start` and `test` are shortcuts. `dev` starts [nodemonpp](page:nodemonpp): build, run, and rebuild + restart on every save.
+```json
+{
+  "scripts": {
+    "build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j",
+    "start": "./build/server",
+    "test": "cmake --build build && ctest --test-dir build --output-on-failure",
+    "dev": "nodemonpp",
+    "seed": "./build/seed"
+  }
+}
+```
+```bash
+expresspp dev
+expresspp build && expresspp start
+expresspp run seed
+```
+
+:: h2 s-files
+Files
+
+:: api expressppJson | expresspp.json
+```sig
+{ "name", "version", "scripts", "dependencies", "devDependencies", "nodemonpp" }
+```
+Written by you (and by `add` / `remove`). Same shape as `package.json`. A `"nodemonpp"` section holds the [nodemonpp settings](page:nodemonpp).
+```json
+{
+  "name": "my-app",
+  "version": "0.1.0",
+  "scripts": { "start": "./build/server", "dev": "nodemonpp" },
+  "dependencies": { "expresspp": "^0.5.0", "nevla": "^0.5.0" },
+  "devDependencies": { "nodemonpp": "^0.1.1" }
+}
+```
+
+:: api lock | expresspp-lock.json
+```sig
+{ "lockfileVersion": 1, "packages": { "<name>": { "version", "resolved", "commit", ... } } }
+```
+Written by the CLI: the exact version **and git commit** of every installed package. **Commit it**, like `package-lock.json`, so `expresspp ci` reproduces the same build everywhere.
+```json
+"expresspp": {
+  "version": "0.5.0",
+  "resolved": "https://github.com/Araham7/expresspp.git#v0.5.0",
+  "commit": "2a53cd2..."
+}
+```
+
+:: api deps | .expresspp/deps.cmake and the expresspp_deps target
+```sig
+include(${CMAKE_SOURCE_DIR}/.expresspp/deps.cmake OPTIONAL)
+target_link_libraries(server PRIVATE expresspp_deps)
+```
+Generated by `install`. It points CMake to the cached builds, calls `find_package` for every package and defines one target, `expresspp_deps`, that links all of them. Your `CMakeLists.txt` needs only these two lines (the CLI adds the include for you). `.expresspp/` is in `.gitignore`, like `node_modules`.
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(my_app CXX)
+set(CMAKE_CXX_STANDARD 20)
+include(${CMAKE_SOURCE_DIR}/.expresspp/deps.cmake OPTIONAL)
+add_executable(server src/main.cc)
+target_link_libraries(server PRIVATE expresspp_deps)
+```
+
+:: h2 s-ranges
+Version ranges
+
+:: table ranges
+| Range | Means |
+|---|---|
+| `^1.2.3` | `>=1.2.3 <2.0.0` |
+| `^0.4.2` | `>=0.4.2 <0.5.0` (in 0.x a new minor version may break things, like npm) |
+| `~1.2.3` | `>=1.2.3 <1.3.0` |
+| `1.2.3` | exactly this |
+| `>=1.2.0 <1.5.0` | both conditions |
+| `^1.0.0 \|\| ^2.0.0` | either |
+| `1.x`, `0.4.x` | any version of that major / minor |
+| `*`, `latest` | the newest |
+
+:: h2 s-machine
+Machine and cache
+
+:: api doctor | expresspp doctor / expresspp setup [--yes]
+```sig
+expresspp doctor
+expresspp setup
+expresspp setup --yes
+```
+`doctor` checks the compiler, cmake, git, Drogon and the system libraries each package needs, and inside a project also whether the lock file matches `expresspp.json`. `setup` installs what is missing with `apt-get` (it shows the command and asks first; `--yes` skips the question).
+```text label=@out
+$ expresspp doctor
+  ✔ C++20 compiler (g++)  g++ 13.3.0
+  ✔ cmake  3.28
+  ✔ Drogon
+  ✘ libsodium  argon2 (express::hash)
+Fix (Ubuntu / Debian):  expresspp setup
+```
+
+:: api cache | expresspp cache path | ls | clean
+```sig
+expresspp cache path
+expresspp cache ls
+expresspp cache clean
+```
+Every package version is built **once** into `~/.cache/expresspp/store/<name>@<version>` (with the versions of its dependencies in the name). Another project that needs the same version uses the cached build without compiling. `clean` deletes everything (run `expresspp install` in your projects afterwards). Build logs are in `~/.cache/expresspp/logs/`; when a build fails the last lines are shown.
+```bash
+npm cache ls; npm cache clean --force
+```
+```bash
+expresspp cache ls
+expresspp cache clean
+```
+
+:: h2 s-options
+Options and environment variables
+
+:: table env
+| Option / variable | Effect |
+|---|---|
+| `-v`, `--verbose` | show the full build output |
+| `-j N`, `EXPRESSPP_JOBS` | parallel build jobs |
+| `EXPRESSPP_HOME` | cache folder (default `~/.cache/expresspp`) |
+| `EXPRESSPP_GITHUB` | GitHub account the packages come from (default `Araham7`) |
+| `EXPRESSPP_GIT_BASE` | another git server or a mirror (`https://gitlab.com/me`, `file:///srv/git`) |
+| `EXPRESSPP_NO_SYSTEM=1` | ignore a system MongoDB driver and build it from source |
+| `EXPRESSPP_REGISTRY` | your own registry file (default `~/.config/expresspp/registry.json`) |
+| `NO_COLOR=1` | output without colours |
+
+:: api registry | Your own packages: registry.json
+```sig
+~/.config/expresspp/registry.json   (or EXPRESSPP_REGISTRY)
+```
+Add your company's own C++ libraries (any CMake project that installs a `Config.cmake` and has git tags `vX.Y.Z`) so that `expresspp add` can install them like the built-in ones. Fields: `description`, `repo` (git URL), `cmakePackage` (the `find_package` name), `targets` (what `expresspp_deps` links), `cmakeArgs`, `deps` (other packages with ranges). An entry with the name of a built-in package overrides it.
+```json
+{
+  "mylib": {
+    "description": "Our sensor drivers",
+    "repo": "https://github.com/acme/mylib.git",
+    "cmakePackage": "mylib",
+    "targets": ["mylib::mylib"],
+    "cmakeArgs": ["-DMYLIB_TESTS=OFF"],
+    "deps": { "expresspp": "^0.5.0" }
+  }
+}
+```

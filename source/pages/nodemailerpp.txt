@@ -1,0 +1,247 @@
+title: nodemailerpp: sending e-mail like nodemailer
+nav: nodemailerpp (nodemailer)
+summary: Send e-mails over SMTP (Gmail, Outlook, SES, Brevo, your own server) with text and HTML versions, CC / BCC, attachments and inline images, plus development transports that save mails as JSON or .eml files instead of sending them.
+group: packages
+repo: nodemailerpp
+check: main
+nodelabel: Node.js · nodemailer
+cpplabel: C++ · nodemailerpp
+
+:: p intro
+`nodemailerpp` builds proper MIME e-mails (UTF-8 subjects and names, HTML + text alternatives, attachments, inline images) and sends them over SMTP with libcurl. The API is the one you know: `createTransport(options)`, then `sendMail(mail)`. In a server, `co_await` it; in scripts and workers, `.get()` it.
+
+:: compare first
+```js
+const nodemailer = require("nodemailer");
+const mailer = nodemailer.createTransport({
+  host: "smtp.gmail.com", port: 465, secure: true,
+  auth: { user: "me@gmail.com", pass: process.env.SMTP_PASS },
+});
+const info = await mailer.sendMail({
+  from: "Asha <me@gmail.com>",
+  to: ["ravi@example.com", "Priya <priya@example.com>"],
+  subject: "Namaste 🙏",
+  text: "Plain text version",
+  html: "<h1>Namaste</h1>",
+});
+console.log(info.messageId);
+```
+```cpp
+#include <nodemailer/nodemailer.hpp>
+auto mailer = nodemailer::createTransport({
+    .host = "smtp.gmail.com", .port = 465, .secure = true,
+    .user = "me@gmail.com", .pass = express::env::get("SMTP_PASS"),
+});
+auto info = mailer.sendMail({
+    .from = "Asha <me@gmail.com>",
+    .to = {"ravi@example.com", "Priya <priya@example.com>"},
+    .subject = "Namaste 🙏",
+    .text = "Plain text version",
+    .html = "<h1>Namaste</h1>",
+}).get();
+std::cout << info.messageId << "\n";
+```
+
+:: code cmake
+```cmake
+find_package(nodemailerpp CONFIG REQUIRED)
+target_link_libraries(server PRIVATE nodemailerpp::nodemailerpp)
+```
+
+:: h2 s-transport
+Transports
+
+:: api createTransport | nodemailer::createTransport(SmtpOptions)
+```sig
+Transporter createTransport(SmtpOptions o);
+
+struct SmtpOptions {
+    std::string host = "localhost";
+    int port = 587;
+    bool secure = false;           // true: TLS from the start (port 465); false: STARTTLS if offered
+    bool requireTLS = false;       // refuse to send without TLS
+    bool ignoreTLS = false;        // never STARTTLS (local test servers)
+    std::string user, pass;
+    bool rejectUnauthorized = true;     // check the server's certificate
+    long connectionTimeoutMs = 10000;
+    long timeoutMs = 60000;             // whole send
+    std::string name;                   // EHLO name
+};
+```
+An SMTP transport. Create it once and reuse it. Typical settings: port **465** with `secure = true`, or port **587** with `secure = false` (STARTTLS); add `requireTLS = true` on 587 so a password is never sent in plain text.
+- `user` / `pass` are flat fields here (nodemailer nests them in `auth`).
+- Gmail needs an **app password** (Google account → Security → App passwords), not your normal password.
+```js
+nodemailer.createTransport({ host: "smtp.office365.com", port: 587, secure: false, requireTLS: true,
+                             auth: { user: "me@company.com", pass } });
+```
+```cpp
+auto mailer = nodemailer::createTransport({.host = "smtp.office365.com", .port = 587, .secure = false,
+                                           .requireTLS = true, .user = "me@company.com", .pass = "app-password"});
+```
+
+:: api devTransports | createJsonTransport / createStreamTransport / createFileTransport
+```sig
+Transporter createJsonTransport();                  // info.json = the message as JSON
+Transporter createStreamTransport();                // info.raw  = the finished RFC 5322 message
+Transporter createFileTransport(std::string folder);   // writes folder/<id>.eml
+```
+Transports that send **nothing**: use them in development and tests. The file transport writes each mail as an `.eml` file that you can double-click and open in any mail program to see exactly what users would get.
+```js
+nodemailer.createTransport({ jsonTransport: true });
+nodemailer.createTransport({ streamTransport: true, buffer: true });
+```
+```cpp
+auto mailer = express::env::isProduction()
+                  ? nodemailer::createTransport({.host = "smtp.example.com", .port = 465, .secure = true})
+                  : nodemailer::createFileTransport("mails");
+```
+
+:: api verify | transporter.verify()
+```sig
+Pending verify() const     // SMTP: connect, TLS, login, NOOP
+```
+Checks that the SMTP server is reachable and the login works, without sending a mail. Call it at start-up to catch a wrong password early.
+```js
+await mailer.verify();
+```
+```cpp
+auto mailer = nodemailer::createTransport({.host = "smtp.example.com", .port = 465, .secure = true});
+try {
+    mailer.verify().get();
+} catch (const nodemailer::Error &e) {
+    std::cerr << "SMTP problem: " << e.code() << " " << e.what() << "\n";
+}
+```
+
+:: api defaults | transporter.defaults(mail)
+```sig
+Transporter &defaults(Mail d)
+```
+Fields merged into every mail sent with this transporter: usually `from` and `replyTo` (nodemailer's second `createTransport` argument).
+```js
+const mailer = nodemailer.createTransport(options, { from: "Shop <noreply@shop.in>" });
+```
+```cpp
+auto mailer = nodemailer::createFileTransport("mails");
+mailer.defaults({.from = "Shop <noreply@shop.in>", .replyTo = "support@shop.in"});
+```
+
+:: h2 s-send
+Sending
+
+:: api sendMail | transporter.sendMail(mail)
+```sig
+Pending sendMail(Mail mail) const      // co_await it, or .get()
+
+struct Mail {
+    std::string from;
+    std::vector<std::string> to, cc, bcc;
+    std::string replyTo, subject, text, html;
+    std::vector<Attachment> attachments;
+    Pairs headers;            // extra headers
+    std::string messageId;    // "" = generated
+    std::string sender;       // envelope MAIL FROM ("" = from)
+};
+struct Info { std::string messageId; std::vector<std::string> accepted; std::string response, raw, path; Json::Value json; };
+```
+Sends one mail. Addresses may be `"a@b.c"`, `"Name <a@b.c>"` or `"\"Kumar, Ravi\" <r@b.c>"`; non-English names and subjects are encoded correctly. Always give a `text` version next to `html`: some mail apps and spam filters prefer it.
+```js
+app.post("/contact", async (req, res) => {
+  await mailer.sendMail({ to: "owner@shop.in", subject: "New message", text: req.body.message });
+  res.sendStatus(204);
+});
+```
+```cpp check=coro
+static auto mailer = nodemailer::createFileTransport("mails");
+nodemailer::Mail mail{.to = {"owner@shop.in"}, .subject = "New message", .text = req.json()["message"].asString()};
+co_await mailer.sendMail(mail);
+res.sendStatus(204);
+```
+
+:: api attachments | Attachments and inline images
+```sig
+struct Attachment {
+    std::string filename;
+    std::string content;       // the bytes (use this OR path)
+    std::string path;          // read from disk when sending
+    std::string contentType;   // "" = guessed from filename
+    std::string cid;           // inline image: <img src="cid:...">
+};
+```
+Attach files from disk (`path`) or from memory (`content`, for example a PDF you just generated). With a `cid`, the image is shown **inside** the HTML instead of as an attachment.
+```js
+await mailer.sendMail({
+  to, subject: "Your invoice", html: '<img src="cid:logo"><p>Invoice attached.</p>',
+  attachments: [
+    { filename: "invoice.pdf", path: "files/inv-42.pdf" },
+    { filename: "data.csv", content: "a,b\n1,2\n" },
+    { filename: "logo.png", path: "logo.png", cid: "logo" },
+  ],
+});
+```
+```cpp
+auto mailer = nodemailer::createFileTransport("mails");
+mailer.sendMail({
+    .to = {"asha@example.com"},
+    .subject = "Your invoice",
+    .html = "<img src=\"cid:logo\"><p>Invoice attached.</p>",
+    .attachments = {{.filename = "invoice.pdf", .path = "files/inv-42.pdf"},
+                    {.filename = "data.csv", .content = "a,b\n1,2\n"},
+                    {.filename = "logo.png", .path = "logo.png", .cid = "logo"}},
+}).get();
+```
+
+:: api html | HTML mails from templates
+```sig
+std::string html = res.renderToString("emails/welcome", data);   // or express::renderTemplate(...)
+```
+Write the mail as a [template](page:views) and render it, so designers can edit it without touching C++.
+```js
+const html = await ejs.renderFile("views/emails/welcome.ejs", { name });
+await mailer.sendMail({ to, subject: "Welcome", html });
+```
+```cpp
+std::string html = express::renderTemplate("<h1>Welcome, {{name}}!</h1>", express::obj("name", "Asha"));
+nodemailer::createFileTransport("mails").sendMail({.to = {"asha@example.com"}, .subject = "Welcome", .html = html}).get();
+```
+
+:: h2 s-errors
+Errors
+
+:: api Error | nodemailer::Error
+```sig
+class Error : public std::runtime_error { const std::string &code() const; };
+```
+Codes like nodemailer: `EAUTH` (login failed), `ECONNECTION`, `ETIMEDOUT`, `ETLS`, `EENVELOPE` (bad or rejected recipients), `EMESSAGE` (bad message, for example a missing attachment file), `ESEND`.
+```js
+try { await mailer.sendMail(mail); } catch (e) { if (e.code === "EAUTH") console.error("check the SMTP password"); }
+```
+```cpp
+auto mailer = nodemailer::createTransport({.host = "smtp.example.com", .port = 465, .secure = true});
+try {
+    mailer.sendMail({.to = {"a@b.c"}, .subject = "x", .text = "y"}).get();
+} catch (const nodemailer::Error &e) {
+    if (e.code() == "EAUTH") std::cerr << "check the SMTP password\n";
+}
+```
+
+:: api buildMessage | nodemailer::buildMessage(mail) / Address::parse()
+```sig
+std::string buildMessage(const Mail &mail, std::string *messageIdOut = nullptr);
+struct Address { std::string name, email; static Address parse(const std::string &text); std::string format() const; };
+```
+The MIME builder on its own (for tests or your own transport), and the address parser.
+```js
+const MailComposer = require("nodemailer/lib/mail-composer");
+```
+```cpp
+std::string raw = nodemailer::buildMessage({.from = "a@b.c", .to = {"c@d.e"}, .subject = "Hi", .text = "Hello"});
+nodemailer::Address a = nodemailer::Address::parse("Asha <asha@x.in>");   // a.name = "Asha"
+```
+
+:: h2 s-tips
+Sending mail without slowing down requests
+
+:: tip queue
+Sending over SMTP can take a second or more, and mail servers sometimes fail temporarily. For sign-up mails, password resets and receipts, put a job into a [bullmqpp](page:bullmqpp) queue and send it from a worker with retries. The request answers immediately and no mail is lost when the SMTP server hiccups.

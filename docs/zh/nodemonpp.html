@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" dir="ltr" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nodemonpp：保存时重新构建并重启 · Express++</title>
+<meta name="description" content="C++ 版的 nodemon：监视你的源文件，只重新构建修改过的部分，干净地停止旧服务器并启动新服务器。命令行选项、nodemonpp.json 设置，以及每种修改会触发什么。">
+<meta property="og:title" content="nodemonpp：保存时重新构建并重启 · Express++">
+<meta property="og:description" content="C++ 版的 nodemon：监视你的源文件，只重新构建修改过的部分，干净地停止旧服务器并启动新服务器。命令行选项、nodemonpp.json 设置，以及每种修改会触发什么。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/nodemonpp.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/nodemonpp.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/nodemonpp.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/nodemonpp.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/nodemonpp.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/nodemonpp.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/nodemonpp.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/nodemonpp.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/nodemonpp.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/nodemonpp.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/nodemonpp.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/nodemonpp.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/nodemonpp.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">菜单</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">搜索</label>
+    <input id="q" type="search" placeholder="搜索文档  ( / )" autocomplete="off" data-empty="没有找到结果">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">语言</label>
+  <select id="lang" class="lang"><option value="../en/nodemonpp.html" lang="en">English</option><option value="../hinglish/nodemonpp.html" lang="hi-Latn">Hinglish</option><option value="../hi/nodemonpp.html" lang="hi">हिन्दी</option><option value="../bn/nodemonpp.html" lang="bn">বাংলা</option><option value="../zh/nodemonpp.html" selected lang="zh-Hans">中文 (简体)</option><option value="../es/nodemonpp.html" lang="es">Español</option><option value="../ar/nodemonpp.html" lang="ar">العربية</option><option value="../fr/nodemonpp.html" lang="fr">Français</option><option value="../pt/nodemonpp.html" lang="pt-BR">Português</option><option value="../ru/nodemonpp.html" lang="ru">Русский</option><option value="../ja/nodemonpp.html" lang="ja">日本語</option><option value="../id/nodemonpp.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="浅色 / 深色" title="浅色 / 深色"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="文档"><p class="nav-group">学习</p><ul><li><a href="index.html">首页</a></li><li><a href="getting-started.html">快速开始</a></li><li><a href="cpp-for-js.html">面向 JS 开发者的 C++</a></li><li><a href="tutorial.html">教程：REST API</a></li><li><a href="concepts.html">工作原理</a></li><li><a href="project-structure.html">项目结构</a></li><li><a href="testing.html">测试</a></li><li><a href="deployment.html">部署</a></li><li><a href="migrate.html">迁移速查表</a></li></ul><p class="nav-group">工具</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html" aria-current="page">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ 核心</p><ul><li><a href="app.html">应用（app）</a></li><li><a href="routing.html">路由（Router）</a></li><li><a href="req.html">请求（req）</a></li><li><a href="res.html">响应（res）</a></li><li><a href="errors.html">错误</a></li><li><a href="fast.html">快速路由</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">中间件</p><ul><li><a href="body.html">请求体（json、限制）</a></li><li><a href="static.html">静态文件</a></li><li><a href="logger.html">日志（morgan）</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">限流</a></li><li><a href="cookie-parser.html">Cookies（cookie-parser）</a></li><li><a href="upload.html">上传（multer）</a></li><li><a href="validate.html">校验（joi / zod）</a></li><li><a href="views.html">模板（views）</a></li></ul><p class="nav-group">安全与工具</p><ul><li><a href="env.html">Env（.env、process.env）</a></li><li><a href="jwt.html">JWT（jsonwebtoken）</a></li><li><a href="hash.html">密码（argon2 / bcrypt）</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（工作线程池）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla 概览</a></li><li><a href="nevla-schema.html">Schema 和字段</a></li><li><a href="nevla-model.html">模型（CRUD）</a></li><li><a href="nevla-query.html">查询</a></li><li><a href="nevla-document.html">文档</a></li><li><a href="nevla-aggregate.html">聚合和公式</a></li><li><a href="nevla-typed.html">类型化模型（结构体）</a></li><li><a href="nevla-advanced.html">进阶</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">更多包</p><ul><li><a href="axiospp.html">axiospp（axios）</a></li><li><a href="nodemailerpp.html">nodemailerpp（nodemailer）</a></li><li><a href="socketiopp.html">socketiopp（socket.io）</a></li><li><a href="bullmqpp.html">bullmqpp（bullmq）</a></li><li><a href="telegram.html">Telegram 机器人</a></li></ul><p class="nav-group">更多</p><ul><li><a href="performance.html">性能</a></li><li><a href="faq.html">常见问题</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">nodemonpp：保存时重新构建并重启</h1><p class="lead">C++ 版的 nodemon：监视你的源文件，只重新构建修改过的部分，干净地停止旧服务器并启动新服务器。命令行选项、nodemonpp.json 设置，以及每种修改会触发什么。</p>
+    
+    <p>在 Node 中使用 <code>nodemon</code> 时，你保存文件，服务器就会重启。在 C++ 中代码必须先 <strong>编译</strong>。<code>nodemonpp</code> 替你完成三个步骤：构建（只编译修改过的文件，可用时使用 Ninja 和 ccache）、停止旧服务器、启动新服务器。如果构建失败，旧服务器继续运行并显示编译错误，所以你永远不会没有服务器可用。</p>
+<figure class="code" data-lang="bash"><div class="code-head"><span>终端</span></div><pre><code><span class="tk">npm</span> install -D nodemon
+<span class="tk">npx</span> nodemon server.js</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>终端</span></div><pre><code>expresspp add -D nodemonpp
+expresspp dev          <span class="tc"># or simply: nodemonpp</span></code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>输出</span></div><pre><code>[nodemonpp] v0.1.1  watching src CMakeLists.txt .env  (2 folders)
+[nodemonpp] to restart at any time, enter `rs`
+[nodemonpp] building...
+[nodemonpp] built in 3.2s
+[nodemonpp] starting `./build/server`
+[nodemonpp] src/main.cc changed
+[nodemonpp] building...
+[nodemonpp] built in 2.5s
+[nodemonpp] restarting...
+[nodemonpp] starting `./build/server`</code></pre></figure>
+<h2 id="s-auto"><a class="anchor" href="#s-auto" aria-hidden="true">#</a>它会自动识别的内容</h2>
+<ul><li><strong>要运行什么：</strong> <code>CMakeLists.txt</code> 中的第一个 <code>add_executable(server ...)</code> → <code>./build/server</code>。</li><li><strong>如何构建：</strong> 第一次用 <code>cmake</code> 配置 <code>build/</code>（如已安装则使用 Ninja 和 ccache），然后 <code>cmake --build build</code>。</li><li><strong>监视什么：</strong> <code>src/</code>、<code>include/</code>、<code>cmake/</code>、<code>CMakeLists.txt</code> 和 <code>.env</code>。新建的子文件夹会立即被监视。</li></ul>
+<h2 id="s-changes"><a class="anchor" href="#s-changes" aria-hidden="true">#</a>每种修改会触发什么</h2>
+<div class="table-wrap"><table><thead><tr><th>修改的文件</th><th>动作</th></tr></thead><tbody><tr><td><code>.cc</code> / <code>.hpp</code> / <code>.h</code> ...</td><td>构建 → 重启（Ninja 只编译修改的部分）</td></tr><tr><td><code>CMakeLists.txt</code> / <code>*.cmake</code></td><td>重新 cmake → 构建 → 重启</td></tr><tr><td><code>.env</code></td><td>只重启，不构建（代码没变）</td></tr><tr><td>编辑器临时文件（<code>.swp</code>、<code>~</code>、<code>.#...</code>）</td><td>不做任何事</td></tr><tr><td>被忽略的文件夹（<code>build</code>、<code>.git</code> ...）</td><td>不做任何事</td></tr></tbody></table></div>
+<ul><li>一次保存很多文件（"save all"、git checkout）：它会等待 <code>delay</code>（300 ms），然后 <strong>只构建一次</strong>。</li><li>干净重启：旧服务器收到 <code>SIGTERM</code>，可以完成正在处理的请求，<code>killTimeout</code>（3 s）之后再发送 <code>SIGKILL</code>。服务器的子进程也会被停止（它运行在自己的进程组中）。旧服务器退出后才启动新的，因此端口是空闲的。</li><li>崩溃会被报告（<code>app exited with code 3</code>、<code>crashed (signal 11, segfault)</code>），下一次保存会再次启动它。</li><li><code>rs</code> + 回车手动重新构建并重启。Ctrl+C 停止服务器和 nodemonpp。</li><li>服务器会获得环境变量 <code>NODEMONPP=1</code>，以便知道自己运行在 nodemonpp 之下。</li></ul>
+<h2 id="s-options"><a class="anchor" href="#s-options" aria-hidden="true">#</a>命令行选项</h2>
+<div class="table-wrap"><table><thead><tr><th>nodemon</th><th>nodemonpp</th><th>含义</th></tr></thead><tbody><tr><td><code>nodemon server.js</code></td><td><code>nodemonpp</code></td><td>可执行文件会自动找到</td></tr><tr><td><code>--watch src</code></td><td><code>-w, --watch src</code></td><td>监视此文件 / 文件夹（可重复；会替换默认值）</td></tr><tr><td><code>--ignore tests</code></td><td><code>-i, --ignore tests</code></td><td>忽略此文件夹（可重复；会添加到默认值）</td></tr><tr><td><code>-e js,json</code></td><td><code>-e, --ext cc,hpp,env</code></td><td>要监视的扩展名</td></tr><tr><td><code>--delay 2</code>（秒）</td><td><code>-d, --delay 2000</code>（毫秒）</td><td>构建前等待更多修改</td></tr><tr><td><code>--exec &quot;python app.py&quot;</code></td><td><code>-x, --exec &quot;./build/server --port 4000&quot;</code></td><td>运行应用的命令</td></tr><tr><td></td><td><code>-b, --build &quot;cmake --build build --target server&quot;</code></td><td>构建命令</td></tr><tr><td></td><td><code>--no-build</code></td><td>从不构建，只重启</td></tr><tr><td><code>--quiet</code> / <code>--verbose</code></td><td><code>-q, --quiet</code> / <code>-V, --verbose</code></td><td>更少 / 更多输出</td></tr><tr><td><code>nodemon server.js -- --port 4000</code></td><td><code>nodemonpp -- --port 4000</code></td><td>传给你的应用的参数</td></tr></tbody></table></div>
+<h2 id="s-config"><a class="anchor" href="#s-config" aria-hidden="true">#</a>设置文件</h2>
+<section class="api" id="config"><h3 class="api-title"><a class="anchor" href="#config" aria-hidden="true">#</a><code>nodemonpp.json (or &quot;nodemonpp&quot; in expresspp.json)</code></h3><pre class="sig" dir="ltr"><code>{ watch, ignore, ext, restartOnly, delay, killTimeout, buildDir, build, exec, args, env, noBuild }</code></pre><p>所有字段都是可选的；省略的字段保持默认值。命令行选项优先于文件。nodemonpp <strong>不会</strong> 加载 <code>.env</code>；你的服务器通过 <a href="env.html#load">express::env::load()</a> 读取它，nodemonpp 只是在它改变时重启。</p><figure class="code" data-lang="json"><div class="code-head"><span>json</span></div><pre><code>{
+  <span class="ts">&quot;watch&quot;</span>: [<span class="ts">&quot;src&quot;</span>, <span class="ts">&quot;include&quot;</span>, <span class="ts">&quot;CMakeLists.txt&quot;</span>, <span class="ts">&quot;.env&quot;</span>],
+  <span class="ts">&quot;ignore&quot;</span>: [<span class="ts">&quot;build&quot;</span>, <span class="ts">&quot;src/generated&quot;</span>],
+  <span class="ts">&quot;ext&quot;</span>: [<span class="ts">&quot;.cc&quot;</span>, <span class="ts">&quot;.hpp&quot;</span>, <span class="ts">&quot;.h&quot;</span>, <span class="ts">&quot;.env&quot;</span>],
+  <span class="ts">&quot;restartOnly&quot;</span>: [<span class="ts">&quot;.env&quot;</span>],
+  <span class="ts">&quot;delay&quot;</span>: <span class="tn">300</span>,
+  <span class="ts">&quot;killTimeout&quot;</span>: <span class="tn">3000</span>,
+  <span class="ts">&quot;buildDir&quot;</span>: <span class="ts">&quot;build&quot;</span>,
+  <span class="ts">&quot;build&quot;</span>: <span class="ts">&quot;cmake --build build --target server&quot;</span>,
+  <span class="ts">&quot;exec&quot;</span>: <span class="ts">&quot;./build/server&quot;</span>,
+  <span class="ts">&quot;args&quot;</span>: [<span class="ts">&quot;--port&quot;</span>, <span class="ts">&quot;4000&quot;</span>],
+  <span class="ts">&quot;env&quot;</span>: { <span class="ts">&quot;EXPRESS_ENV&quot;</span>: <span class="ts">&quot;development&quot;</span> },
+  <span class="ts">&quot;noBuild&quot;</span>: <span class="tk">false</span>
+}</code></pre></figure><ul class="notes"><li><code>ignore</code>：简单名称（<code>&quot;node_modules&quot;</code>）会在所有位置忽略该文件夹；路径（<code>&quot;src/generated&quot;</code>）只忽略那一个。</li><li><code>env</code>：只有你的服务器才能获得的变量。</li></ul></section>
+<h2 id="s-speed"><a class="anchor" href="#s-speed" aria-hidden="true">#</a>更快的重新构建</h2>
+<ul><li>安装 <strong>ccache</strong> 和 <strong>Ninja</strong>（<code>sudo apt install ccache ninja-build</code>）。nodemonpp 在配置 <code>build/</code> 时会自动使用它们。</li><li>修改一个 <code>.cc</code> 文件只重新编译一个文件（通常 1 到 5 s）。修改头文件会重新编译所有包含它的文件：保持头文件小而稳定。</li><li>开发时使用 Debug 构建（编译更快）；release 构建用于生产。</li></ul>
+<h2 id="s-limits"><a class="anchor" href="#s-limits" aria-hidden="true">#</a>限制</h2>
+<ul><li>仅支持 Linux（它使用 <code>inotify</code>）。macOS / Windows 需要其他监视器。</li><li>非常大的项目可能会达到 inotify 监视上限；这时 nodemonpp 会告诉你如何提高 <code>fs.inotify.max_user_watches</code>。</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/nodemonpp" rel="noopener">源代码: github.com/Araham7/nodemonpp</a></p>
+    <div class="prevnext"><a class="pn prev" href="cli.html"><span>上一页</span>expresspp CLI</a><a class="pn next" href="app.html"><span>下一页</span>应用（app）</a></div>
+  </main>
+  <nav class="toc" aria-label="本页内容"><p>本页内容</p><ul><li><a href="#s-auto">它会自动识别的内容</a></li><li><a href="#s-changes">每种修改会触发什么</a></li><li><a href="#s-options">命令行选项</a></li><li><a href="#s-config">设置文件</a></li><li class=sub><a href="#config">nodemonpp.json (or &quot;nodemonpp&quot; in expresspp.json)</a></li><li><a href="#s-speed">更快的重新构建</a></li><li><a href="#s-limits">限制</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/nodemonpp.html" lang="en">English</a> · <a href="../hinglish/nodemonpp.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/nodemonpp.html" lang="hi">हिन्दी</a> · <a href="../bn/nodemonpp.html" lang="bn">বাংলা</a> · <a href="../zh/nodemonpp.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/nodemonpp.html" lang="es">Español</a> · <a href="../ar/nodemonpp.html" lang="ar">العربية</a> · <a href="../fr/nodemonpp.html" lang="fr">Français</a> · <a href="../pt/nodemonpp.html" lang="pt-BR">Português</a> · <a href="../ru/nodemonpp.html" lang="ru">Русский</a> · <a href="../ja/nodemonpp.html" lang="ja">日本語</a> · <a href="../id/nodemonpp.html" lang="id">Bahasa Indonesia</a></p>
+  <p>这些软件包受到 Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon 和 node-telegram-bot-api 的启发。它们是独立项目，与这些项目没有关联。</p>
+  <p>作者：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="复制" data-copied="已复制"></script>
+</body>
+</html>

@@ -1,0 +1,440 @@
+title: Response object (res)
+nav: Response (res)
+summary: How to answer a request: status codes, JSON, text, files, downloads, redirects, headers, cookies, templates and content negotiation. Every method next to its Express (Node.js) version.
+group: core
+repo: expresspp
+check: handler
+
+:: p intro
+Every handler gets an `express::Res` as its second argument. It works like `res` in Express: set the status and headers, then **send exactly one** response. Methods that only prepare the answer (`status`, `set`, `type`, `cookie` ...) return `res` again, so you can chain them: `res.status(201).set("X-Id", "7").json(doc)`.
+
+:: list rules
+- Sending twice is ignored (and a warning is logged), like "Cannot set headers after they are sent" in Express, but without crashing.
+- You may send from **any thread** (for example after slow work in a worker thread). The response is handed back to the request's own IO thread for you.
+- `Res` is a cheap handle like [Req](page:req): pass it by value and keep copies in lambdas and coroutines.
+- If a handler finishes without sending, the request is not answered yet. That is fine when you answer later (a callback, a timer). If nobody ever answers, the client waits until it times out, so always send something.
+
+:: h2 s-status
+Status and headers
+
+:: api status | res.status(code)
+```sig
+Res &status(int code)
+```
+Sets the HTTP status code for the response you are about to send. The default is `200`. Returns `res` so you can chain.
+```js
+res.status(201).json({ id: 7 });
+res.status(404).send("Not found");
+```
+```cpp
+res.status(201).json(express::obj("id", 7));
+```
+
+:: api statusCode | res.statusCode()
+```sig
+int statusCode() const
+```
+The status set so far (`200` until you change it). Same as reading `res.statusCode` in Express.
+```js
+console.log(res.statusCode);
+```
+```cpp
+std::cout << res.statusCode() << "\n";
+```
+
+:: api set | res.set(name, value)
+```sig
+Res &set(const std::string &name, const std::string &value)
+```
+Sets a response header, replacing an earlier value of the same name (names are not case sensitive). `Content-Type` set here is used as the body type.
+```js
+res.set("Cache-Control", "no-store");
+res.set("X-Request-Id", id);
+```
+```cpp
+res.set("Cache-Control", "no-store");
+res.set("X-Request-Id", "abc123");
+```
+
+:: api get | res.get(name)
+```sig
+std::string get(const std::string &name) const
+```
+Reads a response header you have set so far (`""` if not set).
+```js
+if (!res.get("Content-Type")) res.type("text");
+```
+```cpp
+if (res.get("Content-Type").empty()) res.type("text");
+```
+
+:: api append | res.append(name, value)
+```sig
+Res &append(const std::string &name, const std::string &value)
+```
+Adds a value to a header. If the header already exists the new value is joined with `", "`, otherwise the header is created.
+```js
+res.append("Link", "</style.css>; rel=preload; as=style");
+res.append("Link", "</app.js>; rel=preload; as=script");
+```
+```cpp
+res.append("Link", "</style.css>; rel=preload; as=style");
+res.append("Link", "</app.js>; rel=preload; as=script");
+```
+
+:: api type | res.type(type)
+```sig
+Res &type(const std::string &contentType)
+```
+Sets `Content-Type`. Short names are expanded: `"json"` → `application/json`, `"html"` → `text/html`, `"text"` → `text/plain`, `"csv"`, `"xml"`, `"png"`, `"pdf"` ... Text types get `; charset=utf-8` added.
+```js
+res.type("text").send("plain text");
+res.type("csv").send("name,age\nAsha,21\n");
+```
+```cpp
+res.type("csv").send("name,age\nAsha,21\n");
+```
+
+:: api location | res.location(url)
+```sig
+Res &location(const std::string &url)
+```
+Sets the `Location` header without sending. Typical after creating something: status 201 plus the URL of the new item.
+```js
+res.location(`/users/${user.id}`).status(201).json(user);
+```
+```cpp
+res.location("/users/7").status(201).json(express::obj("id", 7));
+```
+
+:: api vary | res.vary(field)
+```sig
+Res &vary(const std::string &field)
+```
+Adds a field to the `Vary` header (only once). Tell caches that the answer depends on a request header, for example `Accept` or `Origin`.
+```js
+res.vary("Accept-Language");
+```
+```cpp
+res.vary("Accept-Language");
+```
+
+:: h2 s-send
+Sending the body
+
+:: api json | res.json(value)
+```sig
+void json(const express::Json &v)
+template <class T> requires HasToJson<T> void json(const T &v)
+```
+Sends JSON with `Content-Type: application/json`. Build the value with [express::obj and express::arr](page:json), use a `Json::Value` you built yourself, or pass anything that has a `.toJson()` method, for example a Nevla document or `nevla::Value`.
+```js
+res.json({ id: 7, name: "Asha", tags: ["admin", "dev"] });
+res.json(user);                      // a mongoose document
+```
+```cpp
+res.json(express::obj("id", 7, "name", "Asha", "tags", express::arr("admin", "dev")));
+```
+```cpp check=coro
+auto user = co_await User.findById(req.param("id")).execAsync();
+if (!user) throw express::HttpError(404, "User not found");
+res.json(user->toJSON());           // a Nevla document
+```
+
+:: api rawJson | res.rawJson(text)
+```sig
+void rawJson(std::string text)
+```
+Sends text that is **already** JSON, without parsing it again. Use it for cached responses or JSON that came from another service.
+```js
+res.type("json").send(cachedJsonText);
+```
+```cpp
+std::string cached = R"({"ok":true,"items":[1,2,3]})";
+res.rawJson(cached);
+```
+
+:: api send | res.send(body)
+```sig
+void send(std::string body)
+```
+Sends a string body. The type is `text/html` unless you set another one with [type()](#type) or [set()](#set), the same default as Express. Binary bytes are fine too (a `std::string` can hold any bytes): set the type first.
+- Express's `res.send(object)` sends JSON. In C++ use [res.json()](#json) for that.
+```js
+res.send("<h1>Hello</h1>");
+res.type("png").send(buffer);
+```
+```cpp
+res.send("<h1>Hello</h1>");
+```
+
+:: api sendStatus | res.sendStatus(code)
+```sig
+void sendStatus(int code)
+```
+Sets the status and sends its standard text as the body: `404` → `"Not Found"`, `201` → `"Created"`, `429` → `"Too Many Requests"`. `204` and `304` are sent without a body.
+- For codes without a standard text the body is empty (Express would send the number).
+```js
+res.sendStatus(204);
+```
+```cpp
+res.sendStatus(204);
+```
+
+:: api end | res.end()
+```sig
+void end()
+```
+Ends the response with the current status and no body.
+```js
+res.status(202).end();
+```
+```cpp
+res.status(202).end();
+```
+
+:: api redirect | res.redirect(url, code = 302)
+```sig
+void redirect(const std::string &url, int code = 302)
+```
+Redirects the client. The default is `302 Found`. Use `301` for a permanent move, `303` after a form POST, `307` / `308` to keep the method.
+- The argument order is the other way round from Express (`res.redirect(301, url)`), because a default argument must come last in C++.
+```js
+res.redirect("/login");
+res.redirect(301, "https://new.example.com");
+```
+```cpp
+res.redirect("/login");
+```
+
+:: h2 s-files
+Files and downloads
+
+:: api sendFile | res.sendFile(path)
+```sig
+void sendFile(const std::string &path)
+```
+Sends a file from disk. Drogon streams it and sets the type from the extension. A missing file throws `HttpError(404, "File not found")`, which becomes a 404 response.
+- Never put user input straight into the path (`"uploads/" + req.param("name")`): a value like `../../etc/passwd` would leave the folder. For whole folders use [serveStatic](page:static), which blocks that.
+```js
+res.sendFile(path.join(__dirname, "public", "logo.png"));
+```
+```cpp
+res.sendFile("public/logo.png");
+```
+
+:: api download | res.download(path, filename = "")
+```sig
+void download(const std::string &path, const std::string &filename = "")
+```
+Sends a file as a download: the browser shows "Save as" instead of opening it. `filename` is the name the user sees (default: the file's own name).
+```js
+res.download("files/r-2026.pdf", "Report.pdf");
+```
+```cpp
+res.download("files/r-2026.pdf", "Report.pdf");
+```
+
+:: api attachment | res.attachment(filename = "")
+```sig
+Res &attachment(const std::string &filename = "")
+```
+Sets `Content-Disposition: attachment` (with a file name) without sending. Use it when the download is built in memory, like a CSV export.
+```js
+res.attachment("users.csv").type("csv").send(csv);
+```
+```cpp
+std::string csv = "name,age\nAsha,21\n";
+res.attachment("users.csv").type("csv").send(csv);
+```
+
+:: h2 s-cookies
+Cookies
+
+:: api cookie | res.cookie(name, value, options)
+```sig
+Res &cookie(const std::string &name, const std::string &value, const CookieOptions &o = {})
+
+struct CookieOptions {
+    bool httpOnly = true;          // JavaScript in the page cannot read it
+    bool secure = false;           // only over https
+    int maxAge = -1;               // seconds; -1 = until the browser closes
+    std::string path = "/";
+    std::string sameSite = "Lax";  // "Lax" | "Strict" | "None"
+    bool sign = false;             // signed cookie (needs express::cookieParser("secret"))
+    std::string domain;
+};
+```
+Sets a cookie. The value is URL-encoded like Express. Options are written with C++20 designated initializers: `{.httpOnly = true, .maxAge = 3600}`.
+- Differences to Express: `maxAge` is in **seconds** here (Express uses milliseconds), and `httpOnly` is `true` by default (safer). Write the fields in the order of the struct above, C++ requires that.
+- `.sign = true` makes a tamper-proof cookie, read back with [req.signedCookie()](page:req#signedCookie). It throws if no secret was given to [cookieParser](page:cookie-parser).
+- `sameSite = "None"` needs `secure = true`, or browsers drop the cookie.
+```js
+res.cookie("theme", "dark", { maxAge: 30 * 24 * 3600 * 1000 });
+res.cookie("sid", sid, { httpOnly: true, secure: true, sameSite: "strict" });
+res.cookie("uid", "42", { signed: true });
+```
+```cpp
+res.cookie("theme", "dark", {.maxAge = 30 * 24 * 3600});
+res.cookie("sid", "abc123", {.httpOnly = true, .secure = true, .sameSite = "Strict"});
+res.cookie("uid", "42", {.sign = true});
+res.send("ok");
+```
+
+:: api clearCookie | res.clearCookie(name, path = "/")
+```sig
+Res &clearCookie(const std::string &name, const std::string &path = "/")
+```
+Deletes a cookie in the browser (sends it again, already expired). Use the same `path` it was set with.
+```js
+res.clearCookie("sid").redirect("/");
+```
+```cpp
+res.clearCookie("sid").redirect("/");
+```
+
+:: h2 s-render
+Templates and content negotiation
+
+:: api render | res.render(view, data)
+```sig
+void render(const std::string &view, const express::Json &data = {})
+std::string renderToString(const std::string &view, const express::Json &data = {}) const
+```
+Renders a template from the `views` folder and sends it as HTML. The data is `app.locals()` + `res.locals()` + `data` (later ones win). The built-in engine uses Mustache syntax (`{{name}}`, `{{#items}}...{{/items}}`). `renderToString` gives you the HTML without sending, for emails for example. Details: [Templates](page:views).
+```js
+app.set("view engine", "ejs");
+res.render("profile", { name: "Asha" });     // views/profile.ejs
+```
+```cpp
+res.render("profile", express::obj("name", "Asha"));   // views/profile.html
+```
+
+:: api locals | res.locals()
+```sig
+express::Json &locals()
+```
+Data for templates that belongs to this one request (for example the logged-in user, set by a middleware). Every `render()` of this response sees it.
+```js
+app.use((req, res, next) => { res.locals.year = 2026; next(); });
+```
+```cpp check=mw
+res.locals()["year"] = 2026;
+next();
+```
+
+:: api format | res.format(handlers)
+```sig
+void format(const std::vector<std::pair<std::string, std::function<void()>>> &handlers)
+```
+Content negotiation: runs the handler for the type the client wants most (by its `Accept` header). `"default"` is the fallback. Without a match and without default, it answers `406 Not Acceptable`. Sets `Vary: Accept` and the matching `Content-Type`.
+```js
+res.format({
+  html: () => res.send("<b>Asha</b>"),
+  json: () => res.json({ name: "Asha" }),
+  default: () => res.status(406).send("Not Acceptable"),
+});
+```
+```cpp
+res.format({
+    {"html", [&] { res.send("<b>Asha</b>"); }},
+    {"json", [&] { res.json(express::obj("name", "Asha")); }},
+});
+```
+
+:: h2 s-advanced
+Advanced
+
+:: api sent | res.sent()
+```sig
+bool sent() const
+```
+`true` once a response was sent. Same as `res.headersSent` in Express. Middleware that runs after `next()` uses it to know whether somebody answered.
+```js
+if (!res.headersSent) res.status(500).send("oops");
+```
+```cpp
+if (!res.sent()) res.status(500).send("oops");
+```
+
+:: api onFinish | res.onFinish(fn)
+```sig
+void onFinish(std::function<void(const express::FinishInfo &)> fn)
+
+struct FinishInfo { int status; size_t bytes; double ms; };
+```
+Runs `fn` right when the response is sent, with the real status, body size and the time since the request arrived. This is how [express::logger](page:logger) measures requests. Use it for metrics.
+```js
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on("finish", () => console.log(req.method, req.originalUrl, res.statusCode, Date.now() - start, "ms"));
+  next();
+});
+```
+```cpp check=app
+app.use([](express::Req req, express::Res res, express::Next next) {
+    res.onFinish([req](const express::FinishInfo &i) {
+        std::cout << req.method() << " " << req.originalUrl() << " " << i.status << " " << i.ms << " ms\n";
+    });
+    next();
+});
+```
+
+:: api sendRaw | res.sendRaw(response)
+```sig
+void sendRaw(const drogon::HttpResponsePtr &resp)
+```
+Sends a response you built with Drogon yourself (streaming, special file responses ...). Headers and cookies you set on `res` and the `onFinish` callbacks are still applied. The status of `resp` is kept.
+```js
+// Node: write to the raw http.ServerResponse
+res.writeHead(200, { "Content-Type": "text/plain" });
+res.end("raw");
+```
+```cpp
+auto r = drogon::HttpResponse::newHttpResponse();
+r->setStatusCode(drogon::k200OK);
+r->setContentTypeCode(drogon::CT_TEXT_PLAIN);
+r->setBody("raw");
+res.sendRaw(r);
+```
+
+:: h2 s-thread
+Answering later or from another thread
+
+:: p later
+A handler may return before the response is sent. Keep a copy of `res` and send when the work is done. This is the same as calling `res.json()` inside a callback in Node. Most of the time a [coroutine](page:concepts#s-async) (`co_await`) is simpler, but callbacks work too:
+
+```js
+app.get("/slow", (req, res) => {
+  setTimeout(() => res.json({ done: true }), 1000);
+});
+```
+```cpp check=app
+app.get("/slow", [](express::Req req, express::Res res) {
+    std::thread([res]() mutable {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        res.json(express::obj("done", true));          // safe from any thread
+    }).detach();
+});
+```
+
+:: h2 s-table
+Quick comparison
+
+:: table cmp
+| Express (Node.js) | Express++ (C++) |
+|---|---|
+| `res.status(201)` | `res.status(201)` |
+| `res.set("X-A", "1")` / `res.get("X-A")` | `res.set("X-A", "1")` / `res.get("X-A")` |
+| `res.json({ id: 7 })` | `res.json(express::obj("id", 7))` |
+| `res.send("<b>hi</b>")` | `res.send("<b>hi</b>")` |
+| `res.sendStatus(404)` | `res.sendStatus(404)` |
+| `res.redirect(301, "/new")` | `res.redirect("/new", 301)` |
+| `res.sendFile(abs)` / `res.download(p, name)` | `res.sendFile(p)` / `res.download(p, name)` |
+| `res.cookie("a", "b", { maxAge: 60000 })` | `res.cookie("a", "b", {.maxAge = 60})` (seconds) |
+| `res.clearCookie("a")` | `res.clearCookie("a")` |
+| `res.render("page", data)` | `res.render("page", data)` |
+| `res.locals.x = 1` | `res.locals()["x"] = 1` |
+| `res.format({...})` | `res.format({{"json", fn}, ...})` |
+| `res.headersSent` | `res.sent()` |
+| `res.on("finish", fn)` | `res.onFinish(fn)` |

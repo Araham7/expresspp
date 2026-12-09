@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البدء · Express++‎</title>
+<meta name="description" content="ثبّت الأدوات، وأنشئ أول مشروع Express++، وشغّله مع إعادة التحميل التلقائي، وافهم كل سطر في خادم hello-world. نحو 10 دقائق على Ubuntu.">
+<meta property="og:title" content="البدء · Express++">
+<meta property="og:description" content="ثبّت الأدوات، وأنشئ أول مشروع Express++، وشغّله مع إعادة التحميل التلقائي، وافهم كل سطر في خادم hello-world. نحو 10 دقائق على Ubuntu.">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/getting-started.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/getting-started.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/getting-started.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/getting-started.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/getting-started.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/getting-started.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/getting-started.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/getting-started.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/getting-started.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/getting-started.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/getting-started.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/getting-started.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/getting-started.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">القائمة</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">بحث</label>
+    <input id="q" type="search" placeholder="ابحث في التوثيق  ( / )" autocomplete="off" data-empty="لا توجد نتائج">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">اللغة</label>
+  <select id="lang" class="lang"><option value="../en/getting-started.html" lang="en">English</option><option value="../hinglish/getting-started.html" lang="hi-Latn">Hinglish</option><option value="../hi/getting-started.html" lang="hi">हिन्दी</option><option value="../bn/getting-started.html" lang="bn">বাংলা</option><option value="../zh/getting-started.html" lang="zh-Hans">中文 (简体)</option><option value="../es/getting-started.html" lang="es">Español</option><option value="../ar/getting-started.html" selected lang="ar">العربية</option><option value="../fr/getting-started.html" lang="fr">Français</option><option value="../pt/getting-started.html" lang="pt-BR">Português</option><option value="../ru/getting-started.html" lang="ru">Русский</option><option value="../ja/getting-started.html" lang="ja">日本語</option><option value="../id/getting-started.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="فاتح / داكن" title="فاتح / داكن"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="التوثيق"><p class="nav-group">تعلّم</p><ul><li><a href="index.html">الرئيسية</a></li><li><a href="getting-started.html" aria-current="page">البدء</a></li><li><a href="cpp-for-js.html">C++‎ لمطوري JS</a></li><li><a href="tutorial.html">درس تطبيقي: REST API</a></li><li><a href="concepts.html">كيف يعمل</a></li><li><a href="project-structure.html">بنية المشروع</a></li><li><a href="testing.html">الاختبارات</a></li><li><a href="deployment.html">النشر</a></li><li><a href="migrate.html">ورقة الانتقال</a></li></ul><p class="nav-group">الأدوات</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">نواة Express++‎</p><ul><li><a href="app.html">التطبيق (app)</a></li><li><a href="routing.html">التوجيه (Router)</a></li><li><a href="req.html">الطلب (req)</a></li><li><a href="res.html">الاستجابة (res)</a></li><li><a href="errors.html">الأخطاء</a></li><li><a href="fast.html">المسارات السريعة</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">الوسيطات (Middleware)</p><ul><li><a href="body.html">الجسم (json، الحدود)</a></li><li><a href="static.html">الملفات الثابتة</a></li><li><a href="logger.html">المسجّل (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">تحديد المعدل</a></li><li><a href="cookie-parser.html">الكوكيز (cookie-parser)</a></li><li><a href="upload.html">رفع الملفات (multer)</a></li><li><a href="validate.html">التحقق (joi / zod)</a></li><li><a href="views.html">القوالب (views)</a></li></ul><p class="nav-group">الأمان والأدوات المساعدة</p><ul><li><a href="env.html">Env (‏.env، process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">كلمات المرور (argon2 / bcrypt)</a></li><li><a href="crypto.html">التشفير (Crypto)</a></li><li><a href="offload.html">Offload (مجمّع العمّال)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">نظرة عامة على Nevla</a></li><li><a href="nevla-schema.html">الـ Schemas والحقول</a></li><li><a href="nevla-model.html">النماذج (CRUD)</a></li><li><a href="nevla-query.html">الاستعلامات</a></li><li><a href="nevla-document.html">المستندات</a></li><li><a href="nevla-aggregate.html">التجميع والصيغ</a></li><li><a href="nevla-typed.html">النماذج ذات الأنواع (structs)</a></li><li><a href="nevla-advanced.html">متقدم</a></li><li><a href="nevla-express.html">Nevla + Express++‎</a></li></ul><p class="nav-group">حزم أخرى</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">بوت Telegram</a></li></ul><p class="nav-group">المزيد</p><ul><li><a href="performance.html">الأداء</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">البدء</h1><p class="lead">ثبّت الأدوات، وأنشئ أول مشروع Express++‎، وشغّله مع إعادة التحميل التلقائي، وافهم كل سطر في خادم hello-world. نحو 10 دقائق على Ubuntu.</p>
+    
+    <h2 id="s-need"><a class="anchor" href="#s-need" aria-hidden="true">#</a>ما تحتاجه</h2>
+<ul><li><strong>Linux</strong>: Ubuntu 22.04 / 24.04 أو Debian 12 (على Windows استخدم WSL 2 مع Ubuntu؛ macOS غير مدعوم بعد).</li><li><strong>g++‎ 13 أو أحدث</strong> (أو Clang 16+)، و <strong>cmake</strong> 3.20+، و <strong>git</strong>. ثبّتها بالأمر <code>sudo apt install g++ cmake git</code>.</li><li>محرر نصوص: VS Code مع إضافة "clangd" أو "C/C++‎" يعمل جيدًا.</li><li>لا خبرة لديك في C++‎؟ اقرأ <a href="cpp-for-js.html">C++‎ لمطوري JavaScript</a> إلى جانب هذه الصفحة.</li></ul>
+<h2 id="s-cli"><a class="anchor" href="#s-cli" aria-hidden="true">#</a>1. ثبّت أداة expresspp CLI</h2>
+<p>أداة <a href="cli.html">CLI</a> هي <code>npm</code> الخاص بك: تنشئ المشاريع وتثبّت الحزم.</p><figure class="code" data-lang="bash"><div class="code-head"><span>الطرفية</span></div><pre><code><span class="tk">curl</span> -fsSL https://raw.githubusercontent.com/Araham7/expresspp-cli/main/install.sh | <span class="tk">bash</span>
+expresspp --version
+expresspp doctor        <span class="tc"># checks compiler, cmake, Drogon and libraries</span>
+expresspp setup         <span class="tc"># installs whatever doctor says is missing (asks for sudo)</span></code></pre></figure>
+<aside class="note note"><p class="note-label">ملاحظة</p><p>تُثبَّت الأداة في <code>~/.local/bin</code>. إذا ظهر أن <code>expresspp</code> "not found"، افتح طرفية جديدة أو أضف <code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;</code> إلى ملف <code>~/.bashrc</code>.</p></aside>
+<h2 id="s-create"><a class="anchor" href="#s-create" aria-hidden="true">#</a>2. أنشئ مشروعًا</h2>
+<figure class="code" data-lang="bash"><div class="code-head"><span>الطرفية</span></div><pre><code><span class="tk">mkdir</span> my-app &amp;&amp; <span class="tk">cd</span> my-app &amp;&amp; <span class="tk">npm</span> init -y &amp;&amp; <span class="tk">npm</span> install express
+<span class="tk">npm</span> install -D nodemon</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>الطرفية</span></div><pre><code>expresspp init my-app
+<span class="tk">cd</span> my-app</code></pre></figure>
+<p>أول <code>init</code> يبني Express++‎ مرة واحدة في ذاكرة تخزين مؤقت مشتركة (بضع دقائق)؛ والمشاريع اللاحقة تعيد استخدامها. ستحصل على <code>expresspp.json</code> وملف قفل و <code>CMakeLists.txt</code> و <code>src/main.cc</code> و <code>.env</code>.</p>
+<h2 id="s-run"><a class="anchor" href="#s-run" aria-hidden="true">#</a>3. شغّله مع إعادة التحميل التلقائي</h2><figure class="code" data-lang="bash"><div class="code-head"><span>الطرفية</span></div><pre><code><span class="tk">npx</span> nodemon server.js</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>الطرفية</span></div><pre><code>expresspp dev</code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>المخرجات</span></div><pre><code>[nodemonpp] building...
+[nodemonpp] built in 6.1s
+[nodemonpp] starting `./build/server`
+🚀 http://localhost:3000</code></pre></figure>
+<p>افتح <code>http://localhost:3000</code> أو نفّذ <code>curl localhost:3000</code>. الآن غيّر النص في <code>src/main.cc</code> واحفظ: يعيد nodemonpp البناء (بضع ثوانٍ) ويعيد تشغيل الخادم.</p>
+<h2 id="s-hello"><a class="anchor" href="#s-hello" aria-hidden="true">#</a>4. خادم hello-world سطرًا بسطر</h2><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// server.js</span>
+<span class="tk">require</span>(<span class="ts">&quot;dotenv&quot;</span>).<span class="tf">config</span>();
+<span class="tk">const</span> express = <span class="tk">require</span>(<span class="ts">&quot;express&quot;</span>);
+<span class="tk">const</span> app = <span class="tf">express</span>();
+
+app.<span class="tf">use</span>(express.<span class="tf">json</span>());
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, (req, res) =&gt; {
+  res.<span class="tf">send</span>(<span class="ts">&quot;Hello from Express&quot;</span>);
+});
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/hello/:name&quot;</span>, (req, res) =&gt; {
+  res.<span class="tf">json</span>({ message: <span class="ts">`Namaste, ${req.params.name}!`</span> });
+});
+
+<span class="tk">const</span> port = process.env.PORT || <span class="tn">3000</span>;
+app.<span class="tf">listen</span>(port, () =&gt; console.<span class="tf">log</span>(<span class="ts">`🚀 http://localhost:${port}`</span>));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++‎ · Express++‎</span></div><pre><code><span class="tc">// src/main.cc</span>
+#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;iostream&gt;
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::env::<span class="tf">load</span>();
+    express::App app;
+
+    app.<span class="tf">use</span>(express::<span class="tf">json</span>());
+
+    app.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, [](express::Req req, express::Res res) {
+        res.<span class="tf">send</span>(<span class="ts">&quot;Hello from Express++&quot;</span>);
+    });
+
+    app.<span class="tf">get</span>(<span class="ts">&quot;/hello/:name&quot;</span>, [](express::Req req, express::Res res) {
+        res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;message&quot;</span>, <span class="ts">&quot;Namaste, &quot;</span> + req.<span class="tf">param</span>(<span class="ts">&quot;name&quot;</span>) + <span class="ts">&quot;!&quot;</span>));
+    });
+
+    <span class="tk">auto</span> port = express::process.env[<span class="ts">&quot;PORT&quot;</span>] || <span class="tn">3000</span>;
+    app.<span class="tf">listen</span>(port, <span class="ts">&quot;0.0.0.0&quot;</span>, [port] { <span class="tk">std</span>::cout &lt;&lt; <span class="ts">&quot;🚀 http://localhost:&quot;</span> &lt;&lt; port &lt;&lt; <span class="ts">&quot;\n&quot;</span>; });
+}</code></pre></figure></div>
+<div class="table-wrap"><table><thead><tr><th>السطر</th><th>ماذا يفعل</th></tr></thead><tbody><tr><td><code>#include &lt;express/express.hpp&gt;</code></td><td>يجعل Express++‎ متاحًا (مثل <code>require(&quot;express&quot;)</code>)</td></tr><tr><td><code>int main()</code></td><td>حيث يبدأ كل برنامج C++‎</td></tr><tr><td><code>express::env::load()</code></td><td>يقرأ <code>.env</code> (dotenv)</td></tr><tr><td><code>express::App app;</code></td><td>ينشئ التطبيق (<code>const app = express()</code>)</td></tr><tr><td><code>app.use(express::json())</code></td><td>يتحقق من أجسام JSON (400 عند JSON غير صالح)</td></tr><tr><td><code>[](express::Req req, express::Res res) { ... }</code></td><td>handler: دالة lambda، وهي الدالة السهمية في C++‎</td></tr><tr><td><code>req.param(&quot;name&quot;)</code></td><td><code>req.params.name</code></td></tr><tr><td><code>express::obj(&quot;message&quot;, ...)</code></td><td>يبني كائن JSON <code>{ message: ... }</code></td></tr><tr><td><code>express::process.env[&quot;PORT&quot;] || 3000</code></td><td><code>process.env.PORT || 3000</code></td></tr><tr><td><code>app.listen(port, &quot;0.0.0.0&quot;, ...)</code></td><td>يبدأ التشغيل؛ ويستمر حتى Ctrl+C</td></tr></tbody></table></div>
+<h2 id="s-try"><a class="anchor" href="#s-try" aria-hidden="true">#</a>5. جرّبه</h2><figure class="code" data-lang="bash"><div class="code-head"><span>الطرفية</span></div><pre><code><span class="tk">curl</span> localhost:<span class="tn">3000</span>/hello/Asha</code></pre></figure><figure class="code" data-lang="json"><div class="code-head"><span>المخرجات</span></div><pre><code>{<span class="ts">&quot;message&quot;</span>:<span class="ts">&quot;Namaste, Asha!&quot;</span>}</code></pre></figure>
+<h2 id="s-manual"><a class="anchor" href="#s-manual" aria-hidden="true">#</a>بدون أداة CLI (يدويًا)</h2>
+<p>يمكنك أيضًا تثبيت الحزم على مستوى النظام واستخدام CMake العادي، مثل أي مكتبة C++‎. ثبّت Drogon (<code>sudo apt install libdrogon-dev</code>، أو من المصدر)، ثم ابنِ كل حزمة وثبّتها:</p><figure class="code" data-lang="bash"><div class="code-head"><span>الطرفية</span></div><pre><code><span class="tk">git</span> clone https://github.com/Araham7/expresspp &amp;&amp; <span class="tk">cd</span> expresspp
+<span class="tk">cmake</span> -S . -B build -DCMAKE_BUILD_TYPE=Release &amp;&amp; <span class="tk">cmake</span> --build build -j
+<span class="tk">sudo</span> <span class="tk">cmake</span> --install build</code></pre></figure><figure class="code" data-lang="cmake"><div class="code-head"><span>CMakeLists.txt</span></div><pre><code><span class="tk">cmake_minimum_required</span>(VERSION <span class="tn">3.20</span>)
+<span class="tk">project</span>(my_app CXX)
+<span class="tk">set</span>(CMAKE_CXX_STANDARD <span class="tn">20</span>)
+<span class="tk">find_package</span>(expresspp <span class="tk">CONFIG</span> <span class="tk">REQUIRED</span>)
+<span class="tk">add_executable</span>(server src/main.cc)
+<span class="tk">target_link_libraries</span>(server <span class="tk">PRIVATE</span> expresspp::expresspp)</code></pre></figure>
+<h2 id="s-next"><a class="anchor" href="#s-next" aria-hidden="true">#</a>الخطوات التالية</h2>
+<div class="cards"><a class="card" href="tutorial.html"><span class="card-t">الدرس التطبيقي</span><span class="card-x">واجهة ملاحظات كاملة: مسارات، تحقق، MongoDB، تسجيل دخول بـ JWT، اختبارات</span></a><a class="card" href="cpp-for-js.html"><span class="card-t">C++‎ لمطوري JS</span><span class="card-x">lambdas والمراجع و optional و structs مشروحة من منظور JavaScript</span></a><a class="card" href="routing.html"><span class="card-t">التوجيه</span><span class="card-x">المسارات، المعاملات، الموجّهات، ترتيب middleware</span></a><a class="card" href="project-structure.html"><span class="card-t">بداية أكبر</span><span class="card-x"><code>expresspp init my-app --template starter</code> يعطيك خادمًا خلفيًا كاملًا</span></a></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">الشيفرة المصدرية: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="index.html"><span>السابق</span>الرئيسية</a><a class="pn next" href="cpp-for-js.html"><span>التالي</span>C++‎ لمطوري JS</a></div>
+  </main>
+  <nav class="toc" aria-label="في هذه الصفحة"><p>في هذه الصفحة</p><ul><li><a href="#s-need">ما تحتاجه</a></li><li><a href="#s-cli">1. ثبّت أداة expresspp CLI</a></li><li><a href="#s-create">2. أنشئ مشروعًا</a></li><li><a href="#s-run">3. شغّله مع إعادة التحميل التلقائي</a></li><li><a href="#s-hello">4. خادم hello-world سطرًا بسطر</a></li><li><a href="#s-try">5. جرّبه</a></li><li><a href="#s-manual">بدون أداة CLI (يدويًا)</a></li><li><a href="#s-next">الخطوات التالية</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/getting-started.html" lang="en">English</a> · <a href="../hinglish/getting-started.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/getting-started.html" lang="hi">हिन्दी</a> · <a href="../bn/getting-started.html" lang="bn">বাংলা</a> · <a href="../zh/getting-started.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/getting-started.html" lang="es">Español</a> · <a href="../ar/getting-started.html" lang="ar">العربية</a> · <a href="../fr/getting-started.html" lang="fr">Français</a> · <a href="../pt/getting-started.html" lang="pt-BR">Português</a> · <a href="../ru/getting-started.html" lang="ru">Русский</a> · <a href="../ja/getting-started.html" lang="ja">日本語</a> · <a href="../id/getting-started.html" lang="id">Bahasa Indonesia</a></p>
+  <p>هذه الحزم مستوحاة من Express وMongoose وaxios وSocket.IO وBullMQ وNodemailer وnodemon وnode-telegram-bot-api. وهي مشاريع مستقلة وغير تابعة لها.</p>
+  <p>من إعداد Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="نسخ" data-copied="تم النسخ"></script>
+</body>
+</html>

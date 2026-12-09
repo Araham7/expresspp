@@ -1,0 +1,19 @@
+{
+ "title": "API のテスト",
+ "nav": "テスト",
+ "summary": "インメモリデータベースを使って本物のアプリをテスト用ポートで起動し、axiospp で HTTP 経由で呼び出す E2E テスト（jest + supertest に相当）、バリデーターとモデルのユニットテスト、そして CI で ctest によりすべてを実行する方法。",
+ "intro": "API にとって最も役立つテストは、クライアントと同じように HTTP で呼び出すものです。Node なら `jest` + `supertest` と `mongodb-memory-server` を使うでしょう。Express++ では同じアプリをテスト用ポートで起動し、Nevla を `memory://` に向け（MongoDB は不要）、[axiospp](page:axiospp) でリクエストを送ります。実行は普通の `ctest` で行います。テストフレームワークは必須ではありませんが、使いたければ GoogleTest や Catch2 も使えます。",
+ "s-e2e": "E2E テスト",
+ "how.i1": "アプリは本番と**同じ** `buildApp()` 関数で組み立てられます（[プロジェクト構成](page:project-structure) を参照）。そのためテストは、実際のミドルウェアの順序、バリデーション、エラー処理を確認します。",
+ "how.i2": "`listen()` はブロックするので、テストコードは別スレッドで実行し、最後に `express::App::stop()` を呼びます。",
+ "how.i3": "`memory://test` なら毎回空のデータベースから始まります。後片付けも Docker も不要です。CI では必要に応じて本物の MongoDB を指定できます（`MONGODB_URI`）。",
+ "how.i4": "`main()` の戻り値が `ctest` の結果になります: 0 = 成功。",
+ "s-unit": "HTTP を使わないユニットテスト",
+ "unit": "バリデーター、スキーマ、ヘルパーは直接テストできます。そのほうが速く、失敗の原因も分かりやすくなります。",
+ "s-cmake": "CMake と CI に組み込む",
+ "cmake": "テスト用の実行ファイルを追加し、`ctest` に登録します。あとは `expresspp test`（または `ctest --test-dir build --output-on-failure`）ですべてが実行されます。GitHub Actions では push のたびに同じコマンドが実行されます。",
+ "s-tips": "ヒント",
+ "tips.i1": "外部サービスは呼び出さずにフェイクにしましょう: [ファイル / JSON のメールトランスポート](page:nodemailerpp#devTransports)、キューには `bullmq::memory()`、サードパーティ API には小さなフェイクの HTTP ルート（starter プロジェクトでは Telegram に対して `baseApiUrl` でこれを行っています）。",
+ "tips.i2": "他で使われていないポート（3999）を使い、`127.0.0.1` にバインドしてください。",
+ "tips.i3": "ときどき AddressSanitizer（`-DCMAKE_CXX_FLAGS=-fsanitize=address`）の下でテストを実行しましょう。ユーザーより先にメモリのバグを見つけてくれます。"
+}

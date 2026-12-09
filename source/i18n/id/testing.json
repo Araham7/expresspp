@@ -1,0 +1,19 @@
+{
+ "title": "Menguji API Anda",
+ "nav": "Testing",
+ "summary": "Test end-to-end yang menjalankan app sungguhan di port test dengan database in-memory dan memanggilnya lewat HTTP dengan axiospp (seperti jest + supertest), unit test untuk validator dan model, serta menjalankan semuanya dengan ctest di CI.",
+ "intro": "Test yang paling berguna untuk API adalah yang memanggilnya seperti klien: lewat HTTP. Di Node Anda akan memakai `jest` + `supertest` dan `mongodb-memory-server`. Di Express++ Anda menjalankan app yang sama di port test, mengarahkan Nevla ke `memory://` (tidak perlu MongoDB), dan mengirim request dengan [axiospp](page:axiospp). `ctest` biasa sudah cukup untuk menjalankannya; tidak perlu framework test, tetapi Anda bisa memakai GoogleTest atau Catch2 jika mau.",
+ "s-e2e": "Test end-to-end",
+ "how.i1": "App dibangun oleh fungsi `buildApp()` yang **sama** seperti di produksi (lihat [Struktur proyek](page:project-structure)), sehingga test memeriksa urutan middleware, validasi, dan penanganan error yang sesungguhnya.",
+ "how.i2": "`listen()` memblokir, jadi kode test berjalan di thread kedua dan memanggil `express::App::stop()` di akhir.",
+ "how.i3": "`memory://test` memberi setiap run database kosong: tanpa pembersihan, tanpa Docker. Arahkan ke MongoDB sungguhan di CI jika Anda mau (`MONGODB_URI`).",
+ "how.i4": "Nilai kembalian `main()` adalah apa yang dilaporkan `ctest`: 0 = lulus.",
+ "s-unit": "Unit test tanpa HTTP",
+ "unit": "Validator, skema, dan helper bisa diuji secara langsung, yang lebih cepat dan memberi kegagalan yang lebih jelas.",
+ "s-cmake": "Menghubungkannya ke CMake dan CI",
+ "cmake": "Tambahkan executable test dan daftarkan ke `ctest`. Lalu `expresspp test` (atau `ctest --test-dir build --output-on-failure`) menjalankan semuanya; di GitHub Actions perintah yang sama berjalan di setiap push.",
+ "s-tips": "Tips",
+ "tips.i1": "Palsukan layanan eksternal alih-alih memanggilnya: [transport mail file / JSON](page:nodemailerpp#devTransports), `bullmq::memory()` untuk antrean, dan route HTTP palsu kecil untuk API pihak ketiga (starter melakukan ini untuk Telegram dengan `baseApiUrl`).",
+ "tips.i2": "Gunakan port yang tidak dipakai hal lain (3999), dan bind ke `127.0.0.1`.",
+ "tips.i3": "Sesekali jalankan test di bawah AddressSanitizer (`-DCMAKE_CXX_FLAGS=-fsanitize=address`): ia menemukan bug memori sebelum pengguna menemukannya."
+}

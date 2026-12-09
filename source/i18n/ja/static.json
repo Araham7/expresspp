@@ -1,0 +1,20 @@
+{
+ "title": "静的ファイル: express::serveStatic()",
+ "nav": "静的ファイル",
+ "summary": "ファイルのフォルダー（HTML、CSS、JS、画像）やビルド済みの React / Vite アプリを、キャッシュヘッダー、ETag、304 応答、パス攻撃への防御付きで配信します。express.static() の C++ 版です。",
+ "intro": "`express.static(\"public\")` は `express::serveStatic(\"public\")` になります。名前が違うのは、`static` が C++ の予約語だからというだけです（別名として `express::static_` もあります）。それ以外はすべてご存じのとおりに動きます。",
+ "serveStatic.d1": "フォルダー `root` のファイルを配信します。`/css/site.css` へのリクエストは `root/css/site.css` を送ります。処理するのは `GET` と `HEAD` だけで、他のメソッドや存在しないファイルは `next()` に進むので、ルートはそのまま動きます。パスはソースファイルではなく、サーバーを**起動する**フォルダーからの相対パスです。",
+ "options.d1": "オプションはすべて省略可能です。波かっこの中にこの順で書いてください（designated initializers に関する C++ のルール）。",
+ "options.n1": "`maxAge` は**秒**です（Express はミリ秒か `\"1d\"`）。",
+ "options.n2": "`dotfiles = \"ignore\"` は `.env`、`.git` などのドットファイルを存在しないかのように隠します。このままにしておいてください。",
+ "options.n3": "`extensions = {\".html\"}` で `/about` が `about.html` を見つけられます（Express: `{ extensions: [\"html\"] }`）。",
+ "s-spa": "React、Vue、Vite などのシングルページアプリ",
+ "spaFallback.d1": "シングルページアプリには `/dashboard/settings` のような、ファイルではないクライアント側のルートがあります。`spaFallback` を使うと、**ブラウザー**が要求した未知のパス（`Accept` ヘッダーに `html` を含む）には `index.html` が返され、アプリのルーターが処理を引き継ぎます。API の呼び出し（JSON を求める `fetch`）、存在しない画像やスクリプトには、引き続き本当の 404 / `next()` が返ります。API のルートはこの行より**前に**置いてください。",
+ "s-cache": "キャッシュ",
+ "cache": "すべてのファイルに `ETag` と `Last-Modified` が付きます。ブラウザーが `If-None-Match` / `If-Modified-Since` で再要求し、ファイルが変わっていなければ、ボディなしの `304 Not Modified` で応答します。名前に内容のハッシュを含むファイル（Vite や webpack が `assets/` に出力するもの）は 1 年間キャッシュしましょう:",
+ "s-security": "セキュリティ",
+ "security.i1": "`..` セグメントは `403` で拒否されるので、`/../../etc/passwd` がフォルダーの外に出ることはありません。フォルダーの外を指すシンボリックリンクも拒否されます。",
+ "security.i2": "パス中の NUL バイトは `400` で拒否されます。",
+ "security.i3": "ドットファイルはデフォルトで隠されます。",
+ "security.i4": "送信できるのは `root` の中のファイルだけです。`root` をプロジェクトのフォルダーに向けず、専用の `public` フォルダーを使ってください。"
+}

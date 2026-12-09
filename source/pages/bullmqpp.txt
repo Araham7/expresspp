@@ -1,0 +1,351 @@
+title: bullmqpp: background jobs like BullMQ
+nav: bullmqpp (bullmq)
+summary: Put work into a queue and process it in the background with workers: retries with backoff, delays, priorities, repeating jobs, progress, events, rate limits, and an in-memory or Redis backend. Every Queue and Worker method next to BullMQ.
+group: packages
+repo: bullmqpp
+check: main
+nodelabel: Node.js · bullmq
+cpplabel: C++ · bullmqpp
+
+:: p intro
+Some work should not happen while the user waits: sending e-mails, resizing uploads, calling a slow API, generating reports. Put a **job** into a **queue** and answer the request right away; a **worker** picks the job up in the background, and retries it if it fails. `bullmqpp` copies BullMQ's API. Two backends:
+
+:: list backends
+- `bullmq::memory()`: inside the process. Nothing to install; jobs are lost on restart. Good for development and small apps.
+- `bullmq::redis({...})`: in Redis. Jobs survive restarts and can be shared by many processes and servers. Use it in production.
+
+:: compare first
+```js
+const { Queue, Worker } = require("bullmq");
+const connection = { host: "127.0.0.1", port: 6379 };
+
+const emails = new Queue("emails", { connection });
+await emails.add("welcome", { to: "asha@example.com" }, { attempts: 3, backoff: { type: "exponential", delay: 1000 } });
+
+const worker = new Worker("emails", async (job) => {
+  await sendMail(job.data.to);
+  await job.updateProgress(100);
+  return { sent: true };
+}, { connection, concurrency: 5 });
+worker.on("failed", (job, err) => console.error(job.id, err.message));
+```
+```cpp
+#include <bullmq/bullmq.hpp>
+auto conn = bullmq::redis({.host = "127.0.0.1", .port = 6379});
+
+bullmq::Queue emails("emails", conn);
+emails.add("welcome", bullmq::obj("to", "asha@example.com"),
+           {.attempts = 3, .backoff = {.type = "exponential", .delayMs = 1000}});
+
+bullmq::Worker worker("emails", [](bullmq::Job &job) -> bullmq::Json {
+    std::cout << "sending to " << job.data["to"].asString() << "\n";
+    job.updateProgress(100);
+    return bullmq::obj("sent", true);
+}, {.connection = conn, .concurrency = 5});
+worker.on("failed", [](const bullmq::Job &job) { std::cerr << job.id << " " << job.failedReason << "\n"; });
+```
+
+:: code cmake
+```cmake
+find_package(bullmqpp CONFIG REQUIRED)
+target_link_libraries(server PRIVATE bullmqpp::bullmqpp)
+```
+
+:: h2 s-conn
+Connections
+
+:: api connection | bullmq::memory() / bullmq::redis(options)
+```sig
+Connection memory();
+Connection redis(RedisOptions o = {});
+struct RedisOptions { std::string host = "127.0.0.1"; int port = 6379; std::string password; int db = 0;
+                      std::string prefix = "bullmqpp"; };
+```
+Choose where jobs live. Queues and workers that should talk to each other need the **same** connection settings (and, for memory, the same process). `prefix` keeps several apps apart in one Redis.
+```js
+const connection = { host: "redis.internal", port: 6379, password: process.env.REDIS_PASS, db: 1 };
+new Queue("emails", { connection, prefix: "shop" });
+```
+```cpp
+auto dev = bullmq::memory();
+auto prod = bullmq::redis({.host = "redis.internal", .port = 6379, .password = "secret", .db = 1, .prefix = "shop"});
+```
+
+:: h2 s-queue
+Queue
+
+:: api Queue | bullmq::Queue(name, connection)
+```sig
+Queue(std::string name, Connection conn = memory());
+const std::string &name() const;
+```
+The producer side: you add jobs to it from your routes. Creating a `Queue` object is cheap.
+```js
+const emails = new Queue("emails", { connection });
+```
+```cpp
+bullmq::Queue emails("emails", bullmq::memory());
+```
+
+:: api add | queue.add(name, data, options)
+```sig
+Job add(const std::string &jobName, const Json &data = {}, JobOptions opts = {});
+
+struct JobOptions {
+    std::string jobId;            // "" = auto; an existing id returns the existing job (no duplicates)
+    long long delayMs = 0;        // run later
+    int attempts = 1;             // total tries
+    Backoff backoff;              // {.type = "fixed" | "exponential", .delayMs}
+    int priority = 0;             // 0 = normal; 1 = most important ... 2^21 least
+    bool removeOnComplete = false;
+    bool removeOnFail = false;
+    Repeat repeat;                // {.everyMs, .limit}
+};
+```
+Adds a job. `data` is JSON: keep it small (ids, not whole documents). Returns the stored `Job` with its `id`. All options are those of BullMQ, with times in milliseconds and `Ms` in the name.
+- `exponential` backoff waits `delay`, `2 × delay`, `4 × delay` ... between attempts.
+- A fixed `jobId` makes adding idempotent: adding `"invoice-42"` twice creates one job.
+```js
+await emails.add("reminder", data, { delay: 60 * 60 * 1000 });
+await emails.add("urgent", data, { priority: 1 });
+await emails.add("invoice", { id: 42 }, { jobId: "invoice-42", removeOnComplete: true });
+```
+```cpp
+bullmq::Queue emails("emails");
+bullmq::Json data = bullmq::obj("to", "asha@example.com");
+emails.add("reminder", data, {.delayMs = 60 * 60 * 1000});
+emails.add("urgent", data, {.priority = 1});
+emails.add("invoice", bullmq::obj("id", 42), {.jobId = "invoice-42", .removeOnComplete = true});
+```
+
+:: api repeat | Repeating jobs
+```sig
+struct Repeat { long long everyMs = 0; int limit = 0; };   // limit 0 = forever
+```
+When a repeating job runs, the next one is scheduled `everyMs` later: cleanup tasks, polling, daily reports.
+```js
+await queue.add("cleanup", {}, { repeat: { every: 10 * 60 * 1000, limit: 100 } });
+```
+```cpp
+bullmq::Queue maintenance("maintenance");
+maintenance.add("cleanup", bullmq::obj(), {.repeat = {.everyMs = 10 * 60 * 1000, .limit = 100}});
+```
+
+:: api addBulk | queue.addBulk(jobs)
+```sig
+std::vector<Job> addBulk(const std::vector<std::tuple<std::string, Json, JobOptions>> &jobs);
+```
+Adds many jobs in one go.
+```js
+await queue.addBulk([{ name: "a", data: { n: 1 } }, { name: "b", data: { n: 2 }, opts: { priority: 1 } }]);
+```
+```cpp
+bullmq::Queue q("work");
+q.addBulk({{"a", bullmq::obj("n", 1), {}}, {"b", bullmq::obj("n", 2), {.priority = 1}}});
+```
+
+:: api inspect | getJob / getJobs / getJobCounts
+```sig
+std::optional<Job> getJob(const std::string &id);
+std::vector<Job> getJobs(const std::string &state, long long start = 0, long long end = -1);
+JobCounts getJobCounts();   // {waiting, delayed, active, completed, failed, paused}
+```
+Look at the queue: one job (its state, progress, result, error), jobs in a state (`"waiting"`, `"delayed"`, `"active"`, `"completed"`, `"failed"`), and counts for a dashboard.
+```js
+const job = await queue.getJob(id);
+const failed = await queue.getJobs(["failed"], 0, 49);
+const counts = await queue.getJobCounts();
+```
+```cpp
+bullmq::Queue q("emails");
+auto job = q.add("welcome", bullmq::obj("to", "a@b.c"));
+if (auto j = q.getJob(job.id)) std::cout << j->state << " " << j->progress << "\n";
+std::vector<bullmq::Job> failed = q.getJobs("failed", 0, 49);
+bullmq::JobCounts c = q.getJobCounts();
+std::cout << c.waiting << " waiting, " << c.failed << " failed\n";
+```
+
+:: api manage | removeJob / retryJob / pause / resume / isPaused / drain / clean / obliterate
+```sig
+bool removeJob(const std::string &id);         // not while it is active
+bool retryJob(const std::string &id);          // failed -> waiting again
+void pause();  void resume();  bool isPaused();
+void drain();                                  // remove waiting + delayed jobs
+long long clean(long long graceMs, const std::string &state);   // remove completed / failed older than grace
+void obliterate();                             // remove everything of this queue
+```
+Admin operations: retry a failed job after you fixed the bug, pause processing during maintenance, clean old finished jobs so Redis stays small.
+```js
+await (await queue.getJob(id)).retry();
+await queue.pause(); await queue.resume();
+await queue.clean(24 * 3600 * 1000, 1000, "completed");
+await queue.obliterate({ force: true });
+```
+```cpp
+bullmq::Queue q("emails");
+q.retryJob("17");
+q.pause();
+q.resume();
+long long removed = q.clean(24LL * 3600 * 1000, "completed");
+q.drain();
+```
+
+:: h2 s-worker
+Worker
+
+:: api Worker | bullmq::Worker(queue, processor, options)
+```sig
+template <class F> Worker(std::string queue, F processor, WorkerOptions o = {});
+// processor: Json(Job &)  |  void(Job &)  |  any value convertible to Json  |  bullmq::Task<Json>(Job &)  |  bullmq::Task<>(Job &)
+
+struct WorkerOptions {
+    Connection connection = memory();
+    int concurrency = 1;              // jobs processed at the same time
+    bool autorun = true;              // start right away
+    long long lockDurationMs = 30000; // Redis: a job whose worker died is retried after this
+    Limiter limiter;                  // {.max, .durationMs}: at most max jobs per duration
+};
+```
+The consumer side: runs your function for each job, on its **own threads** (never on a server IO thread, so blocking code is fine here). What the function returns becomes `job.returnvalue`. If it **throws**, the job is retried according to `attempts` / `backoff` and finally marked failed with the error message. A processor may be a coroutine to `co_await` axiospp, nodemailerpp or Nevla.
+- `limiter` respects third-party rate limits, for example at most 10 SMS per second.
+- Keep the `Worker` object alive (for example in `main()`): its destructor stops it.
+```js
+const worker = new Worker("images", async (job) => {
+  const out = await resize(job.data.path);
+  return { out };
+}, { connection, concurrency: 4, limiter: { max: 10, duration: 1000 } });
+```
+```cpp
+bullmq::Worker worker("images", [](bullmq::Job &job) -> bullmq::Json {
+    std::string in = job.data["path"].asString();
+    if (in.empty()) throw std::runtime_error("no path");          // -> retry / failed
+    return bullmq::obj("out", in + ".thumb.jpg");
+}, {.concurrency = 4, .limiter = {.max = 10, .durationMs = 1000}});
+```
+
+:: api coroutine | A coroutine processor
+```sig
+bullmq::Task<bullmq::Json> process(bullmq::Job &job);
+```
+Use `co_await` inside the processor to call other packages without blocking a worker thread per request.
+```js
+new Worker("emails", async (job) => {
+  const user = await User.findById(job.data.userId);
+  await mailer.sendMail({ to: user.email, subject: "Welcome" });
+}, { connection });
+```
+```cpp
+static auto mailer = nodemailer::createFileTransport("mails");
+bullmq::Worker worker("emails", [](bullmq::Job &job) -> bullmq::Task<bullmq::Json> {
+    auto user = co_await User.findById(job.data["userId"].asString()).execAsync();
+    if (!user) throw std::runtime_error("user not found");
+    nodemailer::Mail mail{.to = {user->get<std::string>("email")}, .subject = "Welcome"};
+    co_await mailer.sendMail(mail);
+    co_return bullmq::obj("sent", true);
+});
+```
+
+:: api events | worker.on(event, fn) / onError(fn)
+```sig
+Worker &on(const std::string &event, std::function<void(const Job &)> fn);
+// "active" | "completed" | "failed" | "progress" (Job) ; "drained" (queue empty)
+Worker &onError(std::function<void(const std::string &)> fn);   // problems of the worker itself
+```
+React to what happens: log failures, notify a dashboard (with [socketiopp](page:socketiopp)), alert when a job finally fails.
+```js
+worker.on("completed", (job, result) => console.log(job.id, result));
+worker.on("failed", (job, err) => console.error(job.id, err.message));
+worker.on("progress", (job, p) => io.emit("progress", { id: job.id, p }));
+worker.on("error", (err) => console.error(err));
+```
+```cpp
+bullmq::Worker worker("reports", [](bullmq::Job &job) { job.updateProgress(50); });
+worker.on("completed", [](const bullmq::Job &job) { std::cout << job.id << " -> " << job.returnvalue << "\n"; });
+worker.on("failed", [](const bullmq::Job &job) { std::cerr << job.id << ": " << job.failedReason << "\n"; });
+worker.on("progress", [](const bullmq::Job &job) { std::cout << job.id << " at " << job.progress << "\n"; });
+worker.onError([](const std::string &err) { std::cerr << "worker: " << err << "\n"; });
+```
+
+:: api control | worker.run() / close() / isRunning()
+```sig
+void run();          // start (when autorun = false)
+void close();        // stop taking jobs and wait for the running ones
+bool isRunning() const;
+```
+Call `close()` on shutdown so running jobs finish cleanly.
+```js
+const w = new Worker("q", fn, { connection, autorun: false });
+w.run();
+await w.close();
+```
+```cpp
+bullmq::Worker w("q", [](bullmq::Job &) {}, {.autorun = false});
+w.run();
+w.close();
+```
+
+:: h2 s-job
+The Job
+
+:: api Job | bullmq::Job
+```sig
+struct Job {
+    std::string id, name, queue;
+    Json data;  JobOptions opts;
+    int attemptsMade;  std::string failedReason;
+    Json returnvalue;  Json progress;
+    long long timestamp, processedOn, finishedOn;   // unix ms
+    std::string state;                              // "waiting" | "delayed" | "active" | "completed" | "failed"
+    int repeatCount;
+    void updateProgress(const Json &p);             // number or object; fires "progress"
+};
+```
+What the processor receives and what `getJob` returns.
+```js
+job.id; job.name; job.data; job.attemptsMade; await job.updateProgress({ step: 2, of: 5 });
+```
+```cpp
+bullmq::Worker w("q", [](bullmq::Job &job) {
+    std::cout << job.id << " " << job.name << " attempt " << job.attemptsMade + 1 << "\n";
+    job.updateProgress(bullmq::obj("step", 2, "of", 5));
+});
+```
+
+:: h2 s-express
+With Express++
+
+:: p withExpress
+The typical setup: routes add jobs and answer at once; a worker in the same process (or a separate worker program sharing Redis) does the work.
+
+```js
+app.post("/signup", async (req, res) => {
+  const user = await User.create(req.body);
+  await emails.add("welcome", { userId: user.id }, { attempts: 5, backoff: { type: "exponential", delay: 2000 } });
+  res.status(201).json(user);
+});
+```
+```cpp check=file
+#include <express/express.hpp>
+#include <express/nevla.hpp>
+#include <bullmq/bullmq.hpp>
+
+int main() {
+    express::App app;
+    express::nv::use(app, "memory://shop");
+    nevla::Model User = nevla::model("User", nevla::Schema({{"email", nevla::String().required()}}));
+
+    auto conn = bullmq::memory();
+    bullmq::Queue emails("emails", conn);
+    bullmq::Worker worker("emails", [](bullmq::Job &job) {
+        std::cout << "welcome mail for " << job.data["userId"].asString() << "\n";
+    }, {.connection = conn, .concurrency = 2});
+
+    app.post("/signup", [&emails, User](express::Req req, express::Res res) -> express::Task<> {
+        auto user = co_await User.createAsync(express::nv::body(req));
+        emails.add("welcome", bullmq::obj("userId", user.id()),
+                   {.attempts = 5, .backoff = {.type = "exponential", .delayMs = 2000}});
+        res.status(201).json(user.toJSON());
+    });
+    app.listen(3000);
+}
+```

@@ -1,0 +1,20 @@
+{
+ "title": "CORS: express::cors()",
+ "nav": "CORS",
+ "summary": "অন্য origin-এ চলা frontend (localhost:5173-এ React app, আপনার website)-কে আপনার API call করতে দিন। Allowed origins, credentials (cookies), preflight requests, সব CorsOptions, cors package-এর সাথে তুলনা সহ।",
+ "intro": "Browsers এক origin-এর (ধরুন `http://localhost:5173`) JavaScript-কে অন্য origin (`http://localhost:3000`)-এর responses পড়তে বাধা দেয়, যদি না server `Access-Control-Allow-*` headers দিয়ে অনুমতি দেয়। এটাই CORS। Servers, curl ও mobile apps প্রভাবিত হয় না: CORS হল **browser**-এর নিয়ম।",
+ "cors.d1": "CORS headers যোগ করে এবং **preflight** requests (`Access-Control-Request-Method` সহ `OPTIONS` request, যা browsers `PUT`, `DELETE`, JSON `POST` ...-এর আগে পাঠায়)-এর উত্তর সঙ্গে সঙ্গে `204` দিয়ে দেয়। এটি উপরে, routes-এর আগে রাখুন।",
+ "origins.d1": "List থাকলে শুধু সেই origins `Access-Control-Allow-Origin` পায় (যেটি মেলে সেটিই ফেরত পাঠায়) এবং `Vary: Origin` set হয় যাতে caches উত্তর আলাদা রাখে। অন্য origins কোনো CORS header পায় না এবং browser সেগুলো block করে। Origin একদম exact মিলতে হবে: scheme, host ও port, শেষে slash ছাড়া।",
+ "origins.n1": "List-টি আপনার `.env`-এ রাখুন যাতে development ও production code না বদলে আলাদা থাকে।",
+ "credentials.d1": "Browser-কে cookies ও `Authorization` header পাঠাতে (`fetch(url, {credentials: \"include\"})` বা `axios.create({withCredentials: true})`) এবং উত্তর পড়তে দেয়। Browsers credentials সহ `*` কখনও গ্রহণ করে না, তাই Express++ তার বদলে request-এর origin ফেরত পাঠায়। `origins = {\"*\"}` ও `credentials = true` সহ **যেকোনো** website আপনার users-এর cookies নিয়ে আপনার API call করতে পারে: explicit list ব্যবহার করুন।",
+ "more.n1": "`methods`: preflight কোন methods চাইতে পারে।",
+ "more.n2": "`allowedHeaders`: JavaScript কোন request headers পাঠাতে পারে। খালি (default) মানে \"browser যা চেয়েছে\"।",
+ "more.n3": "`exposedHeaders`: JavaScript কোন response headers পড়তে পারে (default-এ শুধু `Content-Type`-এর মতো কয়েকটি সাধারণ)। `X-Total-Count`-এর মতো pagination headers-এর জন্য দরকারি।",
+ "more.n4": "`maxAge`: browser preflight-এর উত্তর কতক্ষণ (সেকেন্ড) আবার ব্যবহার করতে পারে, যাতে কম `OPTIONS` requests পাঠায়।",
+ "perRoute.d1": "যেকোনো middleware-এর মতো `cors()` পুরো app-এর বদলে একটি route বা router-কেও দেওয়া যায়।",
+ "s-trouble": "যখন browser তবুও \"blocked by CORS policy\" বলে",
+ "trouble.i1": "List-এর origin **ঠিক** সেটাই হতে হবে যা browser console দেখায়, `http` vs `https` ও port সহ।",
+ "trouble.i2": "Error থাকে **preflight** (OPTIONS) request-এর response-এ: browser-এর Network tab-এ দেখুন। `cors()`-এর আগের কোনো middleware (যেমন auth check) OPTIONS প্রত্যাখ্যান করলে `cors()` উপরে সরান।",
+ "trouble.i3": "Request `cors()` পর্যন্ত পৌঁছায়নি: server বন্ধ, proxy (Nginx) error page দিয়ে উত্তর দিয়েছে, বা কোনো [fast route](page:fast) উত্তর দিয়েছে (তাদের জন্য middleware চলে না)। তখনও browsers CORS error দেখায়, কারণ সেই উত্তরে CORS headers নেই। `cors()`-এর **পরে** throw হওয়া errors তার headers রাখে।",
+ "trouble.i4": "Cookies যাচ্ছে না: এখানে `credentials = true` **এবং** `fetch`-এ `credentials: \"include\"` লাগে, আর domains আলাদা হলে cookies `sameSite = \"None\"` ও `secure = true` সহ।"
+}

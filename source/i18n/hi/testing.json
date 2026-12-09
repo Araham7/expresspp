@@ -1,0 +1,19 @@
+{
+ "title": "अपनी API test करना",
+ "nav": "Testing",
+ "summary": "End-to-end tests जो असली app को in-memory database के साथ test port पर शुरू करते हैं और axiospp से HTTP पर call करते हैं (जैसे jest + supertest), validators और models के unit tests, और CI में ctest से सब चलाना।",
+ "intro": "API के सबसे काम के tests उसे वैसे ही call करते हैं जैसे clients करते हैं: HTTP पर। Node में आप `jest` + `supertest` और `mongodb-memory-server` इस्तेमाल करते। Express++ में आप वही app test port पर शुरू करते हैं, Nevla को `memory://` पर point करते हैं (MongoDB की ज़रूरत नहीं), और [axiospp](page:axiospp) से requests भेजते हैं। साधारण `ctest` इसे चलाता है; कोई test framework ज़रूरी नहीं, लेकिन चाहें तो GoogleTest या Catch2 इस्तेमाल कर सकते हैं।",
+ "s-e2e": "एक end-to-end test",
+ "how.i1": "App production वाले **उसी** `buildApp()` function से बनती है (देखें [Project structure](page:project-structure)), इसलिए tests असली middleware क्रम, validation और error handling check करते हैं।",
+ "how.i2": "`listen()` block करता है, इसलिए test code दूसरे thread में चलता है और अंत में `express::App::stop()` call करता है।",
+ "how.i3": "`memory://test` हर run को खाली database देता है: न cleanup, न Docker। चाहें तो CI में असली MongoDB पर point करें (`MONGODB_URI`)।",
+ "how.i4": "`main()` की return value वही है जो `ctest` report करता है: 0 = पास।",
+ "s-unit": "HTTP के बिना unit tests",
+ "unit": "Validators, schemas और helpers को सीधे test किया जा सकता है, जो तेज़ है और failures को साफ़ दिखाता है।",
+ "s-cmake": "CMake और CI में जोड़ना",
+ "cmake": "Test executable जोड़ें और उसे `ctest` के साथ register करें। फिर `expresspp test` (या `ctest --test-dir build --output-on-failure`) सब चलाता है; GitHub Actions में वही command हर push पर चलती है।",
+ "s-tips": "सुझाव",
+ "tips.i1": "बाहरी services को call करने की जगह नकली बनाएँ: [file / JSON mail transport](page:nodemailerpp#devTransports), queues के लिए `bullmq::memory()`, और third-party APIs के लिए एक छोटा नकली HTTP route (starter Telegram के लिए `baseApiUrl` से यही करता है)।",
+ "tips.i2": "ऐसा port इस्तेमाल करें जो कोई और न इस्तेमाल करे (3999), और `127.0.0.1` पर bind करें।",
+ "tips.i3": "कभी-कभी tests को AddressSanitizer के साथ चलाएँ (`-DCMAKE_CXX_FLAGS=-fsanitize=address`): यह users से पहले memory bugs पकड़ लेता है।"
+}

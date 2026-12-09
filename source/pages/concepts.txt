@@ -1,0 +1,137 @@
+title: How Express++ works inside
+nav: How it works
+summary: The request lifecycle, the middleware chain, IO threads compared with Node's event loop, what "blocking" means, coroutines and co_await, which thread your code runs on, and how to share data safely between requests.
+group: learn
+repo: expresspp
+check: app
+
+:: p intro
+You can use Express++ without knowing any of this. But a few minutes here will save you hours later, especially the part about threads, because that is the one big difference to Node.
+
+:: h2 s-lifecycle
+The life of a request
+
+:: ol lifecycle
+- **Drogon** accepts the connection on one of its IO threads, reads the HTTP request and parses the body (JSON, forms) before your code sees it.
+- Express++ looks for a **fast route** first (a hash lookup). If one matches, it runs and the request is done.
+- Otherwise Express++ creates `Req` and `Res` and walks through the **layers** you registered with `use`, `get`, `post` ..., in the order you added them. A layer runs when its method and path match.
+- Each middleware either answers (sends a response) or calls `next()`. A thrown exception jumps to the error handlers.
+- When something sends, Express++ adds headers and cookies, calls the `onFinish` hooks (the logger) and hands the response to Drogon on the request's IO thread.
+- If the chain ends without an answer, the 404 handler runs.
+
+:: h2 s-threads
+Threads: the big difference to Node
+
+:: p threads
+Node runs all your JavaScript on **one** thread with an event loop. Express++ runs **one event loop per CPU core** (Drogon's IO threads). Each connection belongs to one IO thread, so requests on different connections really run **at the same time** on different cores. That is where most of the extra speed comes from, and it needs no `cluster` module.
+
+:: table threadsTable
+| | Node.js | Express++ |
+|---|---|---|
+| threads running your handlers | 1 | one per core (`app.threads(n)`) |
+| more cores | `cluster`, pm2 `-i max` | automatic |
+| two requests at the same moment | never (they take turns) | yes, on different threads |
+| a global variable shared by requests | safe without locks | needs a `std::mutex` or `std::atomic` |
+| a slow loop in a handler | blocks **every** request | blocks the requests of **that** IO thread |
+
+:: warn shared
+Because handlers run in parallel, data that several requests change (a counter, a cache map, a list of connected users) must be protected. Use `std::atomic` for numbers and a `std::mutex` for everything else. Data that is only read after start-up (config, models) needs nothing.
+
+:: compare sharedEx
+```js
+let visits = 0;
+const cache = new Map();
+app.get("/visit", (req, res) => {
+  visits++;
+  cache.set(req.ip, Date.now());
+  res.json({ visits });
+});
+```
+```cpp
+static std::atomic<long> visits{0};
+static std::mutex cacheMutex;
+static std::map<std::string, long long> cache;
+
+app.get("/visit", [](express::Req req, express::Res res) {
+    long n = ++visits;
+    {
+        std::lock_guard<std::mutex> lock(cacheMutex);   // only one thread inside this block at a time
+        cache[req.ip()] = std::chrono::system_clock::now().time_since_epoch().count();
+    }
+    res.json(express::obj("visits", n));
+});
+```
+
+:: h2 s-blocking
+Blocking and non-blocking
+
+:: p blocking
+"Blocking" means the thread waits and can do nothing else: a database query with the plain `exec()`, `std::this_thread::sleep_for`, reading a big file, hashing a password, a heavy loop. On an IO thread that is bad, exactly like `fs.readFileSync` or a busy loop in Node. The cure is the same idea as in Node: **don't wait, await**. In C++ that is `co_await`.
+
+:: table blockingTable
+| Instead of (blocks the IO thread) | Write |
+|---|---|
+| `User.find().exec()` | `co_await User.find().execAsync()` |
+| `User.create(x)` | `co_await User.createAsync(x)` |
+| `axios::get(url).get()` | `co_await axios::get(url)` |
+| `mailer.sendMail(m).get()` | `co_await mailer.sendMail(m)` |
+| `express::hash::make(pw)` | `co_await express::hash::makeAsync(pw)` |
+| any slow function `f()` | `co_await express::offload(f)` |
+
+:: h2 s-async
+Coroutines and co_await
+
+:: p async
+A **coroutine** is a function that can pause and continue later, the C++20 version of an `async` function. A handler becomes a coroutine when it returns `express::Task<>` (write `-> express::Task<>` after the lambda's parameters). Inside it, `co_await something` pauses the handler until the result is ready. Meanwhile the IO thread is free to serve other requests. When the result arrives, the handler **continues on the same IO thread** it started on.
+
+```js
+app.get("/users/:id", async (req, res) => {
+  const user = await User.findById(req.params.id).lean();
+  if (!user) return res.status(404).json({ error: "Not found" });
+  const posts = await Post.find({ author: user._id }).lean();
+  res.json({ user, posts });
+});
+```
+```cpp
+app.get("/users/:id", [](express::Req req, express::Res res) -> express::Task<> {
+    auto user = co_await User.findById(req.param("id")).leanAsync();
+    if (!user) throw express::HttpError(404, "Not found");
+    auto posts = co_await Post.find(nevla::obj("author", (*user)["_id"])).leanAsync();
+    nevla::Value list = nevla::Value::array();
+    for (auto &p : posts) list.push_back(p);
+    res.json(express::obj("user", *user, "posts", list));
+});
+```
+
+:: table asyncTable
+| JavaScript | C++ |
+|---|---|
+| `async (req, res) => { ... }` | `[](express::Req req, express::Res res) -> express::Task<> { ... }` |
+| `await x` | `co_await x` |
+| `return value` (in an async function) | `co_return value;` (in `express::Task<T>`) |
+| `throw new Error()` inside async | `throw ...` inside the coroutine (becomes an error response) |
+| `Promise.all([a, b])` | `co_await` them one after another (or run both inside one `express::offload` / `nevla::asyncCall`) |
+
+:: h2 s-lifetime
+Lifetimes inside coroutines
+
+:: p lifetime
+A coroutine can pause and continue later, so everything it uses must still exist then. The rules are short:
+
+:: list lifetimeRules
+- Parameters `Req req, Res res` are taken **by value** and are handles to shared state: always safe.
+- Variables declared inside the coroutine are safe (they live in the coroutine frame).
+- A **reference** to something outside (`const auto &body = req.json()` is fine, `req` lives; a reference to a temporary is not) can dangle. When unsure, copy: `express::Json body = req.json();`.
+- In a lambda, capture by **value** (`[secret]`) what the coroutine uses after a `co_await`, not by reference to locals of the function that created the lambda.
+
+:: h2 s-memory
+Memory without a garbage collector
+
+:: p memory
+C++ has no garbage collector. Objects are destroyed when they go out of scope (or when the last `shared_ptr` to them goes away), at a predictable moment. Express++, Nevla and the other packages hide this behind **handles**: `Req`, `Res`, `Model`, `Router`, `Document`, `axios::Instance` can be copied freely and stay valid as long as any copy exists. In normal application code you never write `new` or `delete`.
+
+:: h2 s-drogon
+Drogon underneath
+
+:: p drogonText
+Express++ is a thin layer over [Drogon](https://github.com/drogonframework/drogon), one of the fastest C++ web frameworks. Everything Drogon offers stays available: `req.raw()` / `res.sendRaw()` for its request and response objects, `app.passUnmatchedToDrogon()` to mix in Drogon controllers, `app.attach()` to run Drogon yourself. Express++ adds the familiar API and the packages on top; it does not replace or hide Drogon.

@@ -1,0 +1,20 @@
+{
+ "title": "CORS: express::cors()",
+ "nav": "CORS",
+ "summary": "Dusre origin par chal rahe frontend (localhost:5173 par React app, tumhari website) ko apni API call karne do. Allowed origins, credentials (cookies), preflight requests, saare CorsOptions, cors package se compare kiye hue.",
+ "intro": "Browsers ek origin (maan lo `http://localhost:5173`) ke JavaScript ko dusre origin (`http://localhost:3000`) ke responses padhne se rokte hain, jab tak server `Access-Control-Allow-*` headers se ijaazat na de. Yahi CORS hai. Servers, curl aur mobile apps par asar nahi hota: CORS **browser** ka niyam hai.",
+ "cors.d1": "CORS headers jodta hai aur **preflight** requests (`Access-Control-Request-Method` wali `OPTIONS` request, jo browsers `PUT`, `DELETE`, JSON `POST` ... se pehle bhejte hain) ka jawab turant `204` se deta hai. Ise upar, routes se pehle rakho.",
+ "origins.d1": "List ke saath sirf un origins ko `Access-Control-Allow-Origin` milta hai (jo match hua wahi wapas bhejta hai) aur `Vary: Origin` set hota hai taaki caches jawab alag rakhein. Baaki origins ko koi CORS header nahi milta aur browser unhe block kar deta hai. Origin bilkul exact match hona chahiye: scheme, host aur port, aakhir me slash ke bina.",
+ "origins.n1": "List ko apne `.env` me rakho taaki development aur production code badle bina alag rahein.",
+ "credentials.d1": "Browser ko cookies aur `Authorization` header bhejne (`fetch(url, {credentials: \"include\"})` ya `axios.create({withCredentials: true})`) aur jawab padhne deta hai. Browsers credentials ke saath `*` kabhi accept nahi karte, isliye Express++ uski jagah request ka origin wapas bhejta hai. `origins = {\"*\"}` aur `credentials = true` ke saath **koi bhi** website tumhare users ki cookies ke saath tumhari API call kar sakti hai: explicit list use karo.",
+ "more.n1": "`methods`: preflight kaun se methods maang sakta hai.",
+ "more.n2": "`allowedHeaders`: JavaScript kaun se request headers bhej sakta hai. Khaali (default) matlab \"browser ne jo maanga\".",
+ "more.n3": "`exposedHeaders`: JavaScript kaun se response headers padh sakta hai (default me sirf `Content-Type` jaise kuch simple wale). `X-Total-Count` jaise pagination headers ke liye zaroori.",
+ "more.n4": "`maxAge`: browser preflight ka jawab kitni der (seconds) dobara use kar sakta hai, taaki kam `OPTIONS` requests bheje.",
+ "perRoute.d1": "Har middleware ki tarah `cors()` poori app ki jagah ek route ya router ko bhi diya ja sakta hai.",
+ "s-trouble": "Jab browser phir bhi \"blocked by CORS policy\" kahe",
+ "trouble.i1": "List ka origin **bilkul** wahi hona chahiye jo browser console me dikhata hai, `http` vs `https` aur port samet.",
+ "trouble.i2": "Error **preflight** (OPTIONS) request ke response me hota hai: browser ke Network tab me dekho. Agar `cors()` se pehle ka koi middleware (jaise auth check) OPTIONS reject karta hai, to `cors()` ko upar le jao.",
+ "trouble.i3": "Request `cors()` tak pahunchi hi nahi: server band hai, proxy (Nginx) ne error page se jawab diya, ya kisi [fast route](page:fast) ne jawab diya (unke liye middleware nahi chalta). Tab bhi browsers CORS error dikhate hain, kyunki us jawab me CORS headers nahi hote. `cors()` ke **baad** throw hue errors uske headers rakhte hain.",
+ "trouble.i4": "Cookies nahi ja rahi: yahan `credentials = true` **aur** `fetch` me `credentials: \"include\"` chahiye, saath me alag domains ho to cookies `sameSite = \"None\"` aur `secure = true` ke saath."
+}

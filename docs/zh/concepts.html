@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" dir="ltr" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express++ 内部是如何工作的 · Express++</title>
+<meta name="description" content="一个请求的完整旅程、中间件链、与 Node 事件循环相比的 IO 线程、“阻塞”是什么意思、协程与 co_await、你的代码在哪个线程上运行，以及如何在请求之间安全地共享数据。">
+<meta property="og:title" content="Express++ 内部是如何工作的 · Express++">
+<meta property="og:description" content="一个请求的完整旅程、中间件链、与 Node 事件循环相比的 IO 线程、“阻塞”是什么意思、协程与 co_await、你的代码在哪个线程上运行，以及如何在请求之间安全地共享数据。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/concepts.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/concepts.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/concepts.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/concepts.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/concepts.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/concepts.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/concepts.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/concepts.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/concepts.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/concepts.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/concepts.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/concepts.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/concepts.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">菜单</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">搜索</label>
+    <input id="q" type="search" placeholder="搜索文档  ( / )" autocomplete="off" data-empty="没有找到结果">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">语言</label>
+  <select id="lang" class="lang"><option value="../en/concepts.html" lang="en">English</option><option value="../hinglish/concepts.html" lang="hi-Latn">Hinglish</option><option value="../hi/concepts.html" lang="hi">हिन्दी</option><option value="../bn/concepts.html" lang="bn">বাংলা</option><option value="../zh/concepts.html" selected lang="zh-Hans">中文 (简体)</option><option value="../es/concepts.html" lang="es">Español</option><option value="../ar/concepts.html" lang="ar">العربية</option><option value="../fr/concepts.html" lang="fr">Français</option><option value="../pt/concepts.html" lang="pt-BR">Português</option><option value="../ru/concepts.html" lang="ru">Русский</option><option value="../ja/concepts.html" lang="ja">日本語</option><option value="../id/concepts.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="浅色 / 深色" title="浅色 / 深色"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="文档"><p class="nav-group">学习</p><ul><li><a href="index.html">首页</a></li><li><a href="getting-started.html">快速开始</a></li><li><a href="cpp-for-js.html">面向 JS 开发者的 C++</a></li><li><a href="tutorial.html">教程：REST API</a></li><li><a href="concepts.html" aria-current="page">工作原理</a></li><li><a href="project-structure.html">项目结构</a></li><li><a href="testing.html">测试</a></li><li><a href="deployment.html">部署</a></li><li><a href="migrate.html">迁移速查表</a></li></ul><p class="nav-group">工具</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ 核心</p><ul><li><a href="app.html">应用（app）</a></li><li><a href="routing.html">路由（Router）</a></li><li><a href="req.html">请求（req）</a></li><li><a href="res.html">响应（res）</a></li><li><a href="errors.html">错误</a></li><li><a href="fast.html">快速路由</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">中间件</p><ul><li><a href="body.html">请求体（json、限制）</a></li><li><a href="static.html">静态文件</a></li><li><a href="logger.html">日志（morgan）</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">限流</a></li><li><a href="cookie-parser.html">Cookies（cookie-parser）</a></li><li><a href="upload.html">上传（multer）</a></li><li><a href="validate.html">校验（joi / zod）</a></li><li><a href="views.html">模板（views）</a></li></ul><p class="nav-group">安全与工具</p><ul><li><a href="env.html">Env（.env、process.env）</a></li><li><a href="jwt.html">JWT（jsonwebtoken）</a></li><li><a href="hash.html">密码（argon2 / bcrypt）</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（工作线程池）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla 概览</a></li><li><a href="nevla-schema.html">Schema 和字段</a></li><li><a href="nevla-model.html">模型（CRUD）</a></li><li><a href="nevla-query.html">查询</a></li><li><a href="nevla-document.html">文档</a></li><li><a href="nevla-aggregate.html">聚合和公式</a></li><li><a href="nevla-typed.html">类型化模型（结构体）</a></li><li><a href="nevla-advanced.html">进阶</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">更多包</p><ul><li><a href="axiospp.html">axiospp（axios）</a></li><li><a href="nodemailerpp.html">nodemailerpp（nodemailer）</a></li><li><a href="socketiopp.html">socketiopp（socket.io）</a></li><li><a href="bullmqpp.html">bullmqpp（bullmq）</a></li><li><a href="telegram.html">Telegram 机器人</a></li></ul><p class="nav-group">更多</p><ul><li><a href="performance.html">性能</a></li><li><a href="faq.html">常见问题</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Express++ 内部是如何工作的</h1><p class="lead">一个请求的完整旅程、中间件链、与 Node 事件循环相比的 IO 线程、“阻塞”是什么意思、协程与 co_await、你的代码在哪个线程上运行，以及如何在请求之间安全地共享数据。</p>
+    
+    <p>不了解这些也能使用 Express++。但在这里花几分钟，以后能省下好几个小时，尤其是线程部分，因为这是与 Node 最大的不同。</p>
+<h2 id="s-lifecycle"><a class="anchor" href="#s-lifecycle" aria-hidden="true">#</a>一个请求的生命周期</h2>
+<ol><li><strong>Drogon</strong> 在它的某个 IO 线程上接受连接，读取 HTTP 请求，并在你的代码看到它之前解析请求体（JSON、表单）。</li><li>Express++ 首先查找 <strong>快速路由</strong>（一次哈希查找）。如果匹配，就运行它，请求结束。</li><li>否则 Express++ 创建 <code>Req</code> 和 <code>Res</code>，并按你添加的顺序遍历你用 <code>use</code>、<code>get</code>、<code>post</code> ... 注册的 <strong>层</strong>。只有当方法和路径匹配时，该层才会运行。</li><li>每个中间件要么响应（发送响应），要么调用 <code>next()</code>。抛出的异常会跳到错误处理器。</li><li>发送内容时，Express++ 添加头和 cookie，调用 <code>onFinish</code> 钩子（日志）并在请求所在的 IO 线程上把响应交给 Drogon。</li><li>如果链条走完都没有响应，就运行 404 处理器。</li></ol>
+<h2 id="s-threads"><a class="anchor" href="#s-threads" aria-hidden="true">#</a>线程：与 Node 最大的不同</h2>
+<p>Node 在 <strong>一个</strong> 线程上用事件循环运行你的所有 JavaScript。Express++ 运行 <strong>每个 CPU 核心一个事件循环</strong>（Drogon 的 IO 线程）。每个连接属于一个 IO 线程，所以来自不同连接的请求真的会在不同核心上 <strong>同时</strong> 运行。大部分额外的速度来自这里，而且不需要 <code>cluster</code> 模块。</p>
+<div class="table-wrap"><table><thead><tr><th></th><th>Node.js</th><th>Express++</th></tr></thead><tbody><tr><td>运行你的处理函数的线程</td><td>1</td><td>每核一个（<code>app.threads(n)</code>）</td></tr><tr><td>更多核心</td><td><code>cluster</code>、pm2 <code>-i max</code></td><td>自动</td></tr><tr><td>同一时刻的两个请求</td><td>从不（轮流执行）</td><td>是的，在不同线程上</td></tr><tr><td>请求之间共享的全局变量</td><td>无需锁即可安全</td><td>需要 <code>std::mutex</code> 或 <code>std::atomic</code></td></tr><tr><td>处理函数中的慢循环</td><td>阻塞 <strong>所有</strong> 请求</td><td>阻塞 <strong>该</strong> IO 线程上的请求</td></tr></tbody></table></div>
+<aside class="note warn"><p class="note-label">小心</p><p>由于处理函数并行运行，被多个请求修改的数据（计数器、缓存映射、在线用户列表）必须加以保护。数字用 <code>std::atomic</code>，其他一切用 <code>std::mutex</code>。启动后只读的数据（配置、模型）不需要任何保护。</p></aside>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">let</span> visits = <span class="tn">0</span>;
+<span class="tk">const</span> cache = <span class="tk">new</span> <span class="tf">Map</span>();
+app.<span class="tf">get</span>(<span class="ts">&quot;/visit&quot;</span>, (req, res) =&gt; {
+  visits++;
+  cache.<span class="tf">set</span>(req.ip, Date.<span class="tf">now</span>());
+  res.<span class="tf">json</span>({ visits });
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">static</span> <span class="tk">std</span>::atomic&lt;<span class="tk">long</span>&gt; visits{<span class="tn">0</span>};
+<span class="tk">static</span> <span class="tk">std</span>::mutex cacheMutex;
+<span class="tk">static</span> <span class="tk">std</span>::map&lt;<span class="tk">std</span>::string, <span class="tk">long</span> <span class="tk">long</span>&gt; cache;
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/visit&quot;</span>, [](express::Req req, express::Res res) {
+    <span class="tk">long</span> n = ++visits;
+    {
+        <span class="tk">std</span>::lock_guard&lt;<span class="tk">std</span>::mutex&gt; <span class="tf">lock</span>(cacheMutex);   <span class="tc">// only one thread inside this block at a time</span>
+        cache[req.<span class="tf">ip</span>()] = <span class="tk">std</span>::chrono::system_clock::<span class="tf">now</span>().<span class="tf">time_since_epoch</span>().<span class="tf">count</span>();
+    }
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;visits&quot;</span>, n));
+});</code></pre></figure></div>
+<h2 id="s-blocking"><a class="anchor" href="#s-blocking" aria-hidden="true">#</a>阻塞与非阻塞</h2>
+<p>“阻塞”是指线程在等待，不能做其他事情：用普通 <code>exec()</code> 的数据库查询、<code>std::this_thread::sleep_for</code>、读取大文件、哈希密码、重循环。在 IO 线程上这很糟糕，就像 Node 中的 <code>fs.readFileSync</code> 或忙循环。解决办法与 Node 相同：<strong>不要等待，要 await</strong>。在 C++ 中就是 <code>co_await</code>。</p>
+<div class="table-wrap"><table><thead><tr><th>不要这样（阻塞 IO 线程）</th><th>改为这样写</th></tr></thead><tbody><tr><td><code>User.find().exec()</code></td><td><code>co_await User.find().execAsync()</code></td></tr><tr><td><code>User.create(x)</code></td><td><code>co_await User.createAsync(x)</code></td></tr><tr><td><code>axios::get(url).get()</code></td><td><code>co_await axios::get(url)</code></td></tr><tr><td><code>mailer.sendMail(m).get()</code></td><td><code>co_await mailer.sendMail(m)</code></td></tr><tr><td><code>express::hash::make(pw)</code></td><td><code>co_await express::hash::makeAsync(pw)</code></td></tr><tr><td>任何慢函数 <code>f()</code></td><td><code>co_await express::offload(f)</code></td></tr></tbody></table></div>
+<h2 id="s-async"><a class="anchor" href="#s-async" aria-hidden="true">#</a>协程与 co_await</h2>
+<p><strong>协程</strong> 是可以暂停并在之后继续的函数，是 <code>async</code> 函数的 C++20 形式。当处理函数返回 <code>express::Task&lt;&gt;</code> 时它就是协程（在 lambda 参数后写 <code>-&gt; express::Task&lt;&gt;</code>）。在其中，<code>co_await something</code> 会暂停处理函数直到结果就绪。与此同时 IO 线程可以去处理其他请求。结果到达后，处理函数会 <strong>在开始时的同一个 IO 线程上继续执行</strong>。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id).<span class="tf">lean</span>();
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Not found&quot;</span> });
+  <span class="tk">const</span> posts = <span class="tk">await</span> Post.<span class="tf">find</span>({ author: user._id }).<span class="tf">lean</span>();
+  res.<span class="tf">json</span>({ user, posts });
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">leanAsync</span>();
+    <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Not found&quot;</span>);
+    <span class="tk">auto</span> posts = <span class="tk">co_await</span> Post.<span class="tf">find</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;author&quot;</span>, (*user)[<span class="ts">&quot;_id&quot;</span>])).<span class="tf">leanAsync</span>();
+    nevla::Value list = nevla::Value::<span class="tf">array</span>();
+    <span class="tk">for</span> (<span class="tk">auto</span> &amp;p : posts) list.<span class="tf">push_back</span>(p);
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;user&quot;</span>, *user, <span class="ts">&quot;posts&quot;</span>, list));
+});</code></pre></figure></div>
+<div class="table-wrap"><table><thead><tr><th>JavaScript</th><th>C++</th></tr></thead><tbody><tr><td><code>async (req, res) =&gt; { ... }</code></td><td><code>[](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; { ... }</code></td></tr><tr><td><code>await x</code></td><td><code>co_await x</code></td></tr><tr><td><code>return value</code>（在 async 函数中）</td><td><code>co_return value;</code>（在 <code>express::Task&lt;T&gt;</code> 中）</td></tr><tr><td>在 async 中 <code>throw new Error()</code></td><td>在协程中 <code>throw ...</code>（变成错误响应）</td></tr><tr><td><code>Promise.all([a, b])</code></td><td>依次 <code>co_await</code>（或在一个 <code>express::offload</code> / <code>nevla::asyncCall</code> 中运行两者）</td></tr></tbody></table></div>
+<h2 id="s-lifetime"><a class="anchor" href="#s-lifetime" aria-hidden="true">#</a>协程中的生命周期</h2>
+<p>协程可以暂停并在之后继续，因此它用到的一切在那时必须仍然存在。规则很简短：</p>
+<ul><li>参数 <code>Req req, Res res</code> 是 <strong>按值</strong> 传入的，并且是共享状态的句柄：始终安全。</li><li>在协程内部声明的变量是安全的（它们位于协程帧中）。</li><li>对外部事物的 <strong>引用</strong>（<code>const auto &amp;body = req.json()</code> 没问题，<code>req</code> 还活着；但对临时对象的引用不行）可能会悬空。拿不准时就复制：<code>express::Json body = req.json();</code>。</li><li>在 lambda 中，协程在 <code>co_await</code> 之后要用到的东西要 <strong>按值</strong> 捕获（<code>[secret]</code>），而不是引用创建 lambda 的函数的局部变量。</li></ul>
+<h2 id="s-memory"><a class="anchor" href="#s-memory" aria-hidden="true">#</a>没有垃圾回收器的内存</h2>
+<p>C++ 没有垃圾回收器。对象在离开作用域时（或其最后一个 <code>shared_ptr</code> 消失时）在一个确定的时刻被销毁。Express++、Nevla 和其他包把这一点藏在 <strong>句柄</strong> 后面：<code>Req</code>、<code>Res</code>、<code>Model</code>、<code>Router</code>、<code>Document</code>、<code>axios::Instance</code> 可以自由复制，只要还有一份副本就一直有效。在普通的应用代码中你从不写 <code>new</code> 或 <code>delete</code>。</p>
+<h2 id="s-drogon"><a class="anchor" href="#s-drogon" aria-hidden="true">#</a>底层的 Drogon</h2>
+<p>Express++ 是 <a href="https://github.com/drogonframework/drogon" rel="noopener">Drogon</a> 之上的一层薄封装，Drogon 是最快的 C++ Web 框架之一。Drogon 提供的一切依然可用：用 <code>req.raw()</code> / <code>res.sendRaw()</code> 访问它的请求和响应对象，用 <code>app.passUnmatchedToDrogon()</code> 混用 Drogon 控制器，用 <code>app.attach()</code> 自己运行 Drogon。Express++ 在上面增加了熟悉的 API 和包；它不会替换或隐藏 Drogon。</p>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">源代码: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="tutorial.html"><span>上一页</span>教程：REST API</a><a class="pn next" href="project-structure.html"><span>下一页</span>项目结构</a></div>
+  </main>
+  <nav class="toc" aria-label="本页内容"><p>本页内容</p><ul><li><a href="#s-lifecycle">一个请求的生命周期</a></li><li><a href="#s-threads">线程：与 Node 最大的不同</a></li><li><a href="#s-blocking">阻塞与非阻塞</a></li><li><a href="#s-async">协程与 co_await</a></li><li><a href="#s-lifetime">协程中的生命周期</a></li><li><a href="#s-memory">没有垃圾回收器的内存</a></li><li><a href="#s-drogon">底层的 Drogon</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/concepts.html" lang="en">English</a> · <a href="../hinglish/concepts.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/concepts.html" lang="hi">हिन्दी</a> · <a href="../bn/concepts.html" lang="bn">বাংলা</a> · <a href="../zh/concepts.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/concepts.html" lang="es">Español</a> · <a href="../ar/concepts.html" lang="ar">العربية</a> · <a href="../fr/concepts.html" lang="fr">Français</a> · <a href="../pt/concepts.html" lang="pt-BR">Português</a> · <a href="../ru/concepts.html" lang="ru">Русский</a> · <a href="../ja/concepts.html" lang="ja">日本語</a> · <a href="../id/concepts.html" lang="id">Bahasa Indonesia</a></p>
+  <p>这些软件包受到 Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon 和 node-telegram-bot-api 的启发。它们是独立项目，与这些项目没有关联。</p>
+  <p>作者：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="复制" data-copied="已复制"></script>
+</body>
+</html>

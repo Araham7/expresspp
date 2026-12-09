@@ -1,0 +1,22 @@
+{
+ "title": "Body request: express::json() dan batas ukuran",
+ "nav": "Body (json, batas)",
+ "summary": "express::json() (seperti express.json()), bodyLimit() untuk satu route, pengaturan \"body limit\" untuk seluruh server, dan parseBytes(). Bagaimana body JSON, form, dan mentah tiba di Express++.",
+ "intro": "Di Express body tidak terlihat sampai middleware parser membacanya: `express.json()`, `express.urlencoded()`, `express.text()`. Drogon sudah membaca dan mem-parse body **sebelum** kode Anda berjalan, jadi di Express++:",
+ "where.r0c0": "Tipe body",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` bekerja tanpa middleware",
+ "where.r2c0": "form HTML (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "teks, XML, CSV, byte mentah",
+ "where.r4c0": "upload file (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "Lalu mengapa `express::json()`? Ia menambahkan **pemeriksaan** yang diharapkan pengguna Express: JSON tidak valid mendapat `400` yang rapi alih-alih body null, body yang terlalu besar mendapat `413`, dan dengan `strict` hanya objek dan array yang diterima.",
+ "json.d1": "Memeriksa body request JSON. Request dengan tipe konten lain diteruskan tanpa diubah. JSON rusak → `400 {\"error\": \"Invalid JSON: ...\"}`. Lebih besar dari `limit` → `413 {\"error\": \"Payload Too Large\"}`. Dengan `strict`, body seperti `\"hello\"` atau `42` → 400.",
+ "bodyLimit.d1": "Menolak body yang lebih besar dari `limit` dengan `413` untuk satu route atau satu router. Gunakan untuk menjaga sebagian besar route tetap kecil sementara satu route menerima lebih besar.",
+ "bodyLimitSetting.d1": "Batas maksimum **untuk seluruh server**. Drogon menolak apa pun yang lebih besar sebelum kode Anda berjalan (default-nya 1 MB). `express::json({.limit})` dan `bodyLimit()` hanya bisa membuat batas **lebih kecil** dari ini, jadi naikkan pengaturan ini dulu jika Anda menerima upload besar.",
+ "parseBytes.d1": "Mengubah ukuran yang mudah dibaca manusia menjadi byte: `\"512\"` → 512, `\"100kb\"` → 102400, `\"1.5mb\"`, `\"2gb\"`. Satuannya berbasis 1024, tidak peka huruf besar-kecil, dan `k` / `m` / `g` juga bisa. Melempar `std::invalid_argument` untuk input sembarangan. Sama seperti paket `bytes` di Node.",
+ "s-forms": "Form HTML",
+ "forms": "`<form method=\"post\">` HTML biasa mengirim `application/x-www-form-urlencoded`. Drogon mem-parse-nya ke map yang sama dengan query string, jadi baca field-nya dengan [req.query()](page:req#query):"
+}

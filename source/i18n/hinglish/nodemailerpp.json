@@ -1,0 +1,22 @@
+{
+ "title": "nodemailerpp: nodemailer jaise e-mail bhejna",
+ "nav": "nodemailerpp (nodemailer)",
+ "summary": "SMTP (Gmail, Outlook, SES, Brevo, apna server) par e-mails bhejo, text aur HTML versions, CC / BCC, attachments aur inline images ke saath, plus development transports jo mails bhejne ki jagah JSON ya .eml files me save karte hain.",
+ "intro": "`nodemailerpp` sahi MIME e-mails banata hai (UTF-8 subjects aur naam, HTML + text alternatives, attachments, inline images) aur unhe libcurl ke saath SMTP par bhejta hai. API wahi hai jo tum jaante ho: `createTransport(options)`, phir `sendMail(mail)`. Server me uska `co_await` karo; scripts aur workers me `.get()`.",
+ "s-transport": "Transports",
+ "createTransport.d1": "Ek SMTP transport. Ise ek baar banao aur dobara use karo. Aam settings: `secure = true` ke saath port **465**, ya `secure = false` (STARTTLS) ke saath port **587**; 587 par `requireTLS = true` jodo taaki password kabhi plain text me na jaaye.",
+ "createTransport.n1": "Yahan `user` / `pass` flat fields hain (nodemailer unhe `auth` ke andar rakhta hai).",
+ "createTransport.n2": "Gmail ko **app password** chahiye (Google account → Security → App passwords), tumhara normal password nahi.",
+ "devTransports.d1": "Aise transports jo **kuch nahi** bhejte: development aur tests me use karo. File transport har mail ko `.eml` file ke roop me likhta hai jise double-click karke kisi bhi mail program me khol kar dekh sakte ho ki users ko theek kya milega.",
+ "verify.d1": "Bina mail bheje check karta hai ki SMTP server tak pahunch hai aur login kaam karta hai. Galat password jaldi pakadne ke liye start-up par call karo.",
+ "defaults.d1": "Is transporter se bheji har mail me mile hue fields: aam taur par `from` aur `replyTo` (nodemailer ka doosra `createTransport` argument).",
+ "s-send": "Bhejna",
+ "sendMail.d1": "Ek mail bhejta hai. Addresses `\"a@b.c\"`, `\"Name <a@b.c>\"` ya `\"\\\"Kumar, Ravi\\\" <r@b.c>\"` ho sakte hain; non-English naam aur subjects sahi encode hote hain. `html` ke saath hamesha `text` version bhi do: kuch mail apps aur spam filters use pasand karte hain.",
+ "attachments.d1": "Disk (`path`) ya memory (`content`, jaise abhi banaya PDF) se files attach karo. `cid` ke saath image attachment ki jagah HTML ke **andar** dikhti hai.",
+ "html.d1": "Mail ko [template](page:views) ke roop me likho aur render karo, taaki designers C++ chhue bina use edit kar sakein.",
+ "s-errors": "Errors",
+ "Error.d1": "nodemailer jaise codes: `EAUTH` (login fail), `ECONNECTION`, `ETIMEDOUT`, `ETLS`, `EENVELOPE` (galat ya reject hue recipients), `EMESSAGE` (galat message, jaise missing attachment file), `ESEND`.",
+ "buildMessage.d1": "MIME builder akela (tests ya apne transport ke liye), aur address parser.",
+ "s-tips": "Requests ko dheema kiye bina mail bhejna",
+ "queue": "SMTP par bhejne me ek second ya zyada lag sakta hai, aur mail servers kabhi-kabhi thodi der ke liye fail hote hain. Sign-up mails, password resets aur receipts ke liye [bullmqpp](page:bullmqpp) queue me job daalo aur retries ke saath worker se bhejo. Request turant jawab deti hai aur SMTP server ke atakne par koi mail nahi khoti."
+}

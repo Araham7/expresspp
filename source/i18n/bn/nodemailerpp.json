@@ -1,0 +1,22 @@
+{
+ "title": "nodemailerpp: nodemailer-এর মতো e-mail পাঠানো",
+ "nav": "nodemailerpp (nodemailer)",
+ "summary": "SMTP (Gmail, Outlook, SES, Brevo, আপনার নিজের server) দিয়ে e-mails পাঠান, text ও HTML versions, CC / BCC, attachments ও inline images সহ, plus development transports যা mails পাঠানোর বদলে JSON বা .eml files-এ save করে।",
+ "intro": "`nodemailerpp` সঠিক MIME e-mails বানায় (UTF-8 subjects ও নাম, HTML + text alternatives, attachments, inline images) এবং libcurl দিয়ে SMTP-তে পাঠায়। API আপনার জানা: `createTransport(options)`, তারপর `sendMail(mail)`। Server-এ তার `co_await` করুন; scripts ও workers-এ `.get()`।",
+ "s-transport": "Transports",
+ "createTransport.d1": "একটি SMTP transport। একবার বানিয়ে আবার ব্যবহার করুন। সাধারণ settings: `secure = true` সহ port **465**, বা `secure = false` (STARTTLS) সহ port **587**; 587-এ `requireTLS = true` যোগ করুন যাতে password কখনও plain text-এ না যায়।",
+ "createTransport.n1": "এখানে `user` / `pass` flat fields (nodemailer সেগুলো `auth`-এর ভেতরে রাখে)।",
+ "createTransport.n2": "Gmail-এর **app password** লাগে (Google account → Security → App passwords), আপনার সাধারণ password নয়।",
+ "devTransports.d1": "এমন transports যা **কিছুই** পাঠায় না: development ও tests-এ ব্যবহার করুন। File transport প্রতিটি mail `.eml` file হিসেবে লেখে যা double-click করে যেকোনো mail program-এ খুলে দেখতে পারেন users ঠিক কী পাবে।",
+ "verify.d1": "Mail না পাঠিয়ে check করে SMTP server পৌঁছানো যায় কিনা এবং login কাজ করে কিনা। ভুল password তাড়াতাড়ি ধরতে start-up-এ call করুন।",
+ "defaults.d1": "এই transporter দিয়ে পাঠানো প্রতিটি mail-এ মেশানো fields: সাধারণত `from` ও `replyTo` (nodemailer-এর দ্বিতীয় `createTransport` argument)।",
+ "s-send": "পাঠানো",
+ "sendMail.d1": "একটি mail পাঠায়। Addresses হতে পারে `\"a@b.c\"`, `\"Name <a@b.c>\"` বা `\"\\\"Kumar, Ravi\\\" <r@b.c>\"`; non-English নাম ও subjects সঠিকভাবে encode হয়। `html`-এর সাথে সবসময় `text` version-ও দিন: কিছু mail apps ও spam filters এটি পছন্দ করে।",
+ "attachments.d1": "Disk (`path`) বা memory (`content`, যেমন এইমাত্র বানানো PDF) থেকে files attach করুন। `cid` সহ image attachment-এর বদলে HTML-এর **ভেতরে** দেখা যায়।",
+ "html.d1": "Mail-কে [template](page:views) হিসেবে লিখে render করুন, যাতে designers C++ না ছুঁয়ে এটি edit করতে পারে।",
+ "s-errors": "Errors",
+ "Error.d1": "nodemailer-এর মতো codes: `EAUTH` (login ব্যর্থ), `ECONNECTION`, `ETIMEDOUT`, `ETLS`, `EENVELOPE` (ভুল বা প্রত্যাখ্যাত recipients), `EMESSAGE` (ভুল message, যেমন অনুপস্থিত attachment file), `ESEND`।",
+ "buildMessage.d1": "MIME builder আলাদাভাবে (tests বা নিজের transport-এর জন্য), এবং address parser।",
+ "s-tips": "Requests ধীর না করে mail পাঠানো",
+ "queue": "SMTP-তে পাঠাতে এক সেকেন্ড বা বেশি লাগতে পারে, এবং mail servers মাঝে মাঝে অল্প সময়ের জন্য ব্যর্থ হয়। Sign-up mails, password resets ও receipts-এর জন্য [bullmqpp](page:bullmqpp) queue-তে job রাখুন এবং retries সহ worker থেকে পাঠান। Request সঙ্গে সঙ্গে উত্তর দেয় এবং SMTP server আটকে গেলে কোনো mail হারায় না।"
+}

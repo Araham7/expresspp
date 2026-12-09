@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本番環境へのデプロイ · Express++</title>
+<meta name="description" content="ノート PC からサーバーへ: リリースビルド、設定、systemd（Linux 版 pm2）での実行、https のための前段の Nginx、Docker イメージ、ヘルスチェック、グレースフルシャットダウン、本番用チェックリスト。">
+<meta property="og:title" content="本番環境へのデプロイ · Express++">
+<meta property="og:description" content="ノート PC からサーバーへ: リリースビルド、設定、systemd（Linux 版 pm2）での実行、https のための前段の Nginx、Docker イメージ、ヘルスチェック、グレースフルシャットダウン、本番用チェックリスト。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/deployment.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/deployment.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/deployment.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/deployment.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/deployment.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/deployment.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/deployment.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/deployment.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/deployment.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/deployment.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/deployment.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/deployment.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/deployment.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">メニュー</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">検索</label>
+    <input id="q" type="search" placeholder="ドキュメントを検索  ( / )" autocomplete="off" data-empty="見つかりませんでした">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">言語</label>
+  <select id="lang" class="lang"><option value="../en/deployment.html" lang="en">English</option><option value="../hinglish/deployment.html" lang="hi-Latn">Hinglish</option><option value="../hi/deployment.html" lang="hi">हिन्दी</option><option value="../bn/deployment.html" lang="bn">বাংলা</option><option value="../zh/deployment.html" lang="zh-Hans">中文 (简体)</option><option value="../es/deployment.html" lang="es">Español</option><option value="../ar/deployment.html" lang="ar">العربية</option><option value="../fr/deployment.html" lang="fr">Français</option><option value="../pt/deployment.html" lang="pt-BR">Português</option><option value="../ru/deployment.html" lang="ru">Русский</option><option value="../ja/deployment.html" selected lang="ja">日本語</option><option value="../id/deployment.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="ライト / ダーク" title="ライト / ダーク"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="ドキュメント"><p class="nav-group">学ぶ</p><ul><li><a href="index.html">ホーム</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="cpp-for-js.html">JS 開発者のための C++</a></li><li><a href="tutorial.html">チュートリアル: REST API</a></li><li><a href="concepts.html">仕組み</a></li><li><a href="project-structure.html">プロジェクト構成</a></li><li><a href="testing.html">テスト</a></li><li><a href="deployment.html" aria-current="page">デプロイ</a></li><li><a href="migrate.html">移行チートシート</a></li></ul><p class="nav-group">ツール</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ コア</p><ul><li><a href="app.html">アプリケーション (app)</a></li><li><a href="routing.html">ルーティング (Router)</a></li><li><a href="req.html">リクエスト (req)</a></li><li><a href="res.html">レスポンス (res)</a></li><li><a href="errors.html">エラー</a></li><li><a href="fast.html">高速ルート</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">ミドルウェア</p><ul><li><a href="body.html">ボディ (json、制限)</a></li><li><a href="static.html">静的ファイル</a></li><li><a href="logger.html">ロガー (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">レート制限</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">アップロード (multer)</a></li><li><a href="validate.html">バリデーション (joi / zod)</a></li><li><a href="views.html">テンプレート (views)</a></li></ul><p class="nav-group">セキュリティとユーティリティ</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">パスワード (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（ワーカープール）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla の概要</a></li><li><a href="nevla-schema.html">スキーマとフィールド</a></li><li><a href="nevla-model.html">モデル (CRUD)</a></li><li><a href="nevla-query.html">クエリ</a></li><li><a href="nevla-document.html">ドキュメント</a></li><li><a href="nevla-aggregate.html">集計と式</a></li><li><a href="nevla-typed.html">型付きモデル（構造体）</a></li><li><a href="nevla-advanced.html">応用</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">その他のパッケージ</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram ボット</a></li></ul><p class="nav-group">その他</p><ul><li><a href="performance.html">パフォーマンス</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">本番環境へのデプロイ</h1><p class="lead">ノート PC からサーバーへ: リリースビルド、設定、systemd（Linux 版 pm2）での実行、https のための前段の Nginx、Docker イメージ、ヘルスチェック、グレースフルシャットダウン、本番用チェックリスト。</p>
+    
+    <p>Node アプリはソースコードと <code>node_modules</code> としてデプロイされ、Node が実行します。Express++ アプリは<strong>一つのコンパイル済みプログラム</strong>（とパッケージの共有ライブラリ）としてデプロイされます。ミリ秒で起動し、自分で全 CPU コアを使い、必要なメモリもずっと少なくて済みます。Linux での一般的な本番構成は、プログラムを <strong>systemd</strong> サービスとして動かし、https のために前段に <strong>Nginx</strong> を置き、MongoDB / Redis は別のサービスにする、というものです。</p>
+<h2 id="s-build"><a class="anchor" href="#s-build" aria-hidden="true">#</a>1. リリースビルド</h2>
+<p>開発用ビルドはデバッグのためのものです。本番では最適化を有効にする（<code>Release</code>）必要があり、それでサーバーは数倍速くなります。</p><figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code>NODE_ENV=production <span class="tk">npm</span> ci --omit=dev
+<span class="tk">node</span> server.js</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code>expresspp ci                                              <span class="tc"># exact versions from the lock file</span>
+<span class="tk">cmake</span> -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+<span class="tk">cmake</span> --build build -j<span class="ts">&quot;$(nproc)&quot;</span>
+./build/server</code></pre></figure>
+<h2 id="s-config"><a class="anchor" href="#s-config" aria-hidden="true">#</a>2. 設定</h2>
+<ul><li><code>NODE_ENV=production</code>（または <code>EXPRESS_ENV=production</code>）を設定します: エラーの詳細が隠され、テンプレートがキャッシュされ、ロガーを <code>combined</code> に切り替えられます。</li><li>シークレット（<code>JWT_SECRET</code>、<code>COOKIE_SECRET</code>、データベースのパスワード、<code>NEVLA_KEY</code>）は、サービスのユーザーだけが読める <code>.env</code> ファイル（<code>chmod 600</code>）か、サービスの環境変数に置きます。git には絶対に入れないでください。</li><li>起動時に <a href="env.html#require">express::env::require</a> ですべてを読み込みます。そうすればシークレットが欠けていたときに、後で失敗するのではなくデプロイがすぐに止まります。</li><li>Nginx の後ろでは <code>app.set(&quot;trust proxy&quot;, true)</code> を有効にして、<a href="req.html#ip">req.ip()</a>、<a href="rate-limit.html">rateLimit</a>、<code>req.secure()</code> が本当のクライアントを見られるようにします。</li></ul>
+<h2 id="s-systemd"><a class="anchor" href="#s-systemd" aria-hidden="true">#</a>3. systemd で実行する</h2>
+<p>systemd はブート時にサーバーを起動し、クラッシュしたら再起動し、ログを集めます。<code>pm2</code> / <code>forever</code> の代わりになります。pm2 の cluster モードは不要です。Express++ はすでに全コアを使います。</p><figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code>pm2 start server.js -i max --name shop
+pm2 logs shop
+pm2 startup &amp;&amp; pm2 save</code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>/etc/systemd/system/shop.service</span></div><pre><code>[Unit]
+Description=Shop API (Express++)
+After=network-online.target mongod.service
+Wants=network-online.target
+
+[Service]
+User=shop
+WorkingDirectory=/opt/shop
+EnvironmentFile=/opt/shop/.env
+Environment=NODE_ENV=production
+ExecStart=/opt/shop/build/server
+Restart=always
+RestartSec=2
+# stop: SIGTERM, Express++ finishes running requests, then exits
+KillSignal=SIGTERM
+TimeoutStopSec=20
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code><span class="tk">sudo</span> systemctl daemon-reload
+<span class="tk">sudo</span> systemctl enable --now shop
+journalctl -u shop -f            <span class="tc"># logs (like pm2 logs)</span>
+<span class="tk">sudo</span> systemctl restart shop      <span class="tc"># after a new build</span></code></pre></figure>
+<h2 id="s-nginx"><a class="anchor" href="#s-nginx" aria-hidden="true">#</a>4. 前段の Nginx（https、WebSocket）</h2>
+<p>https 証明書（Let's Encrypt / certbot）、圧縮、静的ファイルは Nginx に任せ、それ以外は <code>127.0.0.1:3000</code> の Express++ に渡します。<a href="socketiopp.html">socketiopp</a> には <code>Upgrade</code> の行が必要です。</p><figure class="code" data-lang="text"><div class="code-head"><span>/etc/nginx/sites-available/shop</span></div><pre><code>server {
+    server_name api.example.com;
+    client_max_body_size 20m;                 # keep in line with app.set(&quot;body limit&quot;, ...)
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;     # WebSocket (Socket.IO)
+        proxy_set_header Connection &quot;upgrade&quot;;
+    }
+    listen 80;
+}</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code><span class="tk">sudo</span> ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/
+<span class="tk">sudo</span> nginx -t &amp;&amp; <span class="tk">sudo</span> systemctl reload nginx
+<span class="tk">sudo</span> certbot --nginx -d api.example.com     <span class="tc"># free https certificate</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// and in the app: listen only locally, trust Nginx&#x27;s headers</span>
+app.<span class="tf">set</span>(<span class="ts">&quot;trust proxy&quot;</span>, <span class="tk">true</span>);
+app.<span class="tf">listen</span>(<span class="tn">3000</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);</code></pre></figure>
+<h2 id="s-docker"><a class="anchor" href="#s-docker" aria-hidden="true">#</a>5. または: Docker</h2>
+<p>starter プロジェクトにはマルチステージの <code>Dockerfile</code> があります。最初のステージでコンパイルし、二つ目はプログラムとそのライブラリ、<code>public/</code> と <code>views/</code> フォルダーだけを含む小さな実行用イメージです。非 root ユーザーで実行されます。<code>docker-compose.yml</code> はローカル開発用に MongoDB、Redis、Mailpit（Web UI 付きのフェイクメールサーバー）を追加します。</p><figure class="code" data-lang="text"><div class="code-head"><span>Dockerfile</span></div><pre><code>FROM ubuntu:24.04 AS build
+WORKDIR /src
+COPY . .
+RUN ./scripts/install-deps.sh &amp;&amp; \
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF &amp;&amp; cmake --build build -j&quot;$(nproc)&quot;
+
+FROM ubuntu:24.04
+ENV NODE_ENV=production
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \
+      libdrogon1t64 libjsoncpp25 libsodium23 libcurl4t64 libhiredis1.1.0 libmongoc-1.0-0t64 ca-certificates \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY --from=build /usr/local/lib/ /usr/local/lib/
+RUN ldconfig
+WORKDIR /app
+COPY --from=build /src/build/server ./server
+COPY public/ public/
+COPY views/ views/
+RUN useradd -r -u 10001 app &amp;&amp; mkdir -p uploads &amp;&amp; chown -R app /app
+USER app
+EXPOSE 3000
+CMD [&quot;./server&quot;]</code></pre></figure><figure class="code" data-lang="bash"><div class="code-head"><span>ターミナル</span></div><pre><code>docker compose up -d mongo redis mailpit     <span class="tc"># only the services, run the app with expresspp dev</span>
+docker compose up --build                    <span class="tc"># everything, app included</span></code></pre></figure>
+<h2 id="s-health"><a class="anchor" href="#s-health" aria-hidden="true">#</a>6. ヘルスチェックとグレースフルシャットダウン</h2>
+<p>ロードバランサー、Docker、死活監視に軽いエンドポイントを用意します。<a href="fast.html">高速ルート</a> が最適です。すべてのミドルウェアを飛ばします。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/health&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">await</span> mongoose.connection.db.<span class="tf">admin</span>().<span class="tf">ping</span>();
+  res.<span class="tf">json</span>({ status: <span class="ts">&quot;ok&quot;</span>, uptime: process.<span class="tf">uptime</span>() });
+});
+process.<span class="tf">on</span>(<span class="ts">&quot;SIGTERM&quot;</span>, () =&gt; server.<span class="tf">close</span>(() =&gt; process.<span class="tf">exit</span>(<span class="tn">0</span>)));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">fastGet</span>(<span class="ts">&quot;/health&quot;</span>, [](express::FastReq, express::FastRes res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">co_await</span> nevla::<span class="tf">asyncCall</span>([] { nevla::<span class="tf">ping</span>(); });     <span class="tc">// throws -&gt; 500 if MongoDB is down</span>
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;status&quot;</span>, <span class="ts">&quot;ok&quot;</span>));
+});
+app.<span class="tf">listen</span>(<span class="tn">3000</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);     <span class="tc">// returns after SIGTERM / Ctrl+C, when running requests are done</span>
+bullmqWorker.<span class="tf">close</span>();              <span class="tc">// then let background jobs finish</span></code></pre></figure></div>
+<h2 id="s-checklist"><a class="anchor" href="#s-checklist" aria-hidden="true">#</a>本番用チェックリスト</h2>
+<ul><li>リリースビルド、<code>NODE_ENV=production</code>、コミット済みのロックファイルで <code>expresspp ci</code>。</li><li>シークレットは <code>.env</code> / 環境変数だけに置く。<code>.env</code> は git に入れない。<code>JWT_SECRET</code> と <code>COOKIE_SECRET</code> は長くランダムに。</li><li><a href="helmet.html">helmet</a>、明示的なオリジン一覧付きの <a href="cors.html">cors</a>、API には <a href="rate-limit.html">rateLimit</a>、ログインにはさらに厳しく。</li><li>Nginx の後ろでは <code>trust proxy</code> を有効にし、サーバーは <code>127.0.0.1</code> で待ち受ける。</li><li><code>body limit</code> とアップロード制限はできるだけ小さく。</li><li>MongoDB は認証付きで、インターネットから到達できないようにする。インデックスを作成済み（<a href="nevla-model.html#createIndexes">syncIndexes</a>）。バックアップ。</li><li>ログ: <code>combined</code> 形式でファイルか journald へ。スロークエリログを有効に（<a href="nevla-advanced.html#slowQuery">setSlowQueryThreshold</a>）。</li><li>ヘルスチェック用ルートと死活監視。systemd の <code>Restart=always</code>。</li><li>サーバーは root ではなく専用のユーザーで実行する。</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp-starter" rel="noopener">ソースコード: github.com/Araham7/expresspp-starter</a></p>
+    <div class="prevnext"><a class="pn prev" href="testing.html"><span>前へ</span>テスト</a><a class="pn next" href="migrate.html"><span>次へ</span>移行チートシート</a></div>
+  </main>
+  <nav class="toc" aria-label="このページの内容"><p>このページの内容</p><ul><li><a href="#s-build">1. リリースビルド</a></li><li><a href="#s-config">2. 設定</a></li><li><a href="#s-systemd">3. systemd で実行する</a></li><li><a href="#s-nginx">4. 前段の Nginx（https、WebSocket）</a></li><li><a href="#s-docker">5. または: Docker</a></li><li><a href="#s-health">6. ヘルスチェックとグレースフルシャットダウン</a></li><li><a href="#s-checklist">本番用チェックリスト</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/deployment.html" lang="en">English</a> · <a href="../hinglish/deployment.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/deployment.html" lang="hi">हिन्दी</a> · <a href="../bn/deployment.html" lang="bn">বাংলা</a> · <a href="../zh/deployment.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/deployment.html" lang="es">Español</a> · <a href="../ar/deployment.html" lang="ar">العربية</a> · <a href="../fr/deployment.html" lang="fr">Français</a> · <a href="../pt/deployment.html" lang="pt-BR">Português</a> · <a href="../ru/deployment.html" lang="ru">Русский</a> · <a href="../ja/deployment.html" lang="ja">日本語</a> · <a href="../id/deployment.html" lang="id">Bahasa Indonesia</a></p>
+  <p>これらのパッケージは Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon、node-telegram-bot-api から着想を得ています。独立したプロジェクトであり、それらとは提携していません。</p>
+  <p>作成：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="コピー" data-copied="コピーしました"></script>
+</body>
+</html>

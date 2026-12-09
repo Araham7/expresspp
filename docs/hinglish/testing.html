@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hi-Latn" dir="ltr" data-lang="hinglish">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apni API test karna · Express++</title>
+<meta name="description" content="End-to-end tests jo asli app ko in-memory database ke saath test port par start karte hain aur axiospp se HTTP par call karte hain (jest + supertest jaise), validators aur models ke unit tests, aur CI">
+<meta property="og:title" content="Apni API test karna · Express++">
+<meta property="og:description" content="End-to-end tests jo asli app ko in-memory database ke saath test port par start karte hain aur axiospp se HTTP par call karte hain (jest + supertest jaise), validators aur models ke unit tests, aur CI">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/testing.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/testing.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/testing.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/testing.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/testing.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/testing.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/testing.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/testing.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/testing.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/testing.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/testing.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/testing.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/testing.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Content par jao</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Search</label>
+    <input id="q" type="search" placeholder="Docs me search karo  ( / )" autocomplete="off" data-empty="Kuch nahi mila">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Bhasha</label>
+  <select id="lang" class="lang"><option value="../en/testing.html" lang="en">English</option><option value="../hinglish/testing.html" selected lang="hi-Latn">Hinglish</option><option value="../hi/testing.html" lang="hi">हिन्दी</option><option value="../bn/testing.html" lang="bn">বাংলা</option><option value="../zh/testing.html" lang="zh-Hans">中文 (简体)</option><option value="../es/testing.html" lang="es">Español</option><option value="../ar/testing.html" lang="ar">العربية</option><option value="../fr/testing.html" lang="fr">Français</option><option value="../pt/testing.html" lang="pt-BR">Português</option><option value="../ru/testing.html" lang="ru">Русский</option><option value="../ja/testing.html" lang="ja">日本語</option><option value="../id/testing.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Light / dark" title="Light / dark"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Docs"><p class="nav-group">Seekho</p><ul><li><a href="index.html">Home</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="cpp-for-js.html">JS developers ke liye C++</a></li><li><a href="tutorial.html">Tutorial: REST API</a></li><li><a href="concepts.html">Kaise kaam karta hai</a></li><li><a href="project-structure.html">Project structure</a></li><li><a href="testing.html" aria-current="page">Testing</a></li><li><a href="deployment.html">Deployment</a></li><li><a href="migrate.html">Migration cheat sheet</a></li></ul><p class="nav-group">Tools</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ core</p><ul><li><a href="app.html">Application (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Response (res)</a></li><li><a href="errors.html">Errors</a></li><li><a href="fast.html">Fast routes</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, limits)</a></li><li><a href="static.html">Static files</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Rate limit</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Uploads (multer)</a></li><li><a href="validate.html">Validation (joi / zod)</a></li><li><a href="views.html">Templates (views)</a></li></ul><p class="nav-group">Security aur utilities</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Passwords (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla overview</a></li><li><a href="nevla-schema.html">Schemas aur fields</a></li><li><a href="nevla-model.html">Models (CRUD)</a></li><li><a href="nevla-query.html">Queries</a></li><li><a href="nevla-document.html">Documents</a></li><li><a href="nevla-aggregate.html">Aggregation aur formulas</a></li><li><a href="nevla-typed.html">Typed models (structs)</a></li><li><a href="nevla-advanced.html">Advanced</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Aur packages</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram bot</a></li></ul><p class="nav-group">Aur</p><ul><li><a href="performance.html">Performance</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Apni API test karna</h1><p class="lead">End-to-end tests jo asli app ko in-memory database ke saath test port par start karte hain aur axiospp se HTTP par call karte hain (jest + supertest jaise), validators aur models ke unit tests, aur CI me sab kuch ctest se chalana.</p>
+    
+    <p>API ke sabse kaam ke tests use waise hi call karte hain jaise clients karte hain: HTTP par. Node me tum <code>jest</code> + <code>supertest</code> aur <code>mongodb-memory-server</code> use karte. Express++ me wahi app test port par start karo, Nevla ko <code>memory://</code> par point karo (MongoDB ki zaroorat nahi), aur <a href="axiospp.html">axiospp</a> se requests bhejo. Seedha <code>ctest</code> ise chalata hai; koi test framework zaroori nahi, lekin chaho to GoogleTest ya Catch2 use kar sakte ho.</p>
+<h2 id="s-e2e"><a class="anchor" href="#s-e2e" aria-hidden="true">#</a>Ek end-to-end test</h2>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// users.test.js (jest + supertest)</span>
+<span class="tk">const</span> request = <span class="tk">require</span>(<span class="ts">&quot;supertest&quot;</span>);
+<span class="tk">const</span> app = <span class="tk">require</span>(<span class="ts">&quot;../app&quot;</span>);
+
+<span class="tf">test</span>(<span class="ts">&quot;register and log in&quot;</span>, <span class="tk">async</span> () =&gt; {
+  <span class="tk">const</span> reg = <span class="tk">await</span> <span class="tf">request</span>(app).<span class="tf">post</span>(<span class="ts">&quot;/api/v1/auth/register&quot;</span>).<span class="tf">send</span>({ name: <span class="ts">&quot;Asha&quot;</span>, email: <span class="ts">&quot;a@x.in&quot;</span>, password: <span class="ts">&quot;longpassword&quot;</span> });
+  <span class="tf">expect</span>(reg.status).<span class="tf">toBe</span>(<span class="tn">201</span>);
+  <span class="tk">const</span> bad = <span class="tk">await</span> <span class="tf">request</span>(app).<span class="tf">post</span>(<span class="ts">&quot;/api/v1/auth/login&quot;</span>).<span class="tf">send</span>({ email: <span class="ts">&quot;a@x.in&quot;</span>, password: <span class="ts">&quot;wrong&quot;</span> });
+  <span class="tf">expect</span>(bad.status).<span class="tf">toBe</span>(<span class="tn">401</span>);
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// tests/api.test.cc</span>
+#<span class="tk">include</span> &lt;axios/axios.hpp&gt;
+#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+#<span class="tk">include</span> &lt;iostream&gt;
+#<span class="tk">include</span> &lt;thread&gt;
+
+<span class="tk">static</span> <span class="tk">int</span> failed = <span class="tn">0</span>;
+#define <span class="tf">CHECK</span>(cond, name) (cond ? <span class="tk">std</span>::cout &lt;&lt; <span class="ts">&quot;  ✓ &quot;</span> &lt;&lt; name &lt;&lt; <span class="ts">&quot;\n&quot;</span> : (failed++, <span class="tk">std</span>::cout &lt;&lt; <span class="ts">&quot;  ✗ &quot;</span> &lt;&lt; name &lt;&lt; <span class="ts">&quot;\n&quot;</span>))
+
+<span class="tk">static</span> <span class="tk">int</span> <span class="tf">statusOf</span>(axios::Call call) {      <span class="tc">// axios throws for 4xx / 5xx: get the status either way</span>
+    <span class="tk">try</span> {
+        <span class="tk">return</span> call.<span class="tf">get</span>().status;
+    } <span class="tk">catch</span> (<span class="tk">const</span> axios::Error &amp;e) {
+        <span class="tk">return</span> e.<span class="tf">status</span>();
+    }
+}
+
+<span class="tk">void</span> <span class="tf">buildApp</span>(express::App &amp;app);             <span class="tc">// the same function the real server uses</span>
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    express::nv::<span class="tf">use</span>(app, <span class="ts">&quot;memory://test&quot;</span>);    <span class="tc">// fresh in-memory database for every run</span>
+    <span class="tf">buildApp</span>(app);
+
+    <span class="tk">std</span>::<span class="tf">thread</span>([] {
+        <span class="tk">while</span> (!drogon::<span class="tf">app</span>().<span class="tf">isRunning</span>()) <span class="tk">std</span>::this_thread::<span class="tf">sleep_for</span>(<span class="tk">std</span>::chrono::<span class="tf">milliseconds</span>(<span class="tn">20</span>));
+        <span class="tk">auto</span> api = axios::<span class="tf">create</span>({.baseURL = <span class="ts">&quot;http://127.0.0.1:3999/api/v1&quot;</span>, .timeout = <span class="tn">5000</span>});
+
+        <span class="tk">auto</span> reg = api.<span class="tf">post</span>(<span class="ts">&quot;/auth/register&quot;</span>, axios::<span class="tf">obj</span>(<span class="ts">&quot;name&quot;</span>, <span class="ts">&quot;Asha&quot;</span>, <span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;a@x.in&quot;</span>, <span class="ts">&quot;password&quot;</span>, <span class="ts">&quot;longpassword&quot;</span>)).<span class="tf">get</span>();
+        <span class="tf">CHECK</span>(reg.status == <span class="tn">201</span>, <span class="ts">&quot;register&quot;</span>);
+        <span class="tf">CHECK</span>(<span class="tf">statusOf</span>(api.<span class="tf">post</span>(<span class="ts">&quot;/auth/login&quot;</span>, axios::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;a@x.in&quot;</span>, <span class="ts">&quot;password&quot;</span>, <span class="ts">&quot;wrong&quot;</span>))) == <span class="tn">401</span>, <span class="ts">&quot;wrong password&quot;</span>);
+
+        express::App::<span class="tf">stop</span>();
+    }).<span class="tf">detach</span>();
+    app.<span class="tf">listen</span>(<span class="tn">3999</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);                <span class="tc">// blocks until stop()</span>
+    <span class="tk">std</span>::cout &lt;&lt; (failed ? <span class="ts">&quot;FAILED\n&quot;</span> : <span class="ts">&quot;all passed\n&quot;</span>);
+    <span class="tk">return</span> failed ? <span class="tn">1</span> : <span class="tn">0</span>;
+}</code></pre></figure></div>
+<ul><li>App production wale <strong>usi</strong> <code>buildApp()</code> function se banti hai (dekho <a href="project-structure.html">Project structure</a>), isliye tests asli middleware order, validation aur error handling check karte hain.</li><li><code>listen()</code> block karta hai, isliye test code doosre thread me chalta hai aur aakhir me <code>express::App::stop()</code> call karta hai.</li><li><code>memory://test</code> har run ko khaali database deta hai: na cleanup, na Docker. Chaho to CI me ise asli MongoDB par point karo (<code>MONGODB_URI</code>).</li><li><code>main()</code> ki return value hi <code>ctest</code> report karta hai: 0 = pass.</li></ul>
+<h2 id="s-unit"><a class="anchor" href="#s-unit" aria-hidden="true">#</a>HTTP ke bina unit tests</h2>
+<p>Validators, schemas aur helpers ko seedha test kiya ja sakta hai, jo tez hai aur failures saaf dikhata hai.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tf">test</span>(<span class="ts">&quot;signup schema&quot;</span>, () =&gt; {
+  <span class="tf">expect</span>(signup.<span class="tf">safeParse</span>({ email: <span class="ts">&quot;x&quot;</span> }).success).<span class="tf">toBe</span>(<span class="tk">false</span>);
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+#<span class="tk">include</span> &lt;cassert&gt;
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    <span class="tk">namespace</span> v = express::v;
+    <span class="tk">auto</span> signup = v::<span class="tf">object</span>({{<span class="ts">&quot;email&quot;</span>, v::<span class="tf">string</span>().<span class="tf">email</span>().<span class="tf">required</span>()}, {<span class="ts">&quot;password&quot;</span>, v::<span class="tf">string</span>().<span class="tf">min</span>(<span class="tn">8</span>).<span class="tf">required</span>()}});
+    <span class="tk">auto</span> r = signup.<span class="tf">validate</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;x&quot;</span>));
+    <span class="tf">assert</span>(!r.ok &amp;&amp; r.errors.<span class="tf">count</span>(<span class="ts">&quot;email&quot;</span>) &amp;&amp; r.errors.<span class="tf">count</span>(<span class="ts">&quot;password&quot;</span>));
+
+    nevla::<span class="tf">connect</span>(<span class="ts">&quot;memory://unit&quot;</span>);
+    nevla::Model User = nevla::<span class="tf">model</span>(<span class="ts">&quot;User&quot;</span>, nevla::<span class="tf">Schema</span>({{<span class="ts">&quot;email&quot;</span>, nevla::<span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">lowercase</span>()}}));
+    <span class="tk">auto</span> u = User.<span class="tf">create</span>({{<span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;ASHA@X.IN&quot;</span>}});
+    <span class="tf">assert</span>(u.get&lt;<span class="tk">std</span>::string&gt;(<span class="ts">&quot;email&quot;</span>) == <span class="ts">&quot;asha@x.in&quot;</span>);
+    <span class="tk">try</span> {
+        User.<span class="tf">create</span>(nevla::Value::<span class="tf">object</span>());
+        <span class="tf">assert</span>(<span class="tk">false</span>);
+    } <span class="tk">catch</span> (<span class="tk">const</span> nevla::ValidationError &amp;) {
+    }
+}</code></pre></figure></div>
+<h2 id="s-cmake"><a class="anchor" href="#s-cmake" aria-hidden="true">#</a>CMake aur CI me jodna</h2>
+<p>Test executable jodo aur use <code>ctest</code> me register karo. Phir <code>expresspp test</code> (ya <code>ctest --test-dir build --output-on-failure</code>) sab chalata hai; GitHub Actions me yahi command har push par chalti hai.</p><figure class="code" data-lang="cmake"><div class="code-head"><span>CMakeLists.txt</span></div><pre><code>enable_testing()
+<span class="tk">add_executable</span>(api_tests tests/api.test.cc)
+<span class="tk">target_link_libraries</span>(api_tests <span class="tk">PRIVATE</span> app)          <span class="tc"># the library with everything except main()</span>
+add_test(NAME api COMMAND api_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})</code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>.github/workflows/ci.yml</span></div><pre><code>name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL https://raw.githubusercontent.com/Araham7/expresspp-cli/main/install.sh | bash
+      - run: ~/.local/bin/expresspp setup --yes &amp;&amp; ~/.local/bin/expresspp ci
+      - run: cmake -S . -B build &amp;&amp; cmake --build build -j &amp;&amp; ctest --test-dir build --output-on-failure</code></pre></figure>
+<h2 id="s-tips"><a class="anchor" href="#s-tips" aria-hidden="true">#</a>Tips</h2>
+<ul><li>Bahar ki services ko call karne ki jagah fake karo: <a href="nodemailerpp.html#devTransports">file / JSON mail transport</a>, queues ke liye <code>bullmq::memory()</code>, aur third-party APIs ke liye ek chhota fake HTTP route (starter Telegram ke liye <code>baseApiUrl</code> se yahi karta hai).</li><li>Aisa port use karo jo koi aur use na kare (3999), aur <code>127.0.0.1</code> par bind karo.</li><li>Kabhi-kabhi tests AddressSanitizer ke saath chalao (<code>-DCMAKE_CXX_FLAGS=-fsanitize=address</code>): ye memory bugs users se pehle pakad leta hai.</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp-starter" rel="noopener">Source code: github.com/Araham7/expresspp-starter</a></p>
+    <div class="prevnext"><a class="pn prev" href="project-structure.html"><span>Pichhla</span>Project structure</a><a class="pn next" href="deployment.html"><span>Agla</span>Deployment</a></div>
+  </main>
+  <nav class="toc" aria-label="Is page par"><p>Is page par</p><ul><li><a href="#s-e2e">Ek end-to-end test</a></li><li><a href="#s-unit">HTTP ke bina unit tests</a></li><li><a href="#s-cmake">CMake aur CI me jodna</a></li><li><a href="#s-tips">Tips</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/testing.html" lang="en">English</a> · <a href="../hinglish/testing.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/testing.html" lang="hi">हिन्दी</a> · <a href="../bn/testing.html" lang="bn">বাংলা</a> · <a href="../zh/testing.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/testing.html" lang="es">Español</a> · <a href="../ar/testing.html" lang="ar">العربية</a> · <a href="../fr/testing.html" lang="fr">Français</a> · <a href="../pt/testing.html" lang="pt-BR">Português</a> · <a href="../ru/testing.html" lang="ru">Русский</a> · <a href="../ja/testing.html" lang="ja">日本語</a> · <a href="../id/testing.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Ye packages Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon aur node-telegram-bot-api se inspired hain. Ye alag (independent) projects hain, unse jude hue nahi hain.</p>
+  <p>Banaya: Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Copy" data-copied="Copy ho gaya"></script>
+</body>
+</html>

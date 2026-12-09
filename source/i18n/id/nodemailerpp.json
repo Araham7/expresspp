@@ -1,0 +1,22 @@
+{
+ "title": "nodemailerpp: mengirim e-mail seperti nodemailer",
+ "nav": "nodemailerpp (nodemailer)",
+ "summary": "Kirim e-mail lewat SMTP (Gmail, Outlook, SES, Brevo, server Anda sendiri) dengan versi teks dan HTML, CC / BCC, lampiran, dan gambar inline, plus transport pengembangan yang menyimpan mail sebagai JSON atau file .eml alih-alih mengirimnya.",
+ "intro": "`nodemailerpp` membangun e-mail MIME yang benar (subjek dan nama UTF-8, alternatif HTML + teks, lampiran, gambar inline) dan mengirimnya lewat SMTP dengan libcurl. API-nya adalah yang Anda kenal: `createTransport(options)`, lalu `sendMail(mail)`. Di server, gunakan `co_await`; di script dan worker, gunakan `.get()`.",
+ "s-transport": "Transport",
+ "createTransport.d1": "Transport SMTP. Buat sekali dan pakai ulang. Pengaturan umum: port **465** dengan `secure = true`, atau port **587** dengan `secure = false` (STARTTLS); tambahkan `requireTLS = true` di 587 agar password tidak pernah dikirim sebagai teks polos.",
+ "createTransport.n1": "`user` / `pass` di sini adalah field datar (nodemailer menyarangkannya di `auth`).",
+ "createTransport.n2": "Gmail memerlukan **app password** (akun Google → Keamanan → App passwords), bukan password biasa Anda.",
+ "devTransports.d1": "Transport yang **tidak mengirim apa pun**: gunakan saat pengembangan dan test. Transport file menulis setiap mail sebagai file `.eml` yang bisa Anda klik dua kali dan buka di program mail apa pun untuk melihat persis apa yang akan diterima pengguna.",
+ "verify.d1": "Memeriksa bahwa server SMTP bisa dijangkau dan login berhasil, tanpa mengirim mail. Panggil saat start-up untuk menangkap password yang salah lebih awal.",
+ "defaults.d1": "Field yang digabungkan ke setiap mail yang dikirim dengan transporter ini: biasanya `from` dan `replyTo` (argumen kedua `createTransport` milik nodemailer).",
+ "s-send": "Mengirim",
+ "sendMail.d1": "Mengirim satu mail. Alamat boleh berupa `\"a@b.c\"`, `\"Name <a@b.c>\"`, atau `\"\\\"Kumar, Ravi\\\" <r@b.c>\"`; nama dan subjek non-Inggris di-encode dengan benar. Selalu berikan versi `text` di samping `html`: beberapa aplikasi mail dan filter spam lebih menyukainya.",
+ "attachments.d1": "Lampirkan file dari disk (`path`) atau dari memori (`content`, misalnya PDF yang baru Anda buat). Dengan `cid`, gambar ditampilkan **di dalam** HTML alih-alih sebagai lampiran.",
+ "html.d1": "Tulis mail sebagai [template](page:views) lalu render, sehingga desainer bisa mengeditnya tanpa menyentuh C++.",
+ "s-errors": "Error",
+ "Error.d1": "Kode seperti nodemailer: `EAUTH` (login gagal), `ECONNECTION`, `ETIMEDOUT`, `ETLS`, `EENVELOPE` (penerima buruk atau ditolak), `EMESSAGE` (pesan buruk, misalnya file lampiran tidak ada), `ESEND`.",
+ "buildMessage.d1": "Builder MIME saja (untuk test atau transport Anda sendiri), dan parser alamat.",
+ "s-tips": "Mengirim mail tanpa memperlambat request",
+ "queue": "Pengiriman lewat SMTP bisa memakan satu detik atau lebih, dan server mail kadang gagal sementara. Untuk mail pendaftaran, reset password, dan kuitansi, masukkan job ke antrean [bullmqpp](page:bullmqpp) dan kirim dari worker dengan retry. Request langsung dijawab dan tidak ada mail yang hilang ketika server SMTP bermasalah."
+}

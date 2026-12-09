@@ -1,0 +1,22 @@
+{
+ "title": "Corpos de requisição: express::json() e limites de tamanho",
+ "nav": "Corpo (json, limites)",
+ "summary": "express::json() (como express.json()), bodyLimit() para uma rota, a configuração \"body limit\" do servidor inteiro e parseBytes(). Como corpos JSON, de formulário e brutos chegam no Express++.",
+ "intro": "No Express um corpo é invisível até que um middleware de parse o leia: `express.json()`, `express.urlencoded()`, `express.text()`. O Drogon já lê e interpreta os corpos **antes** que seu código rode, então no Express++:",
+ "where.r0c0": "Tipo de corpo",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` funciona sem middleware",
+ "where.r2c0": "formulário HTML (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "texto, XML, CSV, bytes brutos",
+ "where.r4c0": "upload de arquivos (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "Então para que `express::json()`? Ele adiciona as **verificações** que os usuários do Express esperam: JSON inválido recebe um `400` limpo em vez de um corpo null, um corpo grande demais recebe `413`, e com `strict` só objetos e arrays são aceitos.",
+ "json.d1": "Verifica corpos de requisição JSON. Requisições com outro tipo de conteúdo passam sem alteração. JSON inválido → `400 {\"error\": \"Invalid JSON: ...\"}`. Maior que `limit` → `413 {\"error\": \"Payload Too Large\"}`. Com `strict`, um corpo como `\"hello\"` ou `42` → 400.",
+ "bodyLimit.d1": "Rejeita com `413` corpos maiores que `limit` para uma rota ou um router. Use para manter a maioria das rotas pequenas enquanto uma rota aceita mais.",
+ "bodyLimitSetting.d1": "O máximo **do servidor inteiro**. O Drogon recusa qualquer coisa maior antes que seu código rode (o padrão é 1 MB). `express::json({.limit})` e `bodyLimit()` só conseguem deixar o limite **menor** do que este, então aumente esta configuração primeiro se você aceita uploads grandes.",
+ "parseBytes.d1": "Transforma um tamanho legível em bytes: `\"512\"` → 512, `\"100kb\"` → 102400, `\"1.5mb\"`, `\"2gb\"`. As unidades são base 1024, sem diferença de maiúsculas, e `k` / `m` / `g` também funcionam. Lança `std::invalid_argument` para lixo. Igual ao pacote `bytes` do Node.",
+ "s-forms": "Formulários HTML",
+ "forms": "Um `<form method=\"post\">` HTML normal envia `application/x-www-form-urlencoded`. O Drogon o interpreta no mesmo map da query string, então leia os campos com [req.query()](page:req#query):"
+}

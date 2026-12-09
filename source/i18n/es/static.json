@@ -1,0 +1,20 @@
+{
+ "title": "Archivos estáticos: express::serveStatic()",
+ "nav": "Archivos estáticos",
+ "summary": "Sirve una carpeta de archivos (HTML, CSS, JS, imágenes) o una app React / Vite compilada, con cabeceras de caché, ETag, respuestas 304 y protección contra trucos con rutas. La versión C++ de express.static().",
+ "intro": "`express.static(\"public\")` se convierte en `express::serveStatic(\"public\")`. El nombre cambia solo porque `static` es una palabra reservada en C++ (también existe el alias `express::static_`). Todo lo demás funciona como ya conoces.",
+ "serveStatic.d1": "Sirve archivos de la carpeta `root`. Una petición a `/css/site.css` envía `root/css/site.css`. Solo se gestionan `GET` y `HEAD`; los demás métodos y los archivos ausentes pasan a `next()`, así que tus rutas siguen funcionando. La ruta es relativa a la carpeta desde la que **arrancas** el servidor, no al archivo fuente.",
+ "options.d1": "Todas las opciones son opcionales. Escríbelas en este orden dentro de las llaves (la regla C++ de los designated initializers).",
+ "options.n1": "`maxAge` está en **segundos** (Express acepta milisegundos o `\"1d\"`).",
+ "options.n2": "`dotfiles = \"ignore\"` oculta `.env`, `.git` y otros dotfiles como si no existieran. Déjalo así.",
+ "options.n3": "`extensions = {\".html\"}` hace que `/about` encuentre `about.html` (Express: `{ extensions: [\"html\"] }`).",
+ "s-spa": "React, Vue, Vite y otras single-page apps",
+ "spaFallback.d1": "Una single-page app tiene rutas del lado del cliente como `/dashboard/settings` que no son archivos. Con `spaFallback`, una ruta desconocida pedida por un **navegador** (su cabecera `Accept` contiene `html`) recibe `index.html`, y el router de la app se encarga. Las llamadas a la API (`fetch` que pide JSON), las imágenes ausentes y los scripts ausentes siguen recibiendo un 404 / `next()` real. Pon tus rutas de API **antes** de esta línea.",
+ "s-cache": "Caché",
+ "cache": "Cada archivo recibe `ETag` y `Last-Modified`. Cuando el navegador vuelve a pedirlo con `If-None-Match` / `If-Modified-Since` y el archivo no ha cambiado, la respuesta es `304 Not Modified` sin cuerpo. Los archivos con un hash de contenido en el nombre (los que generan Vite y webpack en `assets/`) pueden cachearse durante un año:",
+ "s-security": "Seguridad",
+ "security.i1": "Un segmento `..` se rechaza con `403`, así que `/../../etc/passwd` nunca puede salir de la carpeta. También se rechazan los enlaces simbólicos que apuntan fuera de la carpeta.",
+ "security.i2": "Los bytes NUL en la ruta se rechazan con `400`.",
+ "security.i3": "Los dotfiles están ocultos por defecto.",
+ "security.i4": "Solo pueden enviarse archivos dentro de `root`. No apuntes `root` a la carpeta del proyecto; usa una carpeta `public` separada."
+}

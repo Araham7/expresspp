@@ -1,0 +1,20 @@
+{
+ "title": "静态文件：express::serveStatic()",
+ "nav": "静态文件",
+ "summary": "提供一个文件夹（HTML、CSS、JS、图片）或构建好的 React / Vite 应用，支持缓存头、ETag、304 响应，并防御路径攻击。express.static() 的 C++ 版本。",
+ "intro": "`express.static(\"public\")` 变成 `express::serveStatic(\"public\")`。名称不同只是因为 `static` 是 C++ 的保留字（也有别名 `express::static_`）。其他一切都与你熟悉的一样。",
+ "serveStatic.d1": "从文件夹 `root` 提供文件。对 `/css/site.css` 的请求返回 `root/css/site.css`。只处理 `GET` 和 `HEAD`；其他方法和不存在的文件会进入 `next()`，所以你的路由照常工作。路径相对于你 **启动** 服务器所在的文件夹，而不是源文件。",
+ "options.d1": "所有选项都是可选的。在花括号中按此顺序书写（C++ 指定初始化器的规则）。",
+ "options.n1": "`maxAge` 单位是 **秒**（Express 接受毫秒或 `\"1d\"`）。",
+ "options.n2": "`dotfiles = \"ignore\"` 会把 `.env`、`.git` 和其他点文件隐藏得像不存在一样。保持这个设置。",
+ "options.n3": "`extensions = {\".html\"}` 让 `/about` 能找到 `about.html`（Express：`{ extensions: [\"html\"] }`）。",
+ "s-spa": "React、Vue、Vite 及其他单页应用",
+ "spaFallback.d1": "单页应用有像 `/dashboard/settings` 这样不是文件的客户端路由。启用 `spaFallback` 后，**浏览器** 请求的未知路径（其 `Accept` 头包含 `html`）会得到 `index.html`，由应用的路由器处理。API 调用（请求 JSON 的 `fetch`）、不存在的图片和脚本仍会得到真正的 404 / `next()`。把你的 API 路由放在这一行 **之前**。",
+ "s-cache": "缓存",
+ "cache": "每个文件都有 `ETag` 和 `Last-Modified`。当浏览器带着 `If-None-Match` / `If-Modified-Since` 再次请求且文件未变时，响应是不带响应体的 `304 Not Modified`。文件名中带内容哈希的文件（Vite 和 webpack 在 `assets/` 中生成的就是这种）可以缓存一年：",
+ "s-security": "安全",
+ "security.i1": "`..` 路径段会被 `403` 拒绝，因此 `/../../etc/passwd` 永远无法跳出文件夹。指向文件夹外部的符号链接也会被拒绝。",
+ "security.i2": "路径中的 NUL 字节会被 `400` 拒绝。",
+ "security.i3": "点文件默认隐藏。",
+ "security.i4": "只能发送 `root` 内的文件。不要把 `root` 指向项目文件夹；使用单独的 `public` 文件夹。"
+}

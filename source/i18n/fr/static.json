@@ -1,0 +1,20 @@
+{
+ "title": "Fichiers statiques : express::serveStatic()",
+ "nav": "Fichiers statiques",
+ "summary": "Servez un dossier de fichiers (HTML, CSS, JS, images) ou une application React / Vite compilée, avec en-têtes de cache, ETag, réponses 304 et protection contre les chemins piégés. La version C++ de express.static().",
+ "intro": "`express.static(\"public\")` devient `express::serveStatic(\"public\")`. Le nom diffère uniquement parce que `static` est un mot réservé en C++ (`express::static_` existe aussi comme alias). Tout le reste fonctionne comme vous le connaissez.",
+ "serveStatic.d1": "Sert les fichiers du dossier `root`. Une requête pour `/css/site.css` envoie `root/css/site.css`. Seuls `GET` et `HEAD` sont traités ; les autres méthodes et les fichiers absents passent à `next()`, vos routes fonctionnent donc toujours. Le chemin est relatif au dossier depuis lequel vous **lancez** le serveur, pas au fichier source.",
+ "options.d1": "Toutes les options sont facultatives. Écrivez-les dans cet ordre entre les accolades (une règle C++ des designated initializers).",
+ "options.n1": "`maxAge` est en **secondes** (Express prend des millisecondes ou `\"1d\"`).",
+ "options.n2": "`dotfiles = \"ignore\"` cache `.env`, `.git` et les autres fichiers commençant par un point comme s'ils n'existaient pas. Laissez-le ainsi.",
+ "options.n3": "`extensions = {\".html\"}` permet à `/about` de trouver `about.html` (Express : `{ extensions: [\"html\"] }`).",
+ "s-spa": "React, Vue, Vite et autres applications monopage",
+ "spaFallback.d1": "Une application monopage a des routes côté client comme `/dashboard/settings` qui ne sont pas des fichiers. Avec `spaFallback`, un chemin inconnu demandé par un **navigateur** (son en-tête `Accept` contient `html`) reçoit `index.html`, et le routeur de l'application prend le relais. Les appels d'API (`fetch` qui demande du JSON), les images et scripts absents reçoivent toujours un vrai 404 / `next()`. Placez vos routes d'API **avant** cette ligne.",
+ "s-cache": "Cache",
+ "cache": "Chaque fichier reçoit `ETag` et `Last-Modified`. Quand le navigateur redemande avec `If-None-Match` / `If-Modified-Since` et que le fichier n'a pas changé, la réponse est `304 Not Modified` sans corps. Pour les fichiers dont le nom contient un hash du contenu (ce que produisent Vite et webpack dans `assets/`), mettez-les en cache pour un an :",
+ "s-security": "Sécurité",
+ "security.i1": "Un segment `..` est refusé avec `403`, donc `/../../etc/passwd` ne peut jamais sortir du dossier. Les liens symboliques qui pointent hors du dossier sont aussi refusés.",
+ "security.i2": "Les octets NUL dans le chemin sont refusés avec `400`.",
+ "security.i3": "Les fichiers commençant par un point sont cachés par défaut.",
+ "security.i4": "Seuls les fichiers à l'intérieur de `root` peuvent être envoyés. Ne faites pas pointer `root` vers le dossier de votre projet ; utilisez un dossier `public` dédié."
+}

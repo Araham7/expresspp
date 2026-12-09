@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nevla con Express++ (y co_await) · Express++</title>
+<meta name="description" content="Usa Nevla dentro de handlers Express++ sin bloquear el servidor: express::nv::use(), corrutinas y los métodos ...Async(), respuestas de error automáticas, nv::body() / nv::query() y una API REST compl">
+<meta property="og:title" content="Nevla con Express++ (y co_await) · Express++">
+<meta property="og:description" content="Usa Nevla dentro de handlers Express++ sin bloquear el servidor: express::nv::use(), corrutinas y los métodos ...Async(), respuestas de error automáticas, nv::body() / nv::query() y una API REST compl">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/nevla-express.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/nevla-express.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/nevla-express.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/nevla-express.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/nevla-express.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/nevla-express.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/nevla-express.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/nevla-express.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/nevla-express.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/nevla-express.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/nevla-express.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/nevla-express.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/nevla-express.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menú</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Buscar</label>
+    <input id="q" type="search" placeholder="Buscar en la documentación  ( / )" autocomplete="off" data-empty="Sin resultados">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Idioma</label>
+  <select id="lang" class="lang"><option value="../en/nevla-express.html" lang="en">English</option><option value="../hinglish/nevla-express.html" lang="hi-Latn">Hinglish</option><option value="../hi/nevla-express.html" lang="hi">हिन्दी</option><option value="../bn/nevla-express.html" lang="bn">বাংলা</option><option value="../zh/nevla-express.html" lang="zh-Hans">中文 (简体)</option><option value="../es/nevla-express.html" selected lang="es">Español</option><option value="../ar/nevla-express.html" lang="ar">العربية</option><option value="../fr/nevla-express.html" lang="fr">Français</option><option value="../pt/nevla-express.html" lang="pt-BR">Português</option><option value="../ru/nevla-express.html" lang="ru">Русский</option><option value="../ja/nevla-express.html" lang="ja">日本語</option><option value="../id/nevla-express.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Claro / oscuro" title="Claro / oscuro"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Documentación"><p class="nav-group">Aprender</p><ul><li><a href="index.html">Inicio</a></li><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="cpp-for-js.html">C++ para desarrolladores JS</a></li><li><a href="tutorial.html">Tutorial: API REST</a></li><li><a href="concepts.html">Cómo funciona</a></li><li><a href="project-structure.html">Estructura del proyecto</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html">Despliegue</a></li><li><a href="migrate.html">Chuleta de migración</a></li></ul><p class="nav-group">Herramientas</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Núcleo de Express++</p><ul><li><a href="app.html">Aplicación (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Response (res)</a></li><li><a href="errors.html">Errores</a></li><li><a href="fast.html">Rutas rápidas</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, límites)</a></li><li><a href="static.html">Archivos estáticos</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Rate limit</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Subidas (multer)</a></li><li><a href="validate.html">Validación (joi / zod)</a></li><li><a href="views.html">Plantillas (views)</a></li></ul><p class="nav-group">Seguridad y utilidades</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Contraseñas (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (pool de workers)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Visión general de Nevla</a></li><li><a href="nevla-schema.html">Schemas y campos</a></li><li><a href="nevla-model.html">Modelos (CRUD)</a></li><li><a href="nevla-query.html">Consultas</a></li><li><a href="nevla-document.html">Documentos</a></li><li><a href="nevla-aggregate.html">Agregación y fórmulas</a></li><li><a href="nevla-typed.html">Modelos tipados (structs)</a></li><li><a href="nevla-advanced.html">Avanzado</a></li><li><a href="nevla-express.html" aria-current="page">Nevla + Express++</a></li></ul><p class="nav-group">Más paquetes</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Bot de Telegram</a></li></ul><p class="nav-group">Más</p><ul><li><a href="performance.html">Rendimiento</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Nevla con Express++ (y co_await)</h1><p class="lead">Usa Nevla dentro de handlers Express++ sin bloquear el servidor: express::nv::use(), corrutinas y los métodos ...Async(), respuestas de error automáticas, nv::body() / nv::query() y una API REST completa para un recurso.</p>
+    
+    <p>En Node, <code>await User.find()</code> deja que el único hilo atienda otras peticiones mientras MongoDB trabaja. En Express++ lo mismo se escribe <code>co_await User.find().execAsync()</code> dentro de un handler <strong>corrutina</strong> (una lambda que devuelve <code>express::Task&lt;&gt;</code>). La consulta se ejecuta en el pool de hilos de Nevla, el hilo IO sigue atendiendo, y cuando llega el resultado tu código continúa en el mismo hilo IO.</p>
+<h2 id="s-setup"><a class="anchor" href="#s-setup" aria-hidden="true">#</a>Configuración</h2>
+<section class="api" id="use"><h3 class="api-title"><a class="anchor" href="#use" aria-hidden="true">#</a><code>express::nv::use(app, uri, db)</code></h3><pre class="sig" dir="ltr"><code>#<span class="tk">include</span> &lt;express/nevla.hpp&gt;      <span class="tc">// link expresspp::nevla and nevla::nevla</span>
+<span class="tk">void</span> express::nv::<span class="tf">use</span>(App &amp;app, <span class="tk">const</span> <span class="tk">std</span>::string &amp;uri, <span class="tk">const</span> <span class="tk">std</span>::string &amp;db = <span class="ts">&quot;&quot;</span>)</code></pre><p>Una llamada hace tres cosas:</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express + mongoose</span></div><pre><code><span class="tk">await</span> mongoose.<span class="tf">connect</span>(process.env.MONGODB_URI);
+app.<span class="tf">use</span>((err, req, res, next) =&gt; {
+  <span class="tk">if</span> (err.name === <span class="ts">&quot;ValidationError&quot;</span>) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">400</span>).<span class="tf">json</span>({ error: err.message, errors: err.errors });
+  <span class="tk">if</span> (err.code === <span class="tn">11000</span>) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">409</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Duplicate&quot;</span> });
+  <span class="tf">next</span>(err);
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code>express::nv::<span class="tf">use</span>(app, express::env::<span class="tf">get</span>(<span class="ts">&quot;MONGODB_URI&quot;</span>, <span class="ts">&quot;memory://dev&quot;</span>), <span class="ts">&quot;shop&quot;</span>);</code></pre></figure></div><figure class="code" data-lang="cmake"><div class="code-head"><span>CMakeLists.txt</span></div><pre><code><span class="tk">find_package</span>(expresspp <span class="tk">CONFIG</span> <span class="tk">REQUIRED</span>)
+<span class="tk">find_package</span>(nevla <span class="tk">CONFIG</span> <span class="tk">REQUIRED</span>)
+<span class="tk">target_link_libraries</span>(server <span class="tk">PRIVATE</span> expresspp::expresspp expresspp::nevla nevla::nevla)</code></pre></figure><ul class="notes"><li><code>nevla::useDrogonLoop()</code>: tras cada <code>co_await</code> el handler continúa en su propio loop IO (necesario, ver abajo).</li><li><code>nevla::connect(uri, db)</code>.</li><li>Mapeo de errores para toda la app: <code>ValidationError</code> → <code>400 {&quot;error&quot;, &quot;errors&quot;: {field: message}}</code>, <code>CastError</code> → 400, <code>QueryParamError</code> → 400 (con <code>&quot;param&quot;</code>), <code>FormulaError</code> → 400, <code>NotFoundError</code> → 404, <code>DuplicateKeyError</code> → 409, <code>VersionError</code> → 409.</li></ul></section>
+<section class="api" id="body"><h3 class="api-title"><a class="anchor" href="#body" aria-hidden="true">#</a><code>express::nv::body(req) / express::nv::query(req)</code></h3><pre class="sig" dir="ltr"><code>nevla::Value <span class="tf">body</span>(<span class="tk">const</span> Req &amp;req);    <span class="tc">// request body as Value ({} when empty, 400 on bad JSON)</span>
+nevla::Value <span class="tf">query</span>(<span class="tk">const</span> Req &amp;req);   <span class="tc">// query string as a Value of strings</span></code></pre><p>Convierte la petición en un <code>nevla::Value</code> para <code>create</code>, <code>updateOne</code> o <code>fromQuery</code>. Gracias al schema, Nevla convierte y valida los valores y descarta los campos desconocidos (<code>strict</code>), así que puedes pasar el cuerpo directamente.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express + mongoose</span></div><pre><code><span class="tk">const</span> u = <span class="tk">await</span> User.<span class="tf">create</span>(req.body);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code>app.<span class="tf">post</span>(<span class="ts">&quot;/users&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">auto</span> u = <span class="tk">co_await</span> User.<span class="tf">createAsync</span>(express::nv::<span class="tf">body</span>(req));
+    res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(u.<span class="tf">toJSON</span>());
+});</code></pre></figure></div></section>
+<h2 id="s-async"><a class="anchor" href="#s-async" aria-hidden="true">#</a>co_await en handlers</h2>
+<section class="api" id="asyncMethods"><h3 class="api-title"><a class="anchor" href="#asyncMethods" aria-hidden="true">#</a><code>The ...Async() methods</code></h3><pre class="sig" dir="ltr"><code><span class="tc">// Model</span>
+createAsync  insertManyAsync  updateOneAsync  updateManyAsync  deleteOneAsync  deleteManyAsync  countDocumentsAsync
+<span class="tc">// Query / QueryOne</span>
+execAsync  leanAsync  countAsync
+<span class="tc">// Document</span>
+saveAsync          <span class="tc">// Aggregate: execAsync          // TypedQuery: execAsync</span></code></pre><p>Cada método bloqueante que necesitas en un handler tiene un gemelo <code>Async</code>. Hazle <code>co_await</code> dentro de un handler que devuelva <code>express::Task&lt;&gt;</code>. Cualquier otra cosa (un método sin versión Async) puede envolverse en <code>co_await nevla::asyncCall([&amp;] { return ...; })</code>.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express + mongoose</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/users&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> users = <span class="tk">await</span> User.<span class="tf">find</span>({ active: <span class="tk">true</span> }).<span class="tf">sort</span>(<span class="ts">&quot;-createdAt&quot;</span>).<span class="tf">limit</span>(<span class="tn">20</span>).<span class="tf">lean</span>();
+  <span class="tk">const</span> total = <span class="tk">await</span> User.<span class="tf">countDocuments</span>({ active: <span class="tk">true</span> });
+  res.<span class="tf">json</span>({ users, total });
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/users&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">auto</span> users = <span class="tk">co_await</span> User.<span class="tf">find</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;active&quot;</span>, <span class="tk">true</span>)).<span class="tf">sort</span>(<span class="ts">&quot;-createdAt&quot;</span>).<span class="tf">limit</span>(<span class="tn">20</span>).<span class="tf">leanAsync</span>();
+    <span class="tk">auto</span> total = <span class="tk">co_await</span> User.<span class="tf">countDocumentsAsync</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;active&quot;</span>, <span class="tk">true</span>));
+    nevla::Value list = nevla::Value::<span class="tf">array</span>();
+    <span class="tk">for</span> (<span class="tk">auto</span> &amp;u : users) list.<span class="tf">push_back</span>(u);
+    res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;users&quot;</span>, list, <span class="ts">&quot;total&quot;</span>, total));
+});</code></pre></figure></div></section>
+<aside class="note warn"><p class="note-label">Cuidado</p><p>Nunca llames directamente a las versiones <strong>bloqueantes</strong> (<code>exec()</code>, <code>create()</code>, <code>save()</code> ...) en un handler: el hilo IO esperaría a MongoDB y todas las demás peticiones de ese hilo esperarían con él. Las llamadas bloqueantes están bien en <code>main()</code>, scripts, tests, workers de <a href="bullmqpp.html">bullmqpp</a> y dentro de <code>express::offload</code>.</p></aside>
+<section class="api" id="asyncCall"><h3 class="api-title"><a class="anchor" href="#asyncCall" aria-hidden="true">#</a><code>nevla::asyncCall(fn)</code></h3><pre class="sig" dir="ltr"><code><span class="tk">template</span> &lt;<span class="tk">class</span> F&gt; <span class="tk">auto</span> <span class="tf">asyncCall</span>(F fn) -&gt; Async&lt;<span class="tf">decltype</span>(<span class="tf">fn</span>())&gt;</code></pre><p>Ejecuta cualquier código Nevla bloqueante (varias llamadas, una transacción, un método sin versión Async) en el pool de Nevla como un solo <code>co_await</code>.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express + mongoose</span></div><pre><code><span class="tk">const</span> report = <span class="tk">await</span> (<span class="tk">async</span> () =&gt; {
+  <span class="tk">const</span> a = <span class="tk">await</span> Order.<span class="tf">countDocuments</span>({ status: <span class="ts">&quot;paid&quot;</span> });
+  <span class="tk">const</span> b = <span class="tk">await</span> Order.<span class="tf">countDocuments</span>({ status: <span class="ts">&quot;pending&quot;</span> });
+  <span class="tk">return</span> { a, b };
+})();</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code>app.<span class="tf">post</span>(<span class="ts">&quot;/transfer&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+    <span class="tk">co_await</span> nevla::<span class="tf">asyncCall</span>([] {
+        nevla::<span class="tf">transaction</span>([] {
+            Account.<span class="tf">updateOne</span>({{<span class="ts">&quot;_id&quot;</span>, <span class="ts">&quot;a&quot;</span>}}, {{<span class="ts">&quot;$inc&quot;</span>, {{<span class="ts">&quot;balance&quot;</span>, -<span class="tn">100</span>}}}});
+            Account.<span class="tf">updateOne</span>({{<span class="ts">&quot;_id&quot;</span>, <span class="ts">&quot;b&quot;</span>}}, {{<span class="ts">&quot;$inc&quot;</span>, {{<span class="ts">&quot;balance&quot;</span>, <span class="tn">100</span>}}}});
+        });
+    });
+    res.<span class="tf">sendStatus</span>(<span class="tn">204</span>);
+});</code></pre></figure></div></section>
+<section class="api" id="loop"><h3 class="api-title"><a class="anchor" href="#loop" aria-hidden="true">#</a><code>nevla::useDrogonLoop() / setResumeOn()</code></h3><pre class="sig" dir="ltr"><code><span class="tk">void</span> nevla::<span class="tf">useDrogonLoop</span>();                                   <span class="tc">// &lt;nevla/drogon.hpp&gt;</span>
+<span class="tk">void</span> nevla::<span class="tf">setResumeOn</span>(<span class="tk">std</span>::function&lt;<span class="tf">Resumer</span>()&gt; capture);    <span class="tc">// for other event loops</span></code></pre><p>¿Dónde continúa una corrutina tras <code>co_await</code>? Por defecto en el hilo del pool de Nevla que hizo el trabajo, que para Drogon es el hilo equivocado. <code>useDrogonLoop()</code> (que <code>express::nv::use</code> llama por ti) hace que continúe en el loop IO que la empezó. Llámalo tú solo cuando uses Nevla con Drogon sin <code>express::nv::use</code>. <code>setResumeOn</code> es la versión general para otros frameworks (Boost.Asio ...).</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express + mongoose</span></div><pre><code><span class="tc">// Node: there is only one thread, so this question does not exist</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code>nevla::<span class="tf">useDrogonLoop</span>();</code></pre></figure></div></section>
+<section class="api" id="task"><h3 class="api-title"><a class="anchor" href="#task" aria-hidden="true">#</a><code>nevla::Task&lt;T&gt; / .get()</code></h3><pre class="sig" dir="ltr"><code><span class="tk">template</span> &lt;<span class="tk">class</span> T = <span class="tk">void</span>&gt; <span class="tk">class</span> Task;   <span class="tc">// a coroutine type for code without a framework</span>
+T Async&lt;T&gt;::<span class="tf">get</span>();                      <span class="tc">// run here and wait (outside coroutines)</span></code></pre><p>Fuera de Express++ (una herramienta CLI, un test) puedes escribir tus propias corrutinas con <code>nevla::Task&lt;T&gt;</code> y ejecutar una con <code>.get()</code>. Cualquier <code>Async&lt;T&gt;</code> también puede ejecutarse aquí con un simple <code>.get()</code>.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express + mongoose</span></div><pre><code><span class="tk">async</span> <span class="tk">function</span> <span class="tf">countAdults</span>() { <span class="tk">return</span> User.<span class="tf">countDocuments</span>({ age: { $gte: <span class="tn">18</span> } }); }
+<span class="tk">const</span> n = <span class="tk">await</span> <span class="tf">countAdults</span>();</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code>nevla::Task&lt;<span class="tk">int64_t</span>&gt; <span class="tf">countAdults</span>() {
+    <span class="tk">auto</span> n = <span class="tk">co_await</span> User.<span class="tf">find</span>(<span class="ts">&quot;age &gt;= 18&quot;</span>).<span class="tf">countAsync</span>();
+    <span class="tk">co_return</span> n;
+}
+<span class="tk">int</span> <span class="tf">main</span>() {
+    <span class="tk">int64_t</span> n = <span class="tf">countAdults</span>().<span class="tf">get</span>();
+    <span class="tk">int64_t</span> m = User.<span class="tf">countDocumentsAsync</span>().<span class="tf">get</span>();
+}</code></pre></figure></div></section>
+<h2 id="gcc13"><a class="anchor" href="#gcc13" aria-hidden="true">#</a>GCC 13: sin llaves dentro de co_await</h2>
+<p>GCC 13 tiene un bug del compilador: una lista con llaves como <code>{{&quot;name&quot;, &quot;Asha&quot;}}</code> <strong>dentro</strong> de una expresión <code>co_await</code> hace fallar al compilador ("internal compiler error"). GCC 14+ y Clang están bien. Hay dos soluciones fáciles, ambas mostradas arriba: usa <code>nevla::obj(...)</code> / <code>nevla::arr(...)</code> (y <code>express::obj</code>), o construye antes el valor en su propia línea.</p><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code><span class="tk">auto</span> u = <span class="tk">co_await</span> User.<span class="tf">findOne</span>({{<span class="ts">&quot;email&quot;</span>, e}}).<span class="tf">execAsync</span>();          <span class="tc">// GCC 13: internal compiler error</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code><span class="tk">std</span>::string e = <span class="ts">&quot;a@x.in&quot;</span>;
+<span class="tk">auto</span> u = <span class="tk">co_await</span> User.<span class="tf">findOne</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, e)).<span class="tf">execAsync</span>();   <span class="tc">// OK everywhere</span>
+nevla::Value filter = {{<span class="ts">&quot;email&quot;</span>, e}};
+<span class="tk">auto</span> v = <span class="tk">co_await</span> User.<span class="tf">findOne</span>(filter).<span class="tf">execAsync</span>();                   <span class="tc">// OK everywhere</span></code></pre></figure>
+<h2 id="s-crud"><a class="anchor" href="#s-crud" aria-hidden="true">#</a>Una API REST completa para un recurso</h2>
+<p>Todo junto: un recurso <code>products</code> con listado (paginado, filtrable), get, create, update y delete. Gracias a <code>express::nv::use</code> los errores (id incorrecto, validación, duplicados, no encontrado) no necesitan código.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express + mongoose</span></div><pre><code><span class="tk">const</span> productSchema = <span class="tk">new</span> <span class="tf">Schema</span>({
+  name: { type: String, required: <span class="tk">true</span>, trim: <span class="tk">true</span> },
+  sku: { type: String, required: <span class="tk">true</span>, unique: <span class="tk">true</span>, uppercase: <span class="tk">true</span> },
+  price: { type: Number, required: <span class="tk">true</span>, min: <span class="tn">0</span> },
+  stock: { type: Number, <span class="tk">default</span>: <span class="tn">0</span>, min: <span class="tn">0</span> },
+}, { timestamps: <span class="tk">true</span> });
+<span class="tk">const</span> Product = mongoose.<span class="tf">model</span>(<span class="ts">&quot;Product&quot;</span>, productSchema);
+
+<span class="tk">const</span> r = express.<span class="tf">Router</span>();
+r.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> page = <span class="tf">Number</span>(req.query.page || <span class="tn">1</span>);
+  <span class="tk">const</span> items = <span class="tk">await</span> Product.<span class="tf">find</span>().<span class="tf">sort</span>(<span class="ts">&quot;-createdAt&quot;</span>).<span class="tf">skip</span>((page - <span class="tn">1</span>) * <span class="tn">20</span>).<span class="tf">limit</span>(<span class="tn">20</span>).<span class="tf">lean</span>();
+  res.<span class="tf">json</span>(items);
+});
+r.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; res.<span class="tf">json</span>(<span class="tk">await</span> Product.<span class="tf">findById</span>(req.params.id).<span class="tf">orFail</span>()));
+r.<span class="tf">post</span>(<span class="ts">&quot;/&quot;</span>, <span class="tk">async</span> (req, res) =&gt; res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(<span class="tk">await</span> Product.<span class="tf">create</span>(req.body)));
+r.<span class="tf">patch</span>(<span class="ts">&quot;/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt;
+  res.<span class="tf">json</span>(<span class="tk">await</span> Product.<span class="tf">findByIdAndUpdate</span>(req.params.id, req.body, { <span class="tk">new</span>: <span class="tk">true</span>, runValidators: <span class="tk">true</span> }).<span class="tf">orFail</span>()));
+r.<span class="tf">delete</span>(<span class="ts">&quot;/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; { <span class="tk">await</span> Product.<span class="tf">findByIdAndDelete</span>(req.params.id).<span class="tf">orFail</span>(); res.<span class="tf">sendStatus</span>(<span class="tn">204</span>); });
+app.<span class="tf">use</span>(<span class="ts">&quot;/api/products&quot;</span>, r);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++ + Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+
+Model Product = <span class="tf">model</span>(<span class="ts">&quot;Product&quot;</span>, <span class="tf">Schema</span>({
+    {<span class="ts">&quot;name&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">trim</span>()},
+    {<span class="ts">&quot;sku&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">unique</span>().<span class="tf">uppercase</span>()},
+    {<span class="ts">&quot;price&quot;</span>, <span class="tf">Number</span>().<span class="tf">required</span>().<span class="tf">min</span>(<span class="tn">0</span>)},
+    {<span class="ts">&quot;stock&quot;</span>, <span class="tf">Int</span>().<span class="tf">def</span>(<span class="tn">0</span>).<span class="tf">min</span>(<span class="tn">0</span>)},
+}, {.timestamps = <span class="tk">true</span>}));
+
+express::Router <span class="tf">productsRouter</span>() {
+    express::Router r;
+    r.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> params = req.<span class="tf">queries</span>();
+        <span class="tk">std</span>::map&lt;<span class="tk">std</span>::string, <span class="tk">std</span>::string&gt; <span class="tf">q</span>(params.<span class="tf">begin</span>(), params.<span class="tf">end</span>());
+        Page page = <span class="tk">co_await</span> nevla::<span class="tf">asyncCall</span>([q] {
+            <span class="tk">return</span> Product.<span class="tf">fromQuery</span>(q, {.allow = {<span class="ts">&quot;name&quot;</span>, <span class="ts">&quot;price&quot;</span>, <span class="ts">&quot;stock&quot;</span>, <span class="ts">&quot;createdAt&quot;</span>}, .defaultSort = <span class="ts">&quot;-createdAt&quot;</span>});
+        });
+        res.<span class="tf">json</span>(page.<span class="tf">toJSON</span>());
+    });
+    r.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> p = <span class="tk">co_await</span> Product.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">execAsync</span>();
+        <span class="tk">if</span> (!p) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Product not found&quot;</span>);
+        res.<span class="tf">json</span>(p-&gt;<span class="tf">toJSON</span>());
+    });
+    r.<span class="tf">post</span>(<span class="ts">&quot;/&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> p = <span class="tk">co_await</span> Product.<span class="tf">createAsync</span>(express::nv::<span class="tf">body</span>(req));
+        res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(p.<span class="tf">toJSON</span>());
+    });
+    r.<span class="tf">patch</span>(<span class="ts">&quot;/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">std</span>::string id = req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>);
+        nevla::Value changes = express::nv::<span class="tf">body</span>(req);
+        <span class="tk">auto</span> p = <span class="tk">co_await</span> nevla::<span class="tf">asyncCall</span>([id, changes] {
+            <span class="tk">return</span> Product.<span class="tf">findByIdAndUpdate</span>(id, changes, {.returnNew = <span class="tk">true</span>, .runValidators = <span class="tk">true</span>});
+        });
+        <span class="tk">if</span> (!p) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Product not found&quot;</span>);
+        res.<span class="tf">json</span>(p-&gt;<span class="tf">toJSON</span>());
+    });
+    r.<span class="tf">del</span>(<span class="ts">&quot;/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">int64_t</span> n = <span class="tk">co_await</span> Product.<span class="tf">deleteOneAsync</span>(nevla::<span class="tf">obj</span>(<span class="ts">&quot;_id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)));
+        <span class="tk">if</span> (n == <span class="tn">0</span>) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Product not found&quot;</span>);
+        res.<span class="tf">sendStatus</span>(<span class="tn">204</span>);
+    });
+    <span class="tk">return</span> r;
+}
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    app.<span class="tf">use</span>(express::<span class="tf">logger</span>(<span class="ts">&quot;dev&quot;</span>));
+    app.<span class="tf">use</span>(express::<span class="tf">json</span>());
+    express::nv::<span class="tf">use</span>(app, express::env::<span class="tf">get</span>(<span class="ts">&quot;MONGODB_URI&quot;</span>, <span class="ts">&quot;memory://shop&quot;</span>));
+    app.<span class="tf">use</span>(<span class="ts">&quot;/api/products&quot;</span>, <span class="tf">productsRouter</span>());
+    app.<span class="tf">listen</span>(<span class="tn">3000</span>);
+}</code></pre></figure></div>
+<p>Lo que reciben los clientes, sin ningún código de errores escrito por ti:</p><div class="table-wrap"><table><thead><tr><th>Petición</th><th>Respuesta</th></tr></thead><tbody><tr><td><code>POST /api/products</code> sin <code>name</code></td><td><code>400 {&quot;error&quot;: &quot;...&quot;, &quot;errors&quot;: {&quot;name&quot;: &quot;Path </code>name<code> is required.&quot;}}</code></td></tr><tr><td><code>POST</code> con un <code>sku</code> que ya existe</td><td><code>409 {&quot;error&quot;: &quot;E11000 duplicate key error ...&quot;}</code></td></tr><tr><td><code>GET /api/products/not-an-id</code></td><td><code>404 {&quot;error&quot;: &quot;Product not found&quot;}</code> (un id incorrecto simplemente no coincide con nada)</td></tr><tr><td><code>GET /api/products/&lt;unknown id&gt;</code></td><td><code>404 {&quot;error&quot;: &quot;Product not found&quot;}</code></td></tr><tr><td><code>GET /api/products?price[lt]=500&amp;sort=price&amp;page=2</code></td><td><code>200</code> página de resultados</td></tr><tr><td><code>GET /api/products?password=x</code></td><td><code>400 {&quot;error&quot;: &quot;nevla: filtering by \&quot;password\&quot; is not allowed&quot;, &quot;param&quot;: &quot;password&quot;}</code></td></tr></tbody></table></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">Código fuente: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="nevla-advanced.html"><span>Anterior</span>Avanzado</a><a class="pn next" href="axiospp.html"><span>Siguiente</span>axiospp (axios)</a></div>
+  </main>
+  <nav class="toc" aria-label="En esta página"><p>En esta página</p><ul><li><a href="#s-setup">Configuración</a></li><li class=sub><a href="#use">express::nv::use(app, uri, db)</a></li><li class=sub><a href="#body">express::nv::body(req) / express::nv::query(req)</a></li><li><a href="#s-async">co_await en handlers</a></li><li class=sub><a href="#asyncMethods">The ...Async() methods</a></li><li class=sub><a href="#asyncCall">nevla::asyncCall(fn)</a></li><li class=sub><a href="#loop">nevla::useDrogonLoop() / setResumeOn()</a></li><li class=sub><a href="#task">nevla::Task&lt;T&gt; / .get()</a></li><li><a href="#gcc13">GCC 13: sin llaves dentro de co_await</a></li><li><a href="#s-crud">Una API REST completa para un recurso</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/nevla-express.html" lang="en">English</a> · <a href="../hinglish/nevla-express.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/nevla-express.html" lang="hi">हिन्दी</a> · <a href="../bn/nevla-express.html" lang="bn">বাংলা</a> · <a href="../zh/nevla-express.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/nevla-express.html" lang="es">Español</a> · <a href="../ar/nevla-express.html" lang="ar">العربية</a> · <a href="../fr/nevla-express.html" lang="fr">Français</a> · <a href="../pt/nevla-express.html" lang="pt-BR">Português</a> · <a href="../ru/nevla-express.html" lang="ru">Русский</a> · <a href="../ja/nevla-express.html" lang="ja">日本語</a> · <a href="../id/nevla-express.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Estos paquetes se inspiran en Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon y node-telegram-bot-api. Son proyectos independientes y no están afiliados a ellos.</p>
+  <p>Creado por Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Copiar" data-copied="Copiado"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+ "title": "请求日志：express::logger()",
+ "nav": "日志（morgan）",
+ "summary": "每个请求一行日志，包含方法、URL、状态和耗时，类似 morgan 包。现成格式、用 token 自定义格式、跳过请求以及把日志写到你自己的输出。",
+ "intro": "`morgan(\"dev\")` 变成 `express::logger(\"dev\")`。日志行在响应 **发送** 时写出，所以状态和耗时都是真实的，即使响应来自协程或其他线程。",
+ "logger.d1": "把它 **第一个** 添加，这样它能看到每个请求，包括被后续中间件拒绝的请求。",
+ "s-formats": "现成格式",
+ "formats.r0c0": "名称",
+ "formats.r0c1": "输出",
+ "formats.r1c1": "`GET /users/42 200 1.234 ms - 57`（终端中状态带颜色：绿色 2xx、青色 3xx、黄色 4xx、红色 5xx）",
+ "formats.r4c1": "Apache 通用日志格式",
+ "formats.r5c1": "Apache 组合日志格式（通用 + referrer + user agent）：Nginx 写的格式，日志工具都能识别",
+ "s-custom": "自定义格式",
+ "tokens.d1": "不是 token 的文本会原样复制。`:req[x-request-id]` 打印一个请求头（没有则为 `-`）。`:res[content-length]` 是响应体的字节数。`:url` 包含查询字符串。`:remote-addr` 使用 [req.ip()](page:req#ip)，因此遵循 \"trust proxy\"。",
+ "tokens.n1": "其他 `:res[...]` 头打印为 `-`。没有函数 token（`morgan.token(...)`）；需要特殊内容时使用 `onFinish`（见下文）。",
+ "s-options": "选项",
+ "skip.d1": "返回 `true` 把某个请求排除在日志之外。`info` 包含最终的 `status`、`bytes` 和 `ms`。常见用法：只记录错误，或隐藏健康检查。",
+ "sink.d1": "每一行写到哪里。默认是终端（stdout）。使用自己的 sink 时 `dev` 的颜色会关闭，保持文件干净。sink 会从 IO 线程调用，所以要保证线程安全（示例使用了 mutex）。",
+ "s-own": "自己测量请求",
+ "own": "logger 基于 [res.onFinish()](page:res#onFinish) 构建。需要指标时直接使用它（Prometheus 计数器、慢请求告警）。"
+}

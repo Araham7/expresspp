@@ -1,0 +1,21 @@
+{
+ "title": "Hash de senhas: express::hash",
+ "nav": "Senhas (argon2 / bcrypt)",
+ "summary": "Guarde senhas com segurança usando argon2id (a melhor prática atual), verifique hashes bcrypt antigos de um app Node e atualize-os no login. Versões assíncronas que nunca bloqueiam o servidor.",
+ "intro": "Nunca guarde a senha em si, nem um simples `sha256` dela: esses são quebrados em segundos. Uma função de hash de senhas é lenta **de propósito** e adiciona um salt aleatório. `express::hash` usa **argon2id** (libsodium) por padrão e também entende **bcrypt**. Os hashes são strings padrão, iguais às que os pacotes `argon2` e `bcrypt` / `bcryptjs` do Node escrevem, então usuários de um app Node existente conseguem entrar no app C++ com as senhas antigas.",
+ "async": "O hash leva cerca de 50 a 100 ms por design. Em um handler de requisição use sempre as versões `...Async` com `co_await`: elas rodam em um pool de workers, então a thread de IO continua atendendo outras requisições. As versões bloqueantes são para scripts, testes e ferramentas de linha de comando.",
+ "s-async": "Em handlers (assíncrono)",
+ "makeAsync.d1": "Gera o hash de uma senha com argon2id no pool de workers. O resultado parece `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>`: algoritmo, parâmetros e salt estão todos dentro, então você guarda só essa string.",
+ "verifyAsync.d1": "`true` quando a senha bate com o hash guardado. Funciona com hashes argon2id, argon2i **e** bcrypt. Um hash quebrado ou desconhecido retorna `false` (sem exceção). A comparação é em tempo constante.",
+ "bcryptAsync.d1": "Cria um hash **bcrypt** (`$2b$10$...`). Só para compatibilidade com um sistema que exige bcrypt; para código novo use `makeAsync` (argon2id). O bcrypt só olha os primeiros 72 bytes de uma senha.",
+ "s-sync": "Versões bloqueantes (scripts e testes)",
+ "make.d1": "O mesmo que acima, mas bloqueiam a thread que chama. Tudo bem em `main()`, um script de seed, uma ferramenta CLI ou um teste unitário.",
+ "s-upgrade": "Configurações e atualização de hashes antigos",
+ "options.d1": "Os padrões seguem as recomendações atuais. Mais memória e mais iterações tornam a quebra mais difícil, mas também deixam cada login mais lento. Meça no seu servidor: mire em 50 a 250 ms por hash. Hashes antigos continuam funcionando quando você muda as configurações, porque cada hash guarda as suas.",
+ "needsRehash.d1": "`needsRehash` é `true` para hashes bcrypt e para hashes argon2 feitos com configurações mais fracas que `o`. No momento em que um usuário faz login você conhece a senha em texto puro, então essa é a hora de trocar um hash antigo por um novo: os usuários migram para argon2id sem perceber.",
+ "s-tips": "Boas práticas",
+ "tips.i1": "Dê o mesmo erro para \"e-mail desconhecido\" e \"senha errada\" (`Wrong email or password`), para que atacantes não descubram quais e-mails estão cadastrados.",
+ "tips.i2": "Proteja a rota de login com [rateLimit](page:rate-limit#skipSuccessful).",
+ "tips.i3": "Marque o campo de senha com `select(false)` no [schema](page:nevla-schema), para que ele nunca seja enviado aos clientes por acidente, e peça-o com `.select(\"+password\")` só no login.",
+ "tips.i4": "Verifique o tamanho da senha no cadastro com [validate](page:validate) (`v::string().min(8).max(128)`): entradas muito longas deixam o hash mais lento."
+}

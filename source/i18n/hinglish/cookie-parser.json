@@ -1,0 +1,16 @@
+{
+ "title": "Cookies aur signed cookies: express::cookieParser()",
+ "nav": "Cookies (cookie-parser)",
+ "summary": "Cookies padhna, signed (chhed-chhaad se surakshit) cookies, secret rotation aur cookieSign / cookieUnsign helpers. Signatures Node ke cookie-parser se byte-for-byte compatible hain.",
+ "intro": "Express++ me saadi cookies ke liye koi middleware nahi chahiye: [req.cookie()](page:req#cookie) aur [res.cookie()](page:res#cookie) turant kaam karte hain. `cookieParser` **signed** cookies ke liye chahiye: HMAC-SHA256 signature wali values, taaki user browser me `uid=42` ko `uid=1` na bana sake. Format Node ke `cookie-parser` / `cookie-signature` jaisa hi hai, isliye same secret wali Node app aur Express++ app ek dusre ki cookies padh sakti hain.",
+ "notSecret": "Signed cookie **encrypted nahi** hoti: user value padh sakta hai, bas badal nahi sakta. Cookies me secrets mat rakho. Login sessions ke liye random session id ya [JWT](page:jwt) wali `httpOnly` cookie use karo.",
+ "cookieParser.d1": "Har request par signed cookies verify karta hai aur `res.cookie(..., {.sign = true})` chalu karta hai. Uske baad valid signed cookies [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies) me hoti hain, aur `req.cookies()` se hata di jaati hain (Express ki tarah). Secret `.env` me rakho.",
+ "rotation.d1": "List ke saath nayi cookies **pehle** secret se sign hoti hain aur **kisi bhi** secret se signed cookies accept hoti hain. Sabko logout kiye bina secret badalne ke liye: naya pehle rakho, purana tab tak rakho jab tak purani cookies expire na ho jaayein, phir hata do.",
+ "cookieSign.d1": "Signing functions akele (Node: `cookie-signature` ke `sign` aur `unsign`). `cookieSign(\"42\", s)` lautata hai `\"42.<signature>\"`. `cookieUnsign` value lautata hai, ya signature match na ho to `std::nullopt`. Comparison constant-time hai. Inhe URLs me signed values (unsubscribe links) ya services ke beech use karo.",
+ "s-format": "Wire par kya jaata hai",
+ "format": "Signed cookie aise store hoti hai: `s:` + value + `.` + base64 HMAC-SHA256 (`=` padding ke bina), URL-encoded. Jaise `uid=s%3A42.Qx3f...`. Jo cookie `s:` se shuru ho par signature galat ho, wo `req.cookies()` se bhi hata di jaati hai, taaki code galti se badli hui value na padh le.",
+ "s-table": "Jhatpat comparison",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (optional)"
+}

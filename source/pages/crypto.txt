@@ -1,0 +1,273 @@
+title: Cryptography: express::crypto
+nav: Crypto
+summary: Node's built-in crypto module in C++: random bytes and UUIDs, hashes, HMAC (webhook signatures), constant-time comparison, PBKDF2 / scrypt key derivation and AES-GCM / ChaCha20 encryption, with the same names and encodings as Node.
+group: security
+repo: expresspp
+check: main
+
+:: p intro
+`express::crypto` copies the parts of Node's `crypto` module that servers use every day, with the same function names, the same argument order and the same encodings (`"hex"`, `"base64"`, `"base64url"`, `"utf8"`). Results are byte-for-byte identical to Node, so a signature made in Node verifies in C++ and data encrypted in one decrypts in the other. OpenSSL does the work underneath.
+
+:: code ns
+```cpp
+namespace crypto = express::crypto;   // all examples below assume this line
+```
+
+:: h2 s-buffer
+Buffer
+
+:: api Buffer | crypto::Buffer
+```sig
+class Buffer {
+    static Buffer from(const std::string &text, const std::string &encoding = "utf8");
+    std::string toString(const std::string &encoding = "utf8") const;
+    const std::string &bytes() const;
+    size_t size() const;  size_t length() const;
+    bool operator==(const Buffer &o) const;
+};
+```
+Raw bytes, like Node's `Buffer` (only what crypto needs). Convert from and to text with an encoding: `"hex"`, `"base64"`, `"base64url"`, or `"utf8"` / `"binary"` / `"latin1"` for the bytes as they are.
+```js
+const b = Buffer.from("68656c6c6f", "hex");
+b.toString("utf8");       // "hello"
+b.toString("base64");     // "aGVsbG8="
+```
+```cpp
+namespace crypto = express::crypto;
+crypto::Buffer b = crypto::Buffer::from("68656c6c6f", "hex");
+std::cout << b.toString("utf8") << " " << b.toString("base64") << "\n";   // hello aGVsbG8=
+```
+
+:: h2 s-random
+Random values
+
+:: api randomBytes | crypto::randomBytes(n)
+```sig
+Buffer randomBytes(size_t n)
+```
+`n` cryptographically secure random bytes. Use them for tokens, salts, keys, password-reset links and invite codes. Never use `rand()` or `std::mt19937` for security: they are predictable.
+```js
+const token = crypto.randomBytes(32).toString("hex");      // 64 hex characters
+const urlToken = crypto.randomBytes(24).toString("base64url");
+```
+```cpp
+namespace crypto = express::crypto;
+std::string token = crypto::randomBytes(32).toString("hex");
+std::string urlToken = crypto::randomBytes(24).toString("base64url");
+```
+
+:: api randomUUID | crypto::randomUUID()
+```sig
+std::string randomUUID()
+```
+A random UUID version 4, like `"3b241101-e2bb-4255-8caf-4136c566a962"`.
+```js
+const id = crypto.randomUUID();
+```
+```cpp
+std::string id = express::crypto::randomUUID();
+```
+
+:: api randomInt | crypto::randomInt(min, max)
+```sig
+long long randomInt(long long min, long long max)   // [min, max)
+long long randomInt(long long max)                  // [0, max)
+```
+A secure random integer. `max` is **excluded**, like Node: `randomInt(1, 7)` is a dice roll 1 to 6. Good for OTP codes.
+```js
+const dice = crypto.randomInt(1, 7);
+const otp = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+```
+```cpp
+namespace crypto = express::crypto;
+long long dice = crypto::randomInt(1, 7);
+char otp[7];
+std::snprintf(otp, sizeof otp, "%06lld", crypto::randomInt(1000000));
+```
+
+:: h2 s-hash
+Hashes and HMAC
+
+:: api createHash | crypto::createHash(algorithm)
+```sig
+Hash createHash(const std::string &algorithm)
+Hash &update(const std::string &data, const std::string &inputEncoding = "utf8")
+Hash &update(const Buffer &data)
+std::string digest(const std::string &encoding)
+Buffer digest()
+std::vector<std::string> getHashes()
+```
+A hash (fingerprint) of data: `md5`, `sha1`, `sha256`, `sha384`, `sha512`, `sha3-256`, `sha3-512` and everything else OpenSSL knows (`getHashes()` lists them). Call `update` as often as you like, then `digest` once. Use it for checksums, ETags and cache keys. **Not** for passwords: use [express::hash](page:hash).
+```js
+crypto.createHash("sha256").update("abc").digest("hex");
+// ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+```
+```cpp
+namespace crypto = express::crypto;
+std::string h = crypto::createHash("sha256").update("abc").digest("hex");
+// ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+```
+
+:: api createHmac | crypto::createHmac(algorithm, key)
+```sig
+Hmac createHmac(const std::string &algorithm, const std::string &key)
+Hmac createHmac(const std::string &algorithm, const Buffer &key)
+// .update(...) and .digest(...) like Hash
+```
+A keyed hash: only someone with the key can produce it. This is how **webhooks** are signed (GitHub, Stripe, Razorpay, Shopify ...): the sender computes an HMAC of the raw body and puts it in a header; you compute it again and compare.
+```js
+app.post("/webhooks/github", express.raw({ type: "*/*" }), (req, res) => {
+  const expected = "sha256=" + crypto.createHmac("sha256", secret).update(req.body).digest("hex");
+  const got = req.get("x-hub-signature-256") || "";
+  if (got.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected)))
+    return res.sendStatus(401);
+  res.sendStatus(204);
+});
+```
+```cpp check=app
+app.post("/webhooks/github", [](express::Req req, express::Res res) {
+    namespace crypto = express::crypto;
+    std::string expected = "sha256=" + crypto::createHmac("sha256", secret).update(req.body()).digest("hex");
+    if (!crypto::timingSafeEqual(req.header("x-hub-signature-256"), expected)) return res.sendStatus(401);
+    res.sendStatus(204);
+});
+```
+
+:: api timingSafeEqual | crypto::timingSafeEqual(a, b)
+```sig
+bool timingSafeEqual(const std::string &a, const std::string &b)
+bool timingSafeEqual(const Buffer &a, const Buffer &b)
+```
+Compares two secrets in constant time. A normal `==` stops at the first different byte, and an attacker can measure that to guess a signature byte by byte. Unlike Node (which throws when the lengths differ), this simply returns `false` for different sizes.
+```js
+crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+```
+```cpp
+bool same = express::crypto::timingSafeEqual(std::string("abc"), std::string("abc"));
+```
+
+:: h2 s-kdf
+Keys from passwords
+
+:: api pbkdf2Sync | crypto::pbkdf2Sync(password, salt, iterations, keylen, digest)
+```sig
+Buffer pbkdf2Sync(const std::string &password, const std::string &salt, int iterations, size_t keylen,
+                  const std::string &digest = "sha256")
+Buffer pbkdf2Sync(const std::string &password, const Buffer &salt, ...)
+```
+Derives an encryption key from a password (PBKDF2). Use a random salt (store it next to the data) and many iterations (100 000 or more). It is slow on purpose, so in a handler run it through [offload](page:offload).
+```js
+const key = crypto.pbkdf2Sync("password", salt, 100000, 32, "sha256");
+```
+```cpp
+namespace crypto = express::crypto;
+crypto::Buffer salt = crypto::randomBytes(16);
+crypto::Buffer key = crypto::pbkdf2Sync("password", salt, 100000, 32, "sha256");
+```
+
+:: api scryptSync | crypto::scryptSync(password, salt, keylen, options)
+```sig
+Buffer scryptSync(const std::string &password, const std::string &salt, size_t keylen, ScryptOptions o = {})
+struct ScryptOptions { uint64_t N = 16384; uint64_t r = 8; uint64_t p = 1; };
+```
+The same job with scrypt, which also needs a lot of memory and is therefore harder to attack with special hardware. Defaults match Node.
+```js
+const key = crypto.scryptSync("password", salt, 32);
+```
+```cpp
+namespace crypto = express::crypto;
+crypto::Buffer key = crypto::scryptSync("password", crypto::randomBytes(16), 32);
+```
+
+:: h2 s-cipher
+Encryption
+
+:: api createCipheriv | crypto::createCipheriv(algorithm, key, iv) / createDecipheriv
+```sig
+Cipher createCipheriv(const std::string &algorithm, const Buffer &key, const Buffer &iv)
+Decipher createDecipheriv(const std::string &algorithm, const Buffer &key, const Buffer &iv)
+
+std::string update(const std::string &data, const std::string &inputEncoding = "utf8",
+                   const std::string &outputEncoding = "binary");
+Buffer update(const Buffer &data);
+FinalResult final(const std::string &outputEncoding = "binary");
+Cipher &setAAD(const std::string &aad);     // GCM / ChaCha20-Poly1305
+Buffer getAuthTag() const;                  // after final(), when encrypting
+Cipher &setAuthTag(const Buffer &tag);      // before final(), when decrypting
+Cipher &setAutoPadding(bool on = true);     // CBC
+```
+Encrypts and decrypts with a key and an IV (a "number used once"). Use **`aes-256-gcm`** (or `chacha20-poly1305`): they also detect tampering. The key is 32 random bytes, kept secret (in `.env`, hex encoded). The IV is 12 random bytes, **new for every message**, and stored together with the ciphertext and the 16-byte auth tag. Decryption of changed data throws `crypto::Error`.
+- The Node one-liner `c.update(x, "utf8", "hex") + c.final("hex")` works exactly the same in C++.
+- Other algorithms: `aes-128/192/256-gcm`, `aes-*-cbc`, `aes-*-ctr`, `chacha20-poly1305`, and anything else OpenSSL supports.
+```js
+const key = Buffer.from(process.env.DATA_KEY, "hex");      // 32 bytes
+const iv = crypto.randomBytes(12);
+const c = crypto.createCipheriv("aes-256-gcm", key, iv);
+const enc = c.update("secret data", "utf8", "hex") + c.final("hex");
+const tag = c.getAuthTag();
+
+const d = crypto.createDecipheriv("aes-256-gcm", key, iv);
+d.setAuthTag(tag);
+const plain = d.update(enc, "hex", "utf8") + d.final("utf8");
+```
+```cpp
+namespace crypto = express::crypto;
+crypto::Buffer key = crypto::randomBytes(32);   // real apps: Buffer::from(env "DATA_KEY", "hex")
+crypto::Buffer iv = crypto::randomBytes(12);
+
+auto c = crypto::createCipheriv("aes-256-gcm", key, iv);
+std::string enc = c.update("secret data", "utf8", "hex") + c.final("hex");
+crypto::Buffer tag = c.getAuthTag();
+
+auto d = crypto::createDecipheriv("aes-256-gcm", key, iv);
+d.setAuthTag(tag);
+std::string plain = d.update(enc, "hex", "utf8") + d.final("utf8");   // "secret data"
+```
+
+:: api final | Why final() returns a FinalResult
+```sig
+class FinalResult { Buffer buffer() const; std::string str() const; operator std::string() const; operator Buffer() const; };
+```
+In C++ the two sides of `a + b` can be evaluated in any order, so `final()` could run before `update()`. To make the Node one-liner safe, `final()` returns a small object that finishes the cipher only when its result is **used** (converted to a string or Buffer, added with `+`, or when `getAuthTag()` is called). You normally never notice it. If you keep the result in a variable, write its type (`std::string` or `crypto::Buffer`) instead of `auto`.
+```js
+const tail = c.final();
+```
+```cpp
+namespace crypto = express::crypto;
+auto c = crypto::createCipheriv("aes-256-gcm", crypto::randomBytes(32), crypto::randomBytes(12));
+std::string head = c.update("hello", "utf8", "binary");
+crypto::Buffer tail = c.final();      // not "auto tail = ..."
+```
+
+:: api encryptField | A complete encrypt / decrypt helper
+```sig
+std::string encrypt(const std::string &plain);   // "iv.tag.ciphertext" in base64url
+std::string decrypt(const std::string &packed);
+```
+Pack IV, tag and ciphertext into one string that you can store in a database column. (For Nevla models, `String().encrypted()` in the [schema](page:nevla-schema) does this for you.)
+```js
+function encrypt(plain) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const enc = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), enc].map((b) => b.toString("base64url")).join(".");
+}
+```
+```cpp check=top
+namespace crypto = express::crypto;
+const crypto::Buffer key = crypto::randomBytes(32);
+
+std::string encrypt(const std::string &plain) {
+    crypto::Buffer iv = crypto::randomBytes(12);
+    auto c = crypto::createCipheriv("aes-256-gcm", key, iv);
+    std::string enc = c.update(plain, "utf8", "base64url") + c.final("base64url");
+    return iv.toString("base64url") + "." + c.getAuthTag().toString("base64url") + "." + enc;
+}
+
+std::string decrypt(const std::string &packed) {
+    auto a = packed.find('.'), b = packed.find('.', a + 1);
+    auto d = crypto::createDecipheriv("aes-256-gcm", key, crypto::Buffer::from(packed.substr(0, a), "base64url"));
+    d.setAuthTag(crypto::Buffer::from(packed.substr(a + 1, b - a - 1), "base64url"));
+    return d.update(packed.substr(b + 1), "base64url", "utf8") + d.final("utf8");
+}
+```

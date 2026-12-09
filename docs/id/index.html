@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr" data-lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express++ · Backend gaya Node.js dengan C++20</title>
+<meta name="description" content="Tulis backend C++20 seperti Anda menulis Node.js: routing dan middleware ala Express, ODM ala Mongoose, axios, Socket.IO, BullMQ, nodemailer, bot Telegram, nodemon, dan CLI mirip npm, semuanya di atas">
+<meta property="og:title" content="Express++ · Backend gaya Node.js dengan C++20">
+<meta property="og:description" content="Tulis backend C++20 seperti Anda menulis Node.js: routing dan middleware ala Express, ODM ala Mongoose, axios, Socket.IO, BullMQ, nodemailer, bot Telegram, nodemon, dan CLI mirip npm, semuanya di atas">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/index.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/index.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/index.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/index.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/index.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/index.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/index.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/index.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/index.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/index.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/index.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/index.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke konten</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Cari</label>
+    <input id="q" type="search" placeholder="Cari di dokumentasi  ( / )" autocomplete="off" data-empty="Tidak ada hasil">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Bahasa</label>
+  <select id="lang" class="lang"><option value="../en/index.html" lang="en">English</option><option value="../hinglish/index.html" lang="hi-Latn">Hinglish</option><option value="../hi/index.html" lang="hi">हिन्दी</option><option value="../bn/index.html" lang="bn">বাংলা</option><option value="../zh/index.html" lang="zh-Hans">中文 (简体)</option><option value="../es/index.html" lang="es">Español</option><option value="../ar/index.html" lang="ar">العربية</option><option value="../fr/index.html" lang="fr">Français</option><option value="../pt/index.html" lang="pt-BR">Português</option><option value="../ru/index.html" lang="ru">Русский</option><option value="../ja/index.html" lang="ja">日本語</option><option value="../id/index.html" selected lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Terang / gelap" title="Terang / gelap"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout no-toc">
+  <nav id="sidebar" class="sidebar" aria-label="Dokumentasi"><p class="nav-group">Belajar</p><ul><li><a href="index.html" aria-current="page">Beranda</a></li><li><a href="getting-started.html">Memulai</a></li><li><a href="cpp-for-js.html">C++ untuk developer JS</a></li><li><a href="tutorial.html">Tutorial: REST API</a></li><li><a href="concepts.html">Cara kerjanya</a></li><li><a href="project-structure.html">Struktur proyek</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html">Deployment</a></li><li><a href="migrate.html">Contekan migrasi</a></li></ul><p class="nav-group">Alat</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Inti Express++</p><ul><li><a href="app.html">Aplikasi (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Respons (res)</a></li><li><a href="errors.html">Error</a></li><li><a href="fast.html">Fast route</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, batas)</a></li><li><a href="static.html">File statis</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Batas laju</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">Upload (multer)</a></li><li><a href="validate.html">Validasi (joi / zod)</a></li><li><a href="views.html">Template (views)</a></li></ul><p class="nav-group">Keamanan &amp; utilitas</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Password (argon2 / bcrypt)</a></li><li><a href="crypto.html">Kripto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Ikhtisar Nevla</a></li><li><a href="nevla-schema.html">Skema &amp; field</a></li><li><a href="nevla-model.html">Model (CRUD)</a></li><li><a href="nevla-query.html">Query</a></li><li><a href="nevla-document.html">Dokumen</a></li><li><a href="nevla-aggregate.html">Agregasi &amp; formula</a></li><li><a href="nevla-typed.html">Model bertipe (struct)</a></li><li><a href="nevla-advanced.html">Lanjutan</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Paket lainnya</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Bot Telegram</a></li></ul><p class="nav-group">Lainnya</p><ul><li><a href="performance.html">Performa</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content home">
+    
+    
+    <section class="hero">
+  <p class="eyebrow">C++20 · Drogon · Backend gaya Node.js dengan C++20</p>
+  <h1>Gaya Node.js. <strong>Kecepatan C++.</strong></h1>
+  <p class="lead">Route dan middleware ala Express, model ala Mongoose, axios, Socket.IO, BullMQ, nodemailer, dan lainnya, sebagai paket C++20 yang saling bekerja sama. Kalau Anda tahu Express, sebagian besarnya sudah Anda kuasai.</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="getting-started.html">Mulai</a>
+    <a class="btn" href="cpp-for-js.html">Baru di C++?</a>
+    <a class="btn" href="https://github.com/Araham7/expresspp" rel="noopener">GitHub</a>
+  </div>
+  <pre class="hero-term" aria-label="terminal"><code><span class="tp">$</span> expresspp init my-app
+<span class="tp">$</span> cd my-app &amp;&amp; expresspp dev
+<span class="tg">🚀 http://localhost:3000</span></code></pre>
+</section>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> express = <span class="tk">require</span>(<span class="ts">&quot;express&quot;</span>);
+<span class="tk">const</span> app = <span class="tf">express</span>();
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id).<span class="tf">lean</span>();
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Not found&quot;</span> });
+  res.<span class="tf">json</span>(user);
+});
+
+app.<span class="tf">listen</span>(<span class="tn">3000</span>);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    express::nv::<span class="tf">use</span>(app, <span class="ts">&quot;memory://demo&quot;</span>);
+
+    app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">leanAsync</span>();
+        <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Not found&quot;</span>);
+        res.<span class="tf">json</span>(*user);
+    });
+
+    app.<span class="tf">listen</span>(<span class="tn">3000</span>);
+}</code></pre></figure></div>
+<h2 id="s-why"><a class="anchor" href="#s-why" aria-hidden="true">#</a>Mengapa Express++</h2>
+<div class="cards"><a class="card" href="migrate.html"><span class="card-t">Familier</span><span class="card-x">Nama dan pola yang sama dengan Express, Mongoose, dan paket npm yang Anda pakai setiap hari.</span></a><a class="card" href="performance.html"><span class="card-t">Cepat</span><span class="card-x">5 sampai 8× request per detik Node.js Express pada satu core, dengan sekitar 1/8 memorinya, dan semua core tanpa cluster.</span></a><a class="card" href="cli.html"><span class="card-t">Lengkap</span><span class="card-x">Routing, validasi, JWT, upload, MongoDB, klien HTTP, WebSocket, antrean, e-mail, Telegram, hot reload, manajer paket.</span></a><a class="card" href="helmet.html"><span class="card-t">Aman secara bawaan</span><span class="card-x">Header Helmet, password argon2, cookie bertanda tangan, batas laju, file statis yang aman dari serangan path, tidak crash karena exception.</span></a></div>
+<h2 id="s-packages"><a class="anchor" href="#s-packages" aria-hidden="true">#</a>Paket-paketnya</h2>
+<div class="cards"><a class="card" href="app.html"><span class="card-t"><code>expresspp</code> ← express</span><span class="card-x">Routing, middleware, req / res, JSON, env, JWT, hashing, kripto, upload, validasi, template.</span></a><a class="card" href="nevla.html"><span class="card-t"><code>nevla</code> ← mongoose</span><span class="card-x">Skema, model, validasi, populate, agregasi, struct bertipe, database in-memory.</span></a><a class="card" href="axiospp.html"><span class="card-t"><code>axiospp</code> ← axios</span><span class="card-x">Klien HTTP dengan instance, interceptor, dan co_await.</span></a><a class="card" href="socketiopp.html"><span class="card-t"><code>socketiopp</code> ← socket.io</span><span class="card-x">Event real-time, room, dan namespace; bekerja dengan socket.io-client.</span></a><a class="card" href="bullmqpp.html"><span class="card-t"><code>bullmqpp</code> ← bullmq</span><span class="card-x">Job latar belakang dengan retry, penundaan, prioritas, Redis atau memori.</span></a><a class="card" href="nodemailerpp.html"><span class="card-t"><code>nodemailerpp</code> ← nodemailer</span><span class="card-x">E-mail SMTP dengan HTML, lampiran, dan transport untuk pengembangan.</span></a><a class="card" href="telegram.html"><span class="card-t"><code>cpp-telegram-bot-api</code> ← node-telegram-bot-api</span><span class="card-x">Bot Telegram dengan polling atau webhook.</span></a><a class="card" href="nodemonpp.html"><span class="card-t"><code>nodemonpp</code> ← nodemon</span><span class="card-x">Build ulang dan restart setiap kali menyimpan.</span></a><a class="card" href="cli.html"><span class="card-t">CLI <code>expresspp</code> ← npm</span><span class="card-x">init, add, install, ci, update, dev, doctor.</span></a></div>
+<h2 id="s-start"><a class="anchor" href="#s-start" aria-hidden="true">#</a>Mulai di sini</h2>
+<div class="cards"><a class="card" href="cpp-for-js.html"><span class="card-t">Baru mengenal C++?</span><span class="card-x">C++ yang Anda perlukan, dijelaskan dari sudut JavaScript.</span></a><a class="card" href="getting-started.html"><span class="card-t">Memulai</span><span class="card-x">Instal, buat proyek, jalankan: 10 menit.</span></a><a class="card" href="tutorial.html"><span class="card-t">Tutorial</span><span class="card-x">REST API lengkap dengan MongoDB dan login, langkah demi langkah.</span></a><a class="card" href="concepts.html"><span class="card-t">Cara kerjanya</span><span class="card-x">Thread, coroutine, dan apa yang tidak boleh dilakukan di handler.</span></a></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">Kode sumber: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn next" href="getting-started.html"><span>Berikutnya</span>Memulai</a></div>
+  </main>
+  
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/index.html" lang="en">English</a> · <a href="../hinglish/index.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/index.html" lang="hi">हिन्दी</a> · <a href="../bn/index.html" lang="bn">বাংলা</a> · <a href="../zh/index.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/index.html" lang="es">Español</a> · <a href="../ar/index.html" lang="ar">العربية</a> · <a href="../fr/index.html" lang="fr">Français</a> · <a href="../pt/index.html" lang="pt-BR">Português</a> · <a href="../ru/index.html" lang="ru">Русский</a> · <a href="../ja/index.html" lang="ja">日本語</a> · <a href="../id/index.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Paket-paket ini terinspirasi oleh Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon, dan node-telegram-bot-api. Ini adalah proyek independen dan tidak berafiliasi dengan proyek-proyek tersebut.</p>
+  <p>Dibuat oleh Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Salin" data-copied="Tersalin"></script>
+</body>
+</html>

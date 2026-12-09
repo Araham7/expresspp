@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" dir="ltr" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不阻塞地执行耗时工作：express::offload() · Express++</title>
+<meta name="description" content="在 Express++ 的工作线程池上运行耗时的阻塞代码（图像处理、生成 PDF、阻塞库、繁重计算），并 co_await 其结果，让服务器继续响应其他请求。简化版的 Node worker_threads。">
+<meta property="og:title" content="不阻塞地执行耗时工作：express::offload() · Express++">
+<meta property="og:description" content="在 Express++ 的工作线程池上运行耗时的阻塞代码（图像处理、生成 PDF、阻塞库、繁重计算），并 co_await 其结果，让服务器继续响应其他请求。简化版的 Node worker_threads。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/offload.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/offload.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/offload.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/offload.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/offload.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/offload.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/offload.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/offload.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/offload.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/offload.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/offload.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/offload.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/offload.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">菜单</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">搜索</label>
+    <input id="q" type="search" placeholder="搜索文档  ( / )" autocomplete="off" data-empty="没有找到结果">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">语言</label>
+  <select id="lang" class="lang"><option value="../en/offload.html" lang="en">English</option><option value="../hinglish/offload.html" lang="hi-Latn">Hinglish</option><option value="../hi/offload.html" lang="hi">हिन्दी</option><option value="../bn/offload.html" lang="bn">বাংলা</option><option value="../zh/offload.html" selected lang="zh-Hans">中文 (简体)</option><option value="../es/offload.html" lang="es">Español</option><option value="../ar/offload.html" lang="ar">العربية</option><option value="../fr/offload.html" lang="fr">Français</option><option value="../pt/offload.html" lang="pt-BR">Português</option><option value="../ru/offload.html" lang="ru">Русский</option><option value="../ja/offload.html" lang="ja">日本語</option><option value="../id/offload.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="浅色 / 深色" title="浅色 / 深色"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="文档"><p class="nav-group">学习</p><ul><li><a href="index.html">首页</a></li><li><a href="getting-started.html">快速开始</a></li><li><a href="cpp-for-js.html">面向 JS 开发者的 C++</a></li><li><a href="tutorial.html">教程：REST API</a></li><li><a href="concepts.html">工作原理</a></li><li><a href="project-structure.html">项目结构</a></li><li><a href="testing.html">测试</a></li><li><a href="deployment.html">部署</a></li><li><a href="migrate.html">迁移速查表</a></li></ul><p class="nav-group">工具</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ 核心</p><ul><li><a href="app.html">应用（app）</a></li><li><a href="routing.html">路由（Router）</a></li><li><a href="req.html">请求（req）</a></li><li><a href="res.html">响应（res）</a></li><li><a href="errors.html">错误</a></li><li><a href="fast.html">快速路由</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">中间件</p><ul><li><a href="body.html">请求体（json、限制）</a></li><li><a href="static.html">静态文件</a></li><li><a href="logger.html">日志（morgan）</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">限流</a></li><li><a href="cookie-parser.html">Cookies（cookie-parser）</a></li><li><a href="upload.html">上传（multer）</a></li><li><a href="validate.html">校验（joi / zod）</a></li><li><a href="views.html">模板（views）</a></li></ul><p class="nav-group">安全与工具</p><ul><li><a href="env.html">Env（.env、process.env）</a></li><li><a href="jwt.html">JWT（jsonwebtoken）</a></li><li><a href="hash.html">密码（argon2 / bcrypt）</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html" aria-current="page">Offload（工作线程池）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla 概览</a></li><li><a href="nevla-schema.html">Schema 和字段</a></li><li><a href="nevla-model.html">模型（CRUD）</a></li><li><a href="nevla-query.html">查询</a></li><li><a href="nevla-document.html">文档</a></li><li><a href="nevla-aggregate.html">聚合和公式</a></li><li><a href="nevla-typed.html">类型化模型（结构体）</a></li><li><a href="nevla-advanced.html">进阶</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">更多包</p><ul><li><a href="axiospp.html">axiospp（axios）</a></li><li><a href="nodemailerpp.html">nodemailerpp（nodemailer）</a></li><li><a href="socketiopp.html">socketiopp（socket.io）</a></li><li><a href="bullmqpp.html">bullmqpp（bullmq）</a></li><li><a href="telegram.html">Telegram 机器人</a></li></ul><p class="nav-group">更多</p><ul><li><a href="performance.html">性能</a></li><li><a href="faq.html">常见问题</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">不阻塞地执行耗时工作：express::offload()</h1><p class="lead">在 Express++ 的工作线程池上运行耗时的阻塞代码（图像处理、生成 PDF、阻塞库、繁重计算），并 co_await 其结果，让服务器继续响应其他请求。简化版的 Node worker_threads。</p>
+    
+    <p>Express++ 在少量 <strong>IO 线程</strong>（每个 CPU 核心一个）上处理请求。如果处理函数在 IO 线程上做耗时的事，比如花 300 ms 缩放图片，那么这个线程上的其他请求都要等。Node 的单线程也有同样的问题（所以 <code>bcrypt.hash</code> 是异步的，并且存在 <code>worker_threads</code>）。<code>express::offload()</code> 把工作移到单独的工作线程池，并在结果就绪时让处理函数继续执行。</p>
+<section class="api" id="offload"><h3 class="api-title"><a class="anchor" href="#offload" aria-hidden="true">#</a><code>co_await express::offload(fn)</code></h3><pre class="sig" dir="ltr"><code><span class="tk">template</span> &lt;<span class="tk">class</span> F&gt; <span class="tk">auto</span> <span class="tf">offload</span>(F &amp;&amp;fn)   <span class="tc">// returns express::Offload&lt;T&gt;, T = what fn returns</span></code></pre><p>在工作线程池（<code>max(2, CPU cores)</code> 个线程）上运行 <code>fn</code>。在协程处理函数中，<code>co_await</code> 得到返回值，之后的代码在开始时的同一个 <strong>IO 线程</strong> 上继续运行。如果 <code>fn</code> 抛出异常，异常会从 <code>co_await</code> 抛出（未捕获时变成错误响应）。<code>fn</code> 也可以返回 <code>void</code>。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> { Worker } = <span class="tk">require</span>(<span class="ts">&quot;worker_threads&quot;</span>);
+app.<span class="tf">get</span>(<span class="ts">&quot;/report&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> pdf = <span class="tk">await</span> <span class="tk">new</span> <span class="tf">Promise</span>((resolve, reject) =&gt; {
+    <span class="tk">const</span> w = <span class="tk">new</span> <span class="tf">Worker</span>(<span class="ts">&quot;./make-report.js&quot;</span>, { workerData: req.query });
+    w.<span class="tf">on</span>(<span class="ts">&quot;message&quot;</span>, resolve);
+    w.<span class="tf">on</span>(<span class="ts">&quot;error&quot;</span>, reject);
+  });
+  res.<span class="tf">type</span>(<span class="ts">&quot;pdf&quot;</span>).<span class="tf">send</span>(pdf);
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">std</span>::string pdf = <span class="tk">co_await</span> express::<span class="tf">offload</span>([month = req.<span class="tf">query</span>(<span class="ts">&quot;month&quot;</span>)] {
+    <span class="tk">std</span>::this_thread::<span class="tf">sleep_for</span>(<span class="tk">std</span>::chrono::<span class="tf">milliseconds</span>(<span class="tn">300</span>));   <span class="tc">// pretend: build a big PDF</span>
+    <span class="tk">return</span> <span class="tk">std</span>::<span class="tf">string</span>(<span class="ts">&quot;%PDF-1.7 ... report for &quot;</span>) + month;
+});
+res.<span class="tf">type</span>(<span class="ts">&quot;pdf&quot;</span>).<span class="tf">send</span>(pdf);</code></pre></figure></div></section>
+<section class="api" id="get"><h3 class="api-title"><a class="anchor" href="#get" aria-hidden="true">#</a><code>express::offload(fn).get()</code></h3><pre class="sig" dir="ltr"><code>T <span class="tf">get</span>()</code></pre><p>在协程之外（<code>main()</code>、脚本、测试中），<code>.get()</code> 直接在当前线程运行函数并返回其值。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> result = <span class="tf">heavyMath</span>();     <span class="tc">// plain synchronous call</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">long</span> <span class="tk">long</span> sum = express::<span class="tf">offload</span>([] {
+    <span class="tk">long</span> <span class="tk">long</span> s = <span class="tn">0</span>;
+    <span class="tk">for</span> (<span class="tk">int</span> i = <span class="tn">0</span>; i &lt; <span class="tn">1000000</span>; i++) s += i;
+    <span class="tk">return</span> s;
+}).<span class="tf">get</span>();</code></pre></figure></div></section>
+<h2 id="s-when"><a class="anchor" href="#s-when" aria-hidden="true">#</a>何时使用，何时不用</h2>
+<div class="table-wrap"><table><thead><tr><th>工作</th><th>使用</th></tr></thead><tbody><tr><td>密码哈希</td><td><a href="hash.html">express::hash::makeAsync</a>（已经卸载到线程池）</td></tr><tr><td>使用 Nevla 的数据库查询</td><td><code>co_await ...Async()</code>（Nevla 有自己的线程池）</td></tr><tr><td>调用其他 API 的 HTTP 请求</td><td><a href="axiospp.html">axiospp</a>（<code>co_await</code>，不需要线程）</td></tr><tr><td>图像 / 视频 / PDF 处理、压缩</td><td><code>co_await express::offload(...)</code></td></tr><tr><td>阻塞的 C 库（旧 SDK、串口、文件转换）</td><td><code>co_await express::offload(...)</code></td></tr><tr><td>繁重计算（超过几毫秒）</td><td><code>co_await express::offload(...)</code></td></tr><tr><td>长时间任务（分钟级），或需要在重启后继续的任务</td><td>队列：<a href="bullmqpp.html">bullmqpp</a></td></tr><tr><td>小而快的工作（不到 1 ms）</td><td>直接在处理函数中做</td></tr></tbody></table></div>
+<h2 id="s-safety"><a class="anchor" href="#s-safety" aria-hidden="true">#</a>安全地捕获</h2>
+<p>函数在另一个线程上运行，可能在处理函数已经继续之后。需要的东西要 <strong>按值</strong> 捕获（<code>[month = req.query(&quot;month&quot;)]</code>、<code>[data]</code>），而不是引用局部变量。<code>req</code> 和 <code>res</code> 是句柄，所以复制它们也没问题。触及共享数据（全局缓存）的工作需要 <code>std::mutex</code>，因为多个工作线程会同时运行。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// Node: workerData is copied into the worker, nothing is shared by accident</span>
+<span class="tk">new</span> <span class="tf">Worker</span>(<span class="ts">&quot;./job.js&quot;</span>, { workerData: { id } });</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">std</span>::string id = req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>);
+<span class="tk">auto</span> size = <span class="tk">co_await</span> express::<span class="tf">offload</span>([id] {                 <span class="tc">// id copied: safe</span>
+    <span class="tk">return</span> <span class="tk">std</span>::filesystem::<span class="tf">file_size</span>(<span class="ts">&quot;uploads/&quot;</span> + id);
+});
+res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;bytes&quot;</span>, static_cast&lt;Json::UInt64&gt;(size)));</code></pre></figure></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">源代码: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="crypto.html"><span>上一页</span>Crypto</a><a class="pn next" href="nevla.html"><span>下一页</span>Nevla 概览</a></div>
+  </main>
+  <nav class="toc" aria-label="本页内容"><p>本页内容</p><ul><li class=sub><a href="#offload">co_await express::offload(fn)</a></li><li class=sub><a href="#get">express::offload(fn).get()</a></li><li><a href="#s-when">何时使用，何时不用</a></li><li><a href="#s-safety">安全地捕获</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/offload.html" lang="en">English</a> · <a href="../hinglish/offload.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/offload.html" lang="hi">हिन्दी</a> · <a href="../bn/offload.html" lang="bn">বাংলা</a> · <a href="../zh/offload.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/offload.html" lang="es">Español</a> · <a href="../ar/offload.html" lang="ar">العربية</a> · <a href="../fr/offload.html" lang="fr">Français</a> · <a href="../pt/offload.html" lang="pt-BR">Português</a> · <a href="../ru/offload.html" lang="ru">Русский</a> · <a href="../ja/offload.html" lang="ja">日本語</a> · <a href="../id/offload.html" lang="id">Bahasa Indonesia</a></p>
+  <p>这些软件包受到 Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon 和 node-telegram-bot-api 的启发。它们是独立项目，与这些项目没有关联。</p>
+  <p>作者：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="复制" data-copied="已复制"></script>
+</body>
+</html>

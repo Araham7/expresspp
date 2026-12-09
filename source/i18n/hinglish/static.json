@@ -1,0 +1,20 @@
+{
+ "title": "Static files: express::serveStatic()",
+ "nav": "Static files",
+ "summary": "Files ka ek folder (HTML, CSS, JS, images) ya built React / Vite app serve karo, caching headers, ETag, 304 jawab aur path ki chaalon se bachav ke saath. express.static() ka C++ version.",
+ "intro": "`express.static(\"public\")` ban jaata hai `express::serveStatic(\"public\")`. Naam sirf isliye alag hai kyunki `static` C++ ka reserved word hai (`express::static_` alias bhi hai). Baaki sab waisa hi chalta hai jaisa tum jaante ho.",
+ "serveStatic.d1": "Folder `root` se files serve karta hai. `/css/site.css` ki request `root/css/site.css` bhejti hai. Sirf `GET` aur `HEAD` sambhale jaate hain; dusre methods aur missing files `next()` par jaate hain, isliye tumhare routes chalte rehte hain. Path us folder ke relative hai jahan se tum server **start** karte ho, source file ke nahi.",
+ "options.d1": "Saare options optional hain. Braces ke andar inhe isi order me likho (designated initializers ka C++ niyam).",
+ "options.n1": "`maxAge` **seconds** me hai (Express milliseconds ya `\"1d\"` leta hai).",
+ "options.n2": "`dotfiles = \"ignore\"` `.env`, `.git` aur dusri dot-files ko aise chhupata hai jaise wo hain hi nahi. Ise aise hi rehne do.",
+ "options.n3": "`extensions = {\".html\"}` se `/about` `about.html` dhoondh leta hai (Express: `{ extensions: [\"html\"] }`).",
+ "s-spa": "React, Vue, Vite aur dusri single-page apps",
+ "spaFallback.d1": "Single-page app me `/dashboard/settings` jaise client-side routes hote hain jo files nahi hain. `spaFallback` ke saath, jo anjaan path **browser** maangta hai (uske `Accept` header me `html` ho), use `index.html` milta hai, aur app ka router sambhal leta hai. API calls (JSON maangne wala `fetch`), missing images aur missing scripts ko phir bhi asli 404 / `next()` milta hai. Apne API routes is line se **pehle** rakho.",
+ "s-cache": "Caching",
+ "cache": "Har file ko `ETag` aur `Last-Modified` milta hai. Jab browser `If-None-Match` / `If-Modified-Since` ke saath dobara maange aur file nahi badli, to jawab body ke bina `304 Not Modified` hota hai. Jin files ke naam me content hash hota hai (Vite aur webpack `assets/` me yahi banate hain), unhe ek saal ke liye cache karo:",
+ "s-security": "Security",
+ "security.i1": "`..` segment `403` se mana hota hai, isliye `/../../etc/passwd` kabhi folder se bahar nahi ja sakta. Folder ke bahar point karne wale symlinks bhi mana hain.",
+ "security.i2": "Path me NUL bytes `400` se mana hote hain.",
+ "security.i3": "Dot-files default me chhupi hoti hain.",
+ "security.i4": "Sirf `root` ke andar ki files bheji ja sakti hain. `root` ko apne project folder par point mat karo; ek alag `public` folder use karo."
+}

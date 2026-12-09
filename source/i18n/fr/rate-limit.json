@@ -1,0 +1,18 @@
+{
+ "title": "Limitation de débit : express::rateLimit()",
+ "nav": "Limitation de débit",
+ "summary": "Limitez le nombre de requêtes qu'un client peut envoyer par fenêtre de temps, comme express-rate-limit. Protection contre la force brute sur la connexion, en-têtes RateLimit standard, clés et réponses personnalisées, et un stockage partagé pour plusieurs serveurs.",
+ "intro": "Un limiteur de débit compte les requêtes par client (par défaut par adresse IP) dans une fenêtre de temps. Au-delà de la limite, le client reçoit `429 Too Many Requests` avec un en-tête `Retry-After` jusqu'à la fin de la fenêtre. Utilisez une limite souple pour toute l'API et une limite stricte pour la connexion, l'inscription et la réinitialisation du mot de passe.",
+ "rateLimit.d1": "Crée un limiteur. Utilisez-le comme n'importe quel middleware : pour toute l'application, un routeur ou une seule route. Chaque appel à `rateLimit(...)` a ses **propres** compteurs.",
+ "options.d1": "Les mêmes noms d'options qu'express-rate-limit. La fenêtre est fixe : elle commence à la première requête d'un client et se réinitialise après `windowMs`.",
+ "headers.d1": "Avec `standardHeaders` (activé par défaut), chaque réponse indique au client son quota, pour qu'un client bien élevé puisse ralentir avant d'être bloqué.",
+ "s-login": "Protection contre la force brute sur la connexion",
+ "skipSuccessful.d1": "Seules les requêtes échouées (statut 400 et plus) comptent. Un utilisateur qui tape le bon mot de passe n'est jamais bloqué ; un attaquant qui essaie des mots de passe est arrêté après 5 échecs. `skipFailedRequests` fait l'inverse.",
+ "s-custom": "Clés, exclusions, réponses personnalisées",
+ "keyGenerator.d1": "Ce qu'est un \"client\". Par défaut, l'adresse IP. Limitez plutôt par utilisateur, par clé d'API ou par route.",
+ "keyGenerator.n1": "Derrière Nginx ou un load balancer, chaque requête a l'IP du proxy. Activez `app.set(\"trust proxy\", true)`, sinon tout le monde partage un seul compteur.",
+ "skip.d1": "Les requêtes pour lesquelles la fonction renvoie `true` ne sont pas comptées et jamais bloquées : health checks, IP de votre bureau, services internes.",
+ "handler.d1": "Votre propre réponse quand la limite est atteinte (une page HTML, une autre forme de JSON). `Retry-After` est déjà défini quand elle s'exécute.",
+ "s-store": "Stockages : un serveur ou plusieurs",
+ "store.d1": "Le `MemoryStore` par défaut garde les compteurs dans le processus du serveur : parfait pour un serveur, mais avec plusieurs serveurs chacun compte séparément, et un redémarrage oublie tout. Pour un cluster, implémentez `RateLimitStore` sur Redis (`INCR` + `PEXPIRE`) et passez-le en `.store`. `rateLimit()` renvoie aussi le stockage, vous pouvez donc réinitialiser un client à la main (par exemple après une réinitialisation de mot de passe réussie)."
+}

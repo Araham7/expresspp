@@ -1,0 +1,22 @@
+{
+ "title": "Request bodies: express::json() aur size limits",
+ "nav": "Body (json, limits)",
+ "summary": "express::json() (express.json() jaisa), ek route ke liye bodyLimit(), poore server ki \"body limit\" setting aur parseBytes(). Express++ me JSON, form aur raw bodies kaise aati hain.",
+ "intro": "Express me body tab tak nahi dikhti jab tak koi parser middleware use na padhe: `express.json()`, `express.urlencoded()`, `express.text()`. Drogon tumhara code chalne se **pehle** hi bodies padh aur parse kar leta hai, isliye Express++ me:",
+ "where.r0c0": "Body ka type",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` bina middleware ke chalta hai",
+ "where.r2c0": "HTML form (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "text, XML, CSV, raw bytes",
+ "where.r4c0": "file upload (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "To phir `express::json()` kyun? Ye wo **checks** jodta hai jo Express users expect karte hain: galat JSON par null body ki jagah saaf `400`, bahut badi body par `413`, aur `strict` ke saath sirf objects aur arrays accept hote hain.",
+ "json.d1": "JSON request bodies check karta hai. Dusre content type wali requests bina chhede aage jaati hain. Galat JSON → `400 {\"error\": \"Invalid JSON: ...\"}`. `limit` se badi → `413 {\"error\": \"Payload Too Large\"}`. `strict` ke saath `\"hello\"` ya `42` jaisi body → 400.",
+ "bodyLimit.d1": "Ek route ya ek router ke liye `limit` se badi bodies ko `413` se reject karta hai. Zyada-tar routes ko chhota rakhne aur ek route ko zyada lene dene ke liye use karo.",
+ "bodyLimitSetting.d1": "**Poore server** ka maximum. Isse badi cheez Drogon tumhare code se pehle hi mana kar deta hai (default 1 MB). `express::json({.limit})` aur `bodyLimit()` limit ko sirf isse **chhota** kar sakte hain, isliye badi uploads leni hon to pehle ye setting badhao.",
+ "parseBytes.d1": "Insaani size ko bytes me badalta hai: `\"512\"` → 512, `\"100kb\"` → 102400, `\"1.5mb\"`, `\"2gb\"`. Units 1024 par based hain, case sensitive nahi, aur `k` / `m` / `g` bhi chalte hain. Bekaar input par `std::invalid_argument` throw karta hai. Node ke `bytes` package jaisa.",
+ "s-forms": "HTML forms",
+ "forms": "Normal HTML `<form method=\"post\">` `application/x-www-form-urlencoded` bhejta hai. Drogon ise query string wale map me hi parse karta hai, isliye fields [req.query()](page:req#query) se padho:"
+}

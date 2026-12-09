@@ -1,0 +1,18 @@
+{
+ "title": "Rate limiting: express::rateLimit()",
+ "nav": "Rate limit",
+ "summary": "Ek client ek time window me kitni requests bhej sakta hai, uski seema lagao, express-rate-limit jaisi. Login brute-force se bachav, standard RateLimit headers, apni keys aur responses, aur kai servers ke liye shared store.",
+ "intro": "Rate limiter ek time window me har client (default me har IP address) ki requests ginta hai. Limit ke upar client ko window khatam hone tak `Retry-After` header ke saath `429 Too Many Requests` milta hai. Poori API ke liye dheeli limit aur login, sign-up aur password reset ke liye sakht limit use karo.",
+ "rateLimit.d1": "Ek limiter banata hai. Ise kisi bhi middleware ki tarah use karo: poori app, ek router ya ek route ke liye. Har `rateLimit(...)` call ke **apne** counters hote hain.",
+ "options.d1": "Option ke naam express-rate-limit jaise hi hain. Window fixed hai: client ki pehli request se shuru hoti hai aur `windowMs` ke baad reset hoti hai.",
+ "headers.d1": "`standardHeaders` (default me on) ke saath har response client ko uska quota batata hai, taaki samajhdaar client block hone se pehle dheema ho jaaye.",
+ "s-login": "Login brute-force se bachav",
+ "skipSuccessful.d1": "Sirf fail hui requests (status 400 aur upar) gini jaati hain. Sahi password daalne wala user kabhi block nahi hota; password try karne wala attacker 5 failures ke baad ruk jaata hai. `skipFailedRequests` iska ulta hai.",
+ "s-custom": "Keys, skip karna, apne jawab",
+ "keyGenerator.d1": "\"Client\" kya hai. Default IP address hai. Uski jagah har user, har API key ya har route ke hisaab se limit lagao.",
+ "keyGenerator.n1": "Nginx ya load balancer ke peeche har request me proxy ka IP hota hai. `app.set(\"trust proxy\", true)` on karo, warna sab ek hi counter share karenge.",
+ "skip.d1": "Jin requests ke liye function `true` lautata hai wo gini nahi jaati aur kabhi block nahi hoti: health checks, tumhare office ka IP, internal services.",
+ "handler.d1": "Limit lagne par tumhara apna response (HTML page, alag JSON shape). Iske chalne tak `Retry-After` pehle se set hota hai.",
+ "s-store": "Stores: ek server ya kai",
+ "store.d1": "Default `MemoryStore` counters server process ke andar rakhta hai: ek server ke liye perfect, lekin kai servers ke saath har ek alag ginta hai, aur restart sab bhula deta hai. Cluster ke liye `RateLimitStore` ko Redis (`INCR` + `PEXPIRE`) par implement karo aur `.store` ke roop me do. `rateLimit()` store bhi lautata hai, taaki tum kisi client ko haath se reset kar sako (jaise successful password reset ke baad)."
+}
