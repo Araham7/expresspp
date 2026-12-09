@@ -20,7 +20,9 @@
           nevla::CastError         -> 400 {"error": "..."}
           nevla::NotFoundError     -> 404 {"error": "..."}
           nevla::DuplicateKeyError -> 409 {"error": "..."}
-          nevla::VersionError      -> 409 {"error": "..."}                                          */
+          nevla::VersionError      -> 409 {"error": "..."}
+          nevla::QueryParamError   -> 400 {"error": "...", "param": "..."}   (Model::fromQuery)
+          nevla::FormulaError      -> 400 {"error": "..."}                                          */
 
 #include <nevla/drogon.hpp>
 #include <nevla/nevla.hpp>
@@ -59,6 +61,12 @@ inline void errors(App &app) {
     });
     app.onError<::nevla::VersionError>([](const ::nevla::VersionError &e, Req, Res res) {
         res.status(409).json(express::obj("error", e.what()));
+    });
+    app.onError<::nevla::QueryParamError>([](const ::nevla::QueryParamError &e, Req, Res res) {
+        res.status(400).json(express::obj("error", e.what(), "param", e.param));
+    });
+    app.onError<::nevla::FormulaError>([](const ::nevla::FormulaError &e, Req, Res res) {
+        res.status(400).json(express::obj("error", e.what()));
     });
     app.onError<::nevla::ValidationError>([](const ::nevla::ValidationError &e, Req, Res res) {
         res.status(400).json(express::obj("error", e.what(), "errors", e.toJSON()));

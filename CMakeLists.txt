@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(expresspp VERSION 0.4.2 LANGUAGES CXX)
+project(expresspp VERSION 0.5.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,7 +24,7 @@ add_library(expresspp::env ALIAS expresspp_env)
 target_include_directories(expresspp_env PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 
 # ---- expresspp::core  (App, Router, Req, Res, json, views, serveStatic, json()/bodyLimit) ----
-add_library(expresspp_core src/app.cc src/req.cc src/res.cc src/json.cc src/view.cc src/body.cc src/static.cc)
+add_library(expresspp_core src/app.cc src/fast.cc src/req.cc src/res.cc src/json.cc src/view.cc src/body.cc src/static.cc)
 add_library(expresspp::core ALIAS expresspp_core)
 target_include_directories(expresspp_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(expresspp_core PUBLIC Drogon::Drogon expresspp_env)

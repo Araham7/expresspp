@@ -22,7 +22,7 @@ int main() {
 ```
 
 - **Naam:** brand **Express++**, C++ namespace **`express::`**, package/repo **`expresspp`**. C++ ke naamon me `+` nahi aa sakta, isliye code me ye naam hain.
-- **Version 0.4.2.** Badlaav [CHANGELOG.md](CHANGELOG.md) me hain.
+- **Version 0.5.0.** Badlaav [CHANGELOG.md](CHANGELOG.md) me hain.
 
 ## Contents
 
@@ -39,6 +39,7 @@ int main() {
 - [Body: json() aur limits](#body-expressjson-aur-limits)
 - [App settings](#app-settings)
 - [Security: jwt, hash, validate, helmet, rateLimit, upload, cookieParser, crypto](#security-packages)
+- [Fast routes: Drogon jitni speed](#fast-routes-drogon-jitni-speed)
 - [offload(): blocking kaam bina IO loop roke](#offload)
 - [Packages: env (do tareeke), logger, cors, nevla](#packages)
 - [Tests aur examples](#tests)
@@ -585,6 +586,38 @@ std::string plain = d.update(enc, "hex", "utf8") + d.final("utf8");   // data ba
 - Sab Node ke output se match kiya hai (sha512, HMAC, pbkdf2, scrypt, AES-GCM ciphertext + tag, AES-CBC).
 - Passwords ke liye `crypto` nahi, **`express::hash`** (argon2id) use karo.
 
+## Fast routes: Drogon jitni speed
+
+Jo endpoint bahut zyada traffic leta hai (IoT sensor data, health check, ek garam JSON API), use **fast route** banao. Ye kisi bhi middleware se pehle, ek hash table lookup se seedha handler tak jaata hai:
+
+```cpp
+app.fastGet("/health", [](express::FastReq, express::FastRes res) { res.type("text").send("ok"); });
+
+app.fastPost("/sensors/:id", [](express::FastReq req, express::FastRes res) {
+    save(req.param("id"), req.json());
+    res.status(201).json(express::obj("ok", true));
+});
+
+app.fastGet("/stats", [](express::FastReq, express::FastRes res) -> express::Task<> {   // co_await bhi chalta hai
+    auto n = co_await Reading.countDocumentsAsync();
+    res.json(express::obj("count", n));
+});
+```
+
+| | Normal route (`app.get`) | Fast route (`app.fastGet`) |
+|---|---|---|
+| Middleware (helmet, cors, logger, json, auth, rateLimit) | chalte hain | **nahi chalte** |
+| Paths | sab (`:id?`, regex, `*`, Router) | exact ya `:param` |
+| Request / response | `Req` / `Res` (poora API) | `FastReq` / `FastRes` (chhota API, same naam) |
+| Speed (benchmark) | plaintext 98k req/s | plaintext **154k** req/s (pure Drogon: 162k) |
+
+- `FastReq`: `param()`, `query()`, `header()`, `body()`, `json()`, `method()`, `path()`, `raw()`
+- `FastRes`: `status()`, `set()`, `type("json" | "text" | "html" | mime)`, `json()`, `send()`, `sendStatus()`, `end()`, `sendRaw()`
+- `throw express::HttpError(422, "...")` → 422 JSON, koi aur exception → 500. Handler ne jawab nahi diya → 500 (request kabhi latakti nahi).
+- Kisi dusre thread se bhi `res.json()` kar sakte ho.
+- Methods: `fastGet`, `fastPost`, `fastPut`, `fastPatch`, `fastDelete`, ya `app.fast("GET", path, handler)`. HEAD apne aap GET wala route use karta hai.
+- **Dhyan:** auth / CORS jaisi cheez chahiye to handler ke andar khud karo, ya us endpoint ko normal route hi rehne do.
+
 ## offload()
 
 Koi bhi blocking kaam ho (image resize, purani blocking library), use worker pool pe bhejo aur `co_await` karo. Itne me IO loop baaki requests sambhalta rehta hai:
@@ -671,13 +704,13 @@ Isme do helpers bhi hain: `express::nv::body(req)` (galat JSON pe 400 deta hai) 
 
 ## Tests
 
-`ctest` ek asli server chalata hai aur us pe asli HTTP requests bhejta hai. Isme **196 checks** hain, jo in sab ko cover karte hain:
+`ctest` ek asli server chalata hai aur us pe asli HTTP requests bhejta hai. Isme **209 checks** hain, jo in sab ko cover karte hain:
 - **Routing:** `route()`, optional/regex params, regex paths, `app.param()`
 - **Middleware aur errors:** router error middleware (chain, async, recover, rethrow), `next()` guard
 - **Response:** download/attachment, render (partials, escaping, loops, locals, custom engine), format (406, default), append/vary/location
 - **Request:** `req.accepts/is/hostname/protocol/xhr`, trust proxy
 - **Packages:** serveStatic (ETag/304, index, extensions, dotfiles, SPA fallback, `..` protection), `json()`/`bodyLimit` (400/413), CORS, dotenv
-- **Security:** jwt (jwt.io token, HS384/512, RS256, expired/nbf/audience/alg-none), auth middleware (Bearer, cookie, optional), argon2id + bcrypt (`$2a$` compat), validate (errors, coercion, defaults, strict, custom), helmet, rateLimit (429, headers, reset, skipSuccessfulRequests), upload (disk, memory, limits, filter, unexpected field), cookieParser (Node ke signed cookies padhna, rotation, tamper), crypto (Node / RFC vectors, AES-GCM tamper, lazy `final()`)
+- **Security:** jwt (jwt.io token, HS384/512, RS256, expired/nbf/audience/alg-none), auth middleware (Bearer, cookie, optional), argon2id + bcrypt (`$2a$` compat), validate (errors, coercion, defaults, strict, custom), helmet, rateLimit (429, headers, reset, skipSuccessfulRequests), upload (disk, memory, limits, filter, unexpected field), cookieParser (Node ke signed cookies padhna, rotation, tamper), crypto (Node / RFC vectors, AES-GCM tamper, lazy `final()`), fast routes (params, coroutine, errors, middleware skip, dusre thread se send)
 - **Nevla:** CRUD + validation + 300 concurrent coroutine requests, jisme check hota hai ki har `co_await` apne IO loop pe resume hua
 
 ASan + UBSan ke saath bhi saare tests clean pass hote hain.
@@ -696,6 +729,8 @@ Ek hi API dono tarah likhi gayi (1 IO thread, server aur `wrk` alag CPU core pe,
 | `GET /api/db/:id` (Nevla, co_await) | 7.3k | 7.4k | ~100% |
 
 Helmet + CORS + `json()` + 50 extra routes ke saath ("asli app" jaisa): Drogon (same headers, post-handling advice se) plaintext 78k / json 53k / echo 32k / db 6.8k; Express++ 36k / 34k / 24k / 6.4k.
+
+**Fast routes** (0.5.0, same machine): `/plaintext` 154k, `/json` 92k, `/users/:id` 51k req/s, yaani pure Drogon ke barabar (JSON me thoda aage, kyunki Express++ ka JSON writer cached hai). Middleware wale app me bhi fast route pe middleware ka kharcha nahi lagta.
 
 **Matlab:** khaali route pe Drogon kaafi aage hai (Express++ ka router + middleware chain + per-request objects ka kharcha dikhta hai). Jaise hi route asli kaam karta hai (JSON, JWT, database), fark chhota ho jaata hai, aur database wale route pe dono barabar hain. Ek-do bahut garam endpoints ko pure Drogon me likh sakte ho, baaki Express++ me.
 

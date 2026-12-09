@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.1] - 2026-12-09
+
+- **Fix (`express::nv::use`):** `nevla::QueryParamError` (galat `Model::fromQuery` parameter) ab `400 {"error", "param"}` deta hai, aur `nevla::FormulaError` (galat formula string) `400 {"error"}`. Pehle dono 500 bante the.
+- Nevla 0.5.1 ke saath test kiya
+
+## [0.5.0] - 2026-11-19
+
+- **Fast routes:** `app.fastGet/fastPost/fastPut/fastPatch/fastDelete` aur `app.fast(method, path, handler)`. Middleware ke bina, hash lookup se seedha handler: plaintext 98k → 154k req/s (pure Drogon 162k), JSON 65k → 92k.
+- `express::FastReq` / `express::FastRes` (Req / Res ke chhote roop, same naam), sync ya `Task<>` handler, HttpError → status + JSON, bina jawab → 500, dusre thread se send
+- Galat fast path (`*`, `?`, regex) startup pe hi `std::invalid_argument`
+- 209 tests (13 naye), ASan/UBSan clean
+
 ## [0.4.2] - 2026-11-19
 
 - **Fix (CMake):** `expressppConfig.cmake` ab Drogon ko dobara load nahi karta agar wo pehle se loaded hai. Pehle ek project me kai packages saath dhundhne par (khaas kar `find_package(... CONFIG)` bina `REQUIRED` ke) "UUID_lib already exists" jaisa CMake error aa sakta tha. Code me koi badlaav nahi.

@@ -6,6 +6,7 @@
 #include "cors.hpp"
 #include "crypto.hpp"
 #include "env.hpp"
+#include "fast.hpp"
 #include "hash.hpp"
 #include "helmet.hpp"
 #include "json.hpp"
@@ -20,4 +21,4 @@
 #include "validate.hpp"
 #include "view.hpp"
 
-#define EXPRESSPP_VERSION "0.4.2"
+#define EXPRESSPP_VERSION "0.5.1"
