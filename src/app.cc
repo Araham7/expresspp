@@ -356,7 +356,16 @@ class Dispatch : public std::enable_shared_from_this<Dispatch> {
 
 // ---------- App ----------
 
+struct FastRoute {
+    std::vector<std::string> segs;  // ":id" = param
+    FastHandler fn;
+};
+
 struct App::Settings {
+    // fast routes: per HTTP method, exact paths in a hash table + routes with :params
+    bool hasFast = false;
+    std::unordered_map<std::string, FastHandler> fastExact[drogon::Invalid];
+    std::vector<FastRoute> fastParam[drogon::Invalid];
     std::vector<std::function<bool(std::exception_ptr, Req, Res)>> errorHandlers;
     std::function<void(Req, Res)> notFound;
     bool passToDrogon = false;
@@ -457,6 +466,70 @@ const std::shared_ptr<detail::AppContext> &App::context() const { return setting
 
 void App::handleError(std::exception_ptr err, Req req, Res res) const { handleErrorImpl(*settings_, err, req, res); }
 
+static int methodIndex(const std::string &m) {
+    static const std::pair<const char *, drogon::HttpMethod> table[] = {
+        {"GET", drogon::Get}, {"POST", drogon::Post}, {"HEAD", drogon::Head}, {"PUT", drogon::Put},
+        {"DELETE", drogon::Delete}, {"OPTIONS", drogon::Options}, {"PATCH", drogon::Patch}};
+    for (auto &[name, v] : table)
+        if (strcasecmp(m.c_str(), name) == 0) return static_cast<int>(v);
+    return -1;
+}
+
+App &App::addFast(const std::string &method, const std::string &path, FastHandler handler) {
+    int mi = methodIndex(method);
+    if (mi < 0) throw std::invalid_argument("Express++: fast route: unknown method " + method);
+    if (path.empty() || path[0] != '/') throw std::invalid_argument("Express++: fast route path must start with '/': " + path);
+    if (path.find_first_of("*?()") != std::string::npos)
+        throw std::invalid_argument("Express++: fast routes support only exact paths and :params (" + path + ")");
+    settings_->hasFast = true;
+    if (path.find(':') == std::string::npos) {
+        settings_->fastExact[mi][path] = std::move(handler);
+    } else {
+        FastRoute r;
+        r.segs = detail::splitUrl(path);
+        r.fn = std::move(handler);
+        settings_->fastParam[mi].push_back(std::move(r));
+    }
+    return *this;
+}
+
+// a fast route for this request? (handler + params); nullptr if none
+static const FastHandler *findFast(const App::Settings &s, const drogon::HttpRequestPtr &raw,
+                                   std::vector<std::pair<std::string, std::string>> &params) {
+    int mi = static_cast<int>(raw->method());
+    if (mi < 0 || mi >= drogon::Invalid) return nullptr;
+    const std::string &path = raw->path();
+    for (int m : {mi, mi == drogon::Head ? static_cast<int>(drogon::Get) : -1}) {
+        if (m < 0) continue;
+        auto it = s.fastExact[m].find(path);
+        if (it != s.fastExact[m].end()) return &it->second;
+        if (s.fastParam[m].empty()) continue;
+        // split on '/' without allocating per segment
+        std::vector<std::string_view> parts;
+        std::string_view p(path);
+        size_t i = 0;
+        while (i < p.size()) {
+            while (i < p.size() && p[i] == '/') i++;
+            size_t j = p.find('/', i);
+            if (j == std::string_view::npos) j = p.size();
+            if (j > i) parts.push_back(p.substr(i, j - i));
+            i = j;
+        }
+        for (const auto &r : s.fastParam[m]) {
+            if (r.segs.size() != parts.size()) continue;
+            bool ok = true;
+            for (size_t k = 0; k < parts.size() && ok; k++)
+                ok = r.segs[k][0] == ':' || r.segs[k] == parts[k];
+            if (!ok) continue;
+            params.clear();
+            for (size_t k = 0; k < parts.size(); k++)
+                if (r.segs[k][0] == ':') params.emplace_back(r.segs[k].substr(1), detail::uriDecode(std::string(parts[k])));
+            return &r.fn;
+        }
+    }
+    return nullptr;
+}
+
 void App::attach() {
     if (settings_->attached) return;
     settings_->attached = true;
@@ -466,6 +539,18 @@ void App::attach() {
                                                      drogon::AdviceChainCallback &&chain) {
         // WebSocket upgrades belong to Drogon's WebSocket controllers (socketiopp, your own WS_PATH_ADD classes),
         // just like Node's Express never sees "upgrade" requests
+        if (s->hasFast) {  // fast routes: straight to the handler, no middleware
+            std::vector<std::pair<std::string, std::string>> params;
+            if (const FastHandler *fn = findFast(*s, raw, params)) {
+                FastRes res(std::move(acb), trantor::EventLoop::getEventLoopOfCurrentThread());
+                try {
+                    (*fn)(FastReq(raw, std::move(params)), res);
+                } catch (...) {
+                    res.fail(std::current_exception());
+                }
+                return;
+            }
+        }
         if (strcasecmp(raw->getHeader("upgrade").c_str(), "websocket") == 0) {
             chain();
             return;

@@ -89,7 +89,37 @@ static std::atomic<int> gParamCalls{0};
 static nevla::Model Users() { return nevla::model("User"); }
 #endif
 
+static bool gFastBadPathThrows = false;
+
 static void buildApp(express::App &app) {
+    // fast routes (no middleware)
+    app.fastGet("/fast/ping", [](express::FastReq, express::FastRes res) { res.type("text").send("pong"); });
+    app.fastPost("/fast/items/:id", [](express::FastReq req, express::FastRes res) {
+        res.status(201).json(express::obj("id", req.param("id"), "name", req.json()["name"], "q", req.query("q")));
+    });
+    app.fastGet("/fast/co", [](express::FastReq, express::FastRes res) -> express::Task<> {
+        co_await drogon::sleepCoro(trantor::EventLoop::getEventLoopOfCurrentThread(), 0.01);
+        res.json(express::obj("co", true));
+    });
+    app.fastGet("/fast/http-error", [](express::FastReq, express::FastRes) {
+        throw express::HttpError(422, "bad input", express::obj("field", "x"));
+    });
+    app.fastGet("/fast/crash", [](express::FastReq, express::FastRes) { throw std::runtime_error("kaboom"); });
+    app.fastGet("/fast/forgot", [](express::FastReq, express::FastRes) {});
+    app.fastGet("/fast/thread", [](express::FastReq, express::FastRes res) {
+        std::thread([res]() mutable { res.set("X-From", "thread").json(express::obj("ok", 1)); }).detach();
+    });
+    app.fastDelete("/fast/items/:id", [](express::FastReq, express::FastRes res) { res.sendStatus(204); });
+    {
+        bool threw = false;
+        try {
+            app.fastGet("/fast/bad/*", [](express::FastReq, express::FastRes) {});
+        } catch (const std::invalid_argument &) {
+            threw = true;
+        }
+        gFastBadPathThrows = threw;
+    }
+
     app.use(express::logger("tiny", [](const std::string &) { gLogLines++; }));
     app.use(express::cors({.origins = {"http://good.example"}, .credentials = true, .maxAge = 600}));
 
@@ -385,6 +415,14 @@ static void buildApp(express::App &app) {
         int64_t n = co_await Users().find(nevla::obj("age", nevla::obj("$gte", minAge))).countAsync();
         if (trantor::EventLoop::getEventLoopOfCurrentThread() != loop) gWrongThread++;
         res.json(nevla::obj("count", n));
+    });
+    app.get("/db/users/search", [](express::Req req, express::Res res) {
+        const auto &q = req.queries();
+        auto page = Users().fromQuery(std::map<std::string, std::string>(q.begin(), q.end()), {.allow = {"name", "age"}});
+        res.json(page.toJSON());
+    });
+    app.get("/db/users/where", [](express::Req req, express::Res res) {
+        res.json(nevla::obj("count", Users().countDocuments(req.query("f"))));
     });
     app.get("/db/users/:id", [](express::Req req, express::Res res) -> express::Task<> {
         auto doc = co_await Users().findById(req.param("id")).leanAsync();
@@ -789,6 +827,35 @@ static void runChecks() {
     r = call(Get, "/plain-cookies", "", {{"Cookie", "a=x%2Fy; b=2"}});
     CHECK(r.json()["a"].asString() == "x/y" && r.json()["n"].asInt() == 2 && r.json()["one"].asString() == "x/y",
           "req.cookies() without cookieParser");
+
+    // fast routes
+    r = call(Get, "/fast/ping", "", {{"Origin", "http://good.example"}});
+    CHECK(r.status == 200 && r.body == "pong" && r.header("content-type").find("text/plain") == 0, "fast route: exact path");
+    CHECK(r.header("access-control-allow-origin").empty(), "fast route: middleware (cors) is skipped");
+    r = call(Post, "/fast/items/a%20b?q=7", R"({"name":"Asha"})");
+    CHECK(r.status == 201 && r.json()["id"].asString() == "a b" && r.json()["name"].asString() == "Asha" &&
+              r.json()["q"].asString() == "7",
+          "fast route: :param (decoded), JSON body, query");
+    r = call(Get, "/fast/co");
+    CHECK(r.status == 200 && r.json()["co"].asBool(), "fast route: coroutine handler");
+    r = call(Get, "/fast/http-error");
+    CHECK(r.status == 422 && r.json()["error"].asString() == "bad input" && r.json()["field"].asString() == "x",
+          "fast route: HttpError -> status + JSON");
+    r = call(Get, "/fast/crash");
+    CHECK(r.status == 500 && r.json()["error"].asString() == "kaboom", "fast route: exception -> 500");
+    r = call(Get, "/fast/forgot");
+    CHECK(r.status == 500 && r.json()["error"].asString() == "No response", "fast route: no answer -> 500, never hangs");
+    r = call(Get, "/fast/thread");
+    CHECK(r.status == 200 && r.header("x-from") == "thread" && r.json()["ok"].asInt() == 1, "fast route: send from another thread");
+    r = call(Delete, "/fast/items/9");
+    CHECK(r.status == 204, "fast route: DELETE + sendStatus(204)");
+    r = call(Head, "/fast/ping");
+    CHECK(r.status == 200, "fast route: HEAD uses the GET route");
+    r = call(Get, "/fast/ping/more");
+    CHECK(r.status == 404, "fast route: other paths still go through the normal router");
+    r = call(Post, "/fast/ping");
+    CHECK(r.status == 404, "fast route: method must match");
+    CHECK(gFastBadPathThrows, "fast route: unsupported pattern rejected at startup");
     r = call(Get, "/twice");
     CHECK(r.status == 200 && r.body == "first", "second send ignored");
     r = call(Get, "/thread");
@@ -1108,6 +1175,12 @@ static void runChecks() {
     r = call(Post, "/db/users", R"({"age":-4})");
     j = r.json();
     CHECK(r.status == 400 && j["errors"].isMember("name") && j["errors"].isMember("age"), "nevla ValidationError -> 400");
+    r = call(Get, "/db/users/search?role=admin");
+    CHECK(r.status == 400 && r.json()["param"].asString() == "role", "nevla QueryParamError -> 400 with param");
+    r = call(Get, "/db/users/search?age[gte]=18");
+    CHECK(r.status == 200, "fromQuery with an allowed field -> 200");
+    r = call(Get, "/db/users/where?f=age%20%3E%3D");
+    CHECK(r.status == 400 && r.json().isMember("error"), "nevla FormulaError -> 400");
     r = call(Post, "/db/users", R"({"name": oops})");
     CHECK(r.status == 400 && j.isMember("error"), "bad JSON body -> 400");
 

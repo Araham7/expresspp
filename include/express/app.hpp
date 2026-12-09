@@ -54,6 +54,7 @@
 #include <vector>
 
 #include "context.hpp"
+#include "fast.hpp"
 #include "json.hpp"
 #include "req.hpp"
 #include "res.hpp"
@@ -231,6 +232,21 @@ struct RouterImpl {
     std::map<std::string, std::vector<ParamHandler>> params;
 };
 
+// turn a fast handler (sync or Task<>) into a FastHandler
+template <class F>
+FastHandler wrapFast(F f) {
+    using R = std::invoke_result_t<F &, FastReq, FastRes>;
+    if constexpr (std::is_same_v<R, drogon::Task<void>>) {
+        return [f = std::move(f)](FastReq req, FastRes res) {
+            runTask([f, req, res]() mutable { return f(req, res); },
+                    [res](std::exception_ptr e) mutable { if (e) res.fail(e); });
+        };
+    } else {
+        static_assert(std::is_void_v<R>, "Express++: a fast handler must return void or express::Task<>");
+        return FastHandler(std::move(f));
+    }
+}
+
 }  // namespace detail
 
 // A path: "/users/:id" style text or a std::regex
@@ -380,6 +396,23 @@ class App : public Router {
     App &passUnmatchedToDrogon(bool on = true);
     App &threads(size_t n);
 
+    /* Fast routes (see fast.hpp): answered before any middleware, at about pure-Drogon speed.
+         app.fastGet("/sensors/:id", [](express::FastReq req, express::FastRes res) { ... });         */
+    template <class F>
+    App &fast(const std::string &method, const std::string &path, F handler) {
+        return addFast(method, path, detail::wrapFast(std::move(handler)));
+    }
+    template <class F>
+    App &fastGet(const std::string &path, F h) { return fast("GET", path, std::move(h)); }
+    template <class F>
+    App &fastPost(const std::string &path, F h) { return fast("POST", path, std::move(h)); }
+    template <class F>
+    App &fastPut(const std::string &path, F h) { return fast("PUT", path, std::move(h)); }
+    template <class F>
+    App &fastPatch(const std::string &path, F h) { return fast("PATCH", path, std::move(h)); }
+    template <class F>
+    App &fastDelete(const std::string &path, F h) { return fast("DELETE", path, std::move(h)); }
+
     /* Settings (app.set in Express):
          "trust proxy"  true/false   use X-Forwarded-For / -Proto / -Host for req.ip(), protocol(), hostname()
          "views"        "views"      folder for res.render()
@@ -414,6 +447,7 @@ class App : public Router {
     struct Settings;  // internal
 
   private:
+    App &addFast(const std::string &method, const std::string &path, FastHandler handler);
     std::shared_ptr<Settings> settings_;
 };
 
