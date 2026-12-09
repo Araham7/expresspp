@@ -1,0 +1,20 @@
+{
+ "title": "CORS: express::cors()",
+ "nav": "CORS",
+ "summary": "दूसरे origin पर चल रहे frontend (localhost:5173 पर React app, आपकी website) को अपनी API call करने दें। Allowed origins, credentials (cookies), preflight requests, सारे CorsOptions, cors package से तुलना के साथ।",
+ "intro": "Browsers एक origin (मान लीजिए `http://localhost:5173`) की JavaScript को दूसरे origin (`http://localhost:3000`) के responses पढ़ने से रोकते हैं, जब तक server `Access-Control-Allow-*` headers से अनुमति न दे। यही CORS है। Servers, curl और mobile apps पर असर नहीं होता: CORS **browser** का नियम है।",
+ "cors.d1": "CORS headers जोड़ता है और **preflight** requests (`Access-Control-Request-Method` वाली `OPTIONS` request, जो browsers `PUT`, `DELETE`, JSON `POST` ... से पहले भेजते हैं) का जवाब तुरंत `204` से देता है। इसे ऊपर, routes से पहले रखें।",
+ "origins.d1": "List के साथ सिर्फ़ उन origins को `Access-Control-Allow-Origin` मिलता है (match हुआ वही वापस भेजता है) और `Vary: Origin` set होता है ताकि caches जवाब अलग रखें। बाकी origins को कोई CORS header नहीं मिलता और browser उन्हें block कर देता है। Origin बिल्कुल exact match होना चाहिए: scheme, host और port, आखिर में slash के बिना।",
+ "origins.n1": "List को अपने `.env` में रखें ताकि development और production code बदले बिना अलग रहें।",
+ "credentials.d1": "Browser को cookies और `Authorization` header भेजने (`fetch(url, {credentials: \"include\"})` या `axios.create({withCredentials: true})`) और जवाब पढ़ने देता है। Browsers credentials के साथ `*` कभी स्वीकार नहीं करते, इसलिए Express++ उसकी जगह request का origin वापस भेजता है। `origins = {\"*\"}` और `credentials = true` के साथ **कोई भी** website आपके users की cookies के साथ आपकी API call कर सकती है: explicit list इस्तेमाल करें।",
+ "more.n1": "`methods`: preflight कौन से methods माँग सकता है।",
+ "more.n2": "`allowedHeaders`: JavaScript कौन से request headers भेज सकती है। खाली (default) का मतलब \"browser ने जो माँगा\"।",
+ "more.n3": "`exposedHeaders`: JavaScript कौन से response headers पढ़ सकती है (default में सिर्फ़ `Content-Type` जैसे कुछ साधारण वाले)। `X-Total-Count` जैसे pagination headers के लिए ज़रूरी।",
+ "more.n4": "`maxAge`: browser preflight का जवाब कितनी देर (सेकंड) दोबारा इस्तेमाल कर सकता है, ताकि कम `OPTIONS` requests भेजे।",
+ "perRoute.d1": "हर middleware की तरह `cors()` पूरी app की जगह एक route या router को भी दिया जा सकता है।",
+ "s-trouble": "जब browser फिर भी \"blocked by CORS policy\" कहे",
+ "trouble.i1": "List का origin **बिल्कुल** वही होना चाहिए जो browser console में दिखाता है, `http` vs `https` और port समेत।",
+ "trouble.i2": "Error **preflight** (OPTIONS) request के response में होता है: browser के Network tab में देखें। अगर `cors()` से पहले का कोई middleware (जैसे auth check) OPTIONS मना करता है, तो `cors()` को ऊपर ले जाएँ।",
+ "trouble.i3": "Request `cors()` तक पहुँची ही नहीं: server बंद है, proxy (Nginx) ने error page से जवाब दिया, या किसी [fast route](page:fast) ने जवाब दिया (उनके लिए middleware नहीं चलता)। तब भी browsers CORS error दिखाते हैं, क्योंकि उस जवाब में CORS headers नहीं होते। `cors()` के **बाद** throw हुए errors उसके headers रखते हैं।",
+ "trouble.i4": "Cookies नहीं जा रहीं: यहाँ `credentials = true` **और** `fetch` में `credentials: \"include\"` चाहिए, साथ में अलग domains हों तो cookies `sameSite = \"None\"` और `secure = true` के साथ।"
+}

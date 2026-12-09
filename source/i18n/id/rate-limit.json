@@ -1,0 +1,18 @@
+{
+ "title": "Pembatasan laju: express::rateLimit()",
+ "nav": "Batas laju",
+ "summary": "Batasi berapa banyak request yang boleh dikirim satu klien per jendela waktu, seperti express-rate-limit. Perlindungan brute-force login, header RateLimit standar, key dan respons khusus, serta store bersama untuk beberapa server.",
+ "intro": "Rate limiter menghitung request per klien (secara default per alamat IP) dalam sebuah jendela waktu. Di atas batas, klien mendapat `429 Too Many Requests` dengan header `Retry-After` sampai jendela berakhir. Gunakan batas longgar untuk seluruh API dan batas ketat untuk login, pendaftaran, dan reset password.",
+ "rateLimit.d1": "Membuat limiter. Gunakan seperti middleware lainnya: untuk seluruh app, sebuah router, atau satu route. Setiap pemanggilan `rateLimit(...)` punya counter **sendiri**.",
+ "options.d1": "Nama opsi yang sama dengan express-rate-limit. Jendelanya tetap: dimulai dengan request pertama klien dan direset setelah `windowMs`.",
+ "headers.d1": "Dengan `standardHeaders` (aktif secara default) setiap respons memberi tahu klien kuotanya, sehingga klien yang berperilaku baik bisa melambat sebelum diblokir.",
+ "s-login": "Perlindungan brute-force login",
+ "skipSuccessful.d1": "Hanya request yang gagal (status 400 ke atas) yang dihitung. Pengguna yang mengetik password yang benar tidak pernah diblokir; penyerang yang mencoba-coba password dihentikan setelah 5 kegagalan. `skipFailedRequests` adalah kebalikannya.",
+ "s-custom": "Key, pengecualian, jawaban khusus",
+ "keyGenerator.d1": "Apa yang dianggap \"klien\". Default-nya alamat IP. Sebagai gantinya, batasi per pengguna, per API key, atau per route.",
+ "keyGenerator.n1": "Di belakang Nginx atau load balancer setiap request punya IP proxy. Aktifkan `app.set(\"trust proxy\", true)`, atau semua orang berbagi satu counter.",
+ "skip.d1": "Request yang fungsinya mengembalikan `true` tidak dihitung dan tidak pernah diblokir: health check, IP kantor Anda, layanan internal.",
+ "handler.d1": "Respons Anda sendiri ketika batas tercapai (halaman HTML, bentuk JSON yang berbeda). `Retry-After` sudah disetel saat ia berjalan.",
+ "s-store": "Store: satu server atau banyak",
+ "store.d1": "`MemoryStore` default menyimpan counter di dalam proses server: sempurna untuk satu server, tetapi dengan beberapa server masing-masing menghitung terpisah, dan restart melupakan semuanya. Untuk cluster, implementasikan `RateLimitStore` di Redis (`INCR` + `PEXPIRE`) dan berikan sebagai `.store`. `rateLimit()` juga mengembalikan store-nya, sehingga Anda bisa mereset klien secara manual (misalnya setelah reset password berhasil)."
+}

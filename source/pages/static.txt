@@ -1,0 +1,104 @@
+title: Static files: express::serveStatic()
+nav: Static files
+summary: Serve a folder of files (HTML, CSS, JS, images) or a built React / Vite app, with caching headers, ETag, 304 answers and protection against path tricks. The C++ version of express.static().
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+`express.static("public")` becomes `express::serveStatic("public")`. The name is different only because `static` is a reserved word in C++ (`express::static_` exists as an alias too). Everything else works the way you know it.
+
+:: api serveStatic | express::serveStatic(root, options)
+```sig
+Middleware serveStatic(const std::string &root, StaticOptions o = {})
+Middleware static_(const std::string &root, StaticOptions o = {})   // same thing
+```
+Serves files from the folder `root`. A request for `/css/site.css` sends `root/css/site.css`. Only `GET` and `HEAD` are handled; other methods and missing files go to `next()`, so your routes still work. The path is relative to the folder where you **start** the server, not to the source file.
+```js
+app.use(express.static("public"));
+app.use("/assets", express.static("dist/assets", { maxAge: "1d" }));
+```
+```cpp
+app.use(express::serveStatic("public"));
+app.use("/assets", express::serveStatic("dist/assets", {.maxAge = 86400}));
+```
+
+:: api options | StaticOptions
+```sig
+struct StaticOptions {
+    std::string index = "index.html";      // file for a folder; "" = none
+    int maxAge = 0;                        // Cache-Control max-age, SECONDS
+    bool immutable = false;                // add ", immutable"
+    std::string dotfiles = "ignore";       // "ignore" | "deny" (403) | "allow"
+    bool fallthrough = true;               // missing file: next() instead of 404
+    std::vector<std::string> extensions;   // e.g. {".html"}: /about -> about.html
+    std::string spaFallback;               // e.g. "index.html" for React / Vite apps
+    bool etag = true;
+    bool lastModified = true;
+};
+```
+All options are optional. Write them in this order inside the braces (a C++ rule for designated initializers).
+- `maxAge` is in **seconds** (Express takes milliseconds or `"1d"`).
+- `dotfiles = "ignore"` hides `.env`, `.git` and other dot-files as if they did not exist. Leave it like this.
+- `extensions = {".html"}` lets `/about` find `about.html` (Express: `{ extensions: ["html"] }`).
+```js
+app.use(express.static("site", {
+  index: "index.html",
+  maxAge: 3600 * 1000,
+  immutable: false,
+  dotfiles: "deny",
+  fallthrough: true,
+  extensions: ["html"],
+}));
+```
+```cpp
+app.use(express::serveStatic("site", {
+    .index = "index.html",
+    .maxAge = 3600,
+    .immutable = false,
+    .dotfiles = "deny",
+    .fallthrough = true,
+    .extensions = {".html"},
+}));
+```
+
+:: h2 s-spa
+React, Vue, Vite and other single-page apps
+
+:: api spaFallback | spaFallback
+```sig
+express::serveStatic("dist", {.spaFallback = "index.html"})
+```
+A single-page app has client-side routes like `/dashboard/settings` that are not files. With `spaFallback`, an unknown path that a **browser** asks for (its `Accept` header contains `html`) gets `index.html`, and the app's router takes over. API calls (`fetch` asking for JSON), missing images and missing scripts still get a real 404 / `next()`. Put your API routes **before** this line.
+```js
+app.use("/api", api);
+app.use(express.static("dist"));
+app.get("*", (req, res) => res.sendFile(path.join(__dirname, "dist/index.html")));
+```
+```cpp
+express::Router api;
+app.use("/api", api);
+app.use(express::serveStatic("dist", {.spaFallback = "index.html"}));
+```
+
+:: h2 s-cache
+Caching
+
+:: p cache
+Every file gets `ETag` and `Last-Modified`. When the browser asks again with `If-None-Match` / `If-Modified-Since` and the file did not change, the answer is `304 Not Modified` without a body. For files whose names contain a content hash (what Vite and webpack produce in `assets/`), cache them for a year:
+
+```js
+app.use("/assets", express.static("dist/assets", { maxAge: "1y", immutable: true }));
+```
+```cpp
+app.use("/assets", express::serveStatic("dist/assets", {.maxAge = 31536000, .immutable = true}));
+```
+
+:: h2 s-security
+Security
+
+:: list security
+- A `..` segment is refused with `403`, so `/../../etc/passwd` can never leave the folder. Symlinks that point outside the folder are refused too.
+- NUL bytes in the path are refused with `400`.
+- Dot-files are hidden by default.
+- Only files inside `root` can be sent. Do not point `root` at your project folder; use a dedicated `public` folder.

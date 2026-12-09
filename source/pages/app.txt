@@ -1,0 +1,291 @@
+title: The application (App)
+nav: Application (app)
+summary: express::App is your server: settings, global middleware, error handlers, the 404 handler, threads and listen(). Every method compared with const app = express() in Node.js.
+group: core
+repo: expresspp
+check: app
+
+:: p intro
+`express::App` is what `express()` returns in Node. You create **one** App, add middleware and routes to it, then call `listen()`. An App is also a [Router](page:routing), so everything on the routing page (`get`, `post`, `use`, `route`, `param` ...) works on it too.
+
+:: compare hello
+The smallest complete server, in both languages:
+```js
+const express = require("express");
+const app = express();
+
+app.get("/", (req, res) => res.send("Hello World"));
+
+app.listen(3000, () => console.log("http://localhost:3000"));
+```
+```cpp check=file
+#include <express/express.hpp>
+#include <iostream>
+
+int main() {
+    express::App app;
+
+    app.get("/", [](express::Req req, express::Res res) { res.send("Hello World"); });
+
+    app.listen(3000, "0.0.0.0", [] { std::cout << "http://localhost:3000\n"; });
+}
+```
+
+:: h2 s-start
+Starting and stopping
+
+:: api listen | app.listen(port, host, onReady)
+```sig
+void listen(uint16_t port, const std::string &host = "0.0.0.0", std::function<void()> onReady = nullptr)
+```
+Starts the HTTP server and **blocks** until it stops (Ctrl+C, `SIGTERM`, or [App::stop()](#stop)). `onReady` runs once the server is up. `"0.0.0.0"` means "all network interfaces". Use `"127.0.0.1"` to accept only local connections (when Nginx sits in front).
+- Code after `listen()` runs only after the server has stopped. Put cleanup there.
+- Port and host usually come from the environment: see [env](page:env).
+```js
+const port = process.env.PORT || 3000;
+app.listen(port, "127.0.0.1", () => console.log(`listening on ${port}`));
+```
+```cpp
+auto port = express::process.env["PORT"] || 3000;
+app.listen(port, "127.0.0.1", [port] { std::cout << "listening on " << port << "\n"; });
+```
+
+:: api stop | express::App::stop()
+```sig
+static void stop()
+```
+Stops a running server: `listen()` returns. Call it from any thread, for example from an admin route or a signal handler. In Node you would call `server.close()`.
+```js
+const server = app.listen(3000);
+process.on("SIGTERM", () => server.close());
+```
+```cpp
+app.post("/admin/shutdown", [](express::Req req, express::Res res) {
+    res.send("bye");
+    express::App::stop();
+});
+```
+
+:: api threads | app.threads(n)
+```sig
+App &threads(size_t n)
+```
+How many IO threads serve requests. The default is the number of CPU cores. Node runs JavaScript on **one** thread; Express++ uses all cores without `cluster` or PM2. Set it lower to share the machine with other programs.
+- Because several threads run your handlers at the same time, data shared between requests (a global map, a counter) needs a `std::mutex` or `std::atomic`. See [How it works](page:concepts#s-threads).
+```js
+// Node: one thread. For more cores you need the cluster module or pm2 -i max
+```
+```cpp
+app.threads(4);
+```
+
+:: api attach | app.attach()
+```sig
+void attach()
+```
+Installs the Express++ router into Drogon **without** starting the server. Use it when you start Drogon yourself with `drogon::app().run()`, for example to add Drogon controllers, a `config.json` or custom listeners. `listen()` calls `attach()` for you.
+```js
+// Node: use app as a handler of your own http server
+const server = http.createServer(app);
+server.listen(3000);
+```
+```cpp
+app.attach();
+drogon::app().addListener("0.0.0.0", 3000).setThreadNum(4).run();
+```
+
+:: h2 s-settings
+Settings
+
+:: api set | app.set(key, value)
+```sig
+App &set(const std::string &key, const std::string &value)   // also bool, int, const char*
+std::string setting(const std::string &key) const
+App &enable(const std::string &key)
+App &disable(const std::string &key)
+bool enabled(const std::string &key) const
+```
+Application settings, like `app.set()` in Express. These keys change behaviour:
+- `"trust proxy"` (bool): read the client IP, protocol and host from `X-Forwarded-*` headers. Turn it on behind Nginx / Cloudflare. See [req.ip()](page:req#ip).
+- `"views"` (folder, default `"views"`) and `"view engine"` (extension, default `"html"`): where [res.render()](page:res#render) looks.
+- `"view cache"` (bool): keep templates in memory (default: on when `NODE_ENV` / `EXPRESS_ENV` is `production`).
+- `"body limit"` (size like `"10mb"`, default 1 MB): the biggest request body the server accepts at all. Raise it for file uploads.
+- `"x-powered-by"`: `app.disable("x-powered-by")` removes Drogon's `Server:` header.
+- Any other key is just stored. Read it back with `app.setting(key)` (Express uses `app.get(key)`, but `get` already means "GET route" in C++ too, so it has a different name here).
+```js
+app.set("trust proxy", true);
+app.set("views", "templates");
+app.set("view engine", "ejs");
+app.disable("x-powered-by");
+app.set("appName", "Shop");
+console.log(app.get("appName"), app.enabled("trust proxy"));
+```
+```cpp
+app.set("trust proxy", true);
+app.set("views", "templates");
+app.set("view engine", "html");
+app.set("body limit", "20mb");
+app.disable("x-powered-by");
+app.set("appName", "Shop");
+std::cout << app.setting("appName") << " " << app.enabled("trust proxy") << "\n";
+```
+
+:: api locals | app.locals()
+```sig
+express::Json &locals()
+```
+Data every template sees, for the whole app (site name, year, support e-mail ...). Per-request data goes into [res.locals()](page:res#locals).
+```js
+app.locals.siteName = "My Shop";
+```
+```cpp
+app.locals()["siteName"] = "My Shop";
+```
+
+:: api engine | app.engine(ext, fn)
+```sig
+App &engine(const std::string &ext, std::function<std::string(const std::string &file, const express::Json &data)> fn)
+```
+Registers your own template engine for a file extension. `fn` gets the template file path and the data and returns HTML. Without it, the built-in [Mustache-style engine](page:views) is used.
+```js
+app.engine("ntl", (filePath, options, callback) => {
+  fs.readFile(filePath, (err, content) => callback(err, content.toString().replace("#title#", options.title)));
+});
+app.set("view engine", "ntl");
+```
+```cpp
+app.engine(".ntl", [](const std::string &file, const express::Json &data) {
+    std::ifstream in(file);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto pos = text.find("#title#");
+    if (pos != std::string::npos) text.replace(pos, 7, data["title"].asString());
+    return text;
+});
+app.set("view engine", "ntl");
+```
+
+:: h2 s-middleware
+Middleware and routes
+
+:: p mwIntro
+`app.use()` adds middleware for every request (or every request under a path). `app.get()`, `app.post()` ... add routes. They all come from [Router](page:routing), which explains paths, order and sub-routers in detail.
+
+:: api use | app.use(...)
+```sig
+Router &use(mw...)                    // every request
+Router &use("/path", mw-or-router...) // requests under /path
+Router &use(std::regex, mw...)        // requests whose path matches
+```
+```js
+app.use(express.json());
+app.use(cors());
+app.use("/api", apiRouter);
+```
+```cpp
+express::Router apiRouter;
+app.use(express::json());
+app.use(express::cors());
+app.use("/api", apiRouter);
+```
+
+:: h2 s-errors
+Error and 404 handlers
+
+:: api onError | app.onError(fn)
+```sig
+App &onError(std::function<bool(std::exception_ptr, Req, Res)> fn)
+template <class E, class F> App &onError(F fn)    // fn(const E &, Req, Res)
+```
+App-wide error handlers, the last stop for an error after all [error middleware](page:errors#errorMiddleware). The typed version catches one exception type: `app.onError<MyError>(...)`. The newest handler is tried first. The untyped version returns `true` when it handled the error, `false` to pass it on.
+- If no handler takes the error, Express++ answers by itself: an [HttpError](page:errors#HttpError) becomes its status with `{"error": message}`, anything else becomes `500`. In production (`NODE_ENV=production`) the 500 message is hidden.
+```js
+// Express: the error middleware with 4 arguments, registered last
+app.use((err, req, res, next) => {
+  if (err.name === "PaymentError") return res.status(402).json({ error: err.message });
+  next(err);
+});
+```
+```cpp check=top
+struct PaymentError : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+int main() {
+    express::App app;
+    app.onError<PaymentError>([](const PaymentError &e, express::Req req, express::Res res) {
+        res.status(402).json(express::obj("error", e.what()));
+    });
+}
+```
+
+:: api notFound | app.notFound(fn)
+```sig
+App &notFound(std::function<void(Req, Res)> fn)
+```
+What happens when no route answered. The default is `404` with the text `Cannot GET /path`, the same as Express. In Express you write a last middleware; here you can also do that, or use `notFound` which is guaranteed to run last.
+```js
+app.use((req, res) => res.status(404).json({ error: `No route for ${req.method} ${req.path}` }));
+```
+```cpp
+app.notFound([](express::Req req, express::Res res) {
+    res.status(404).json(express::obj("error", "No route for " + req.method() + " " + req.path()));
+});
+```
+
+:: api passUnmatchedToDrogon | app.passUnmatchedToDrogon(on)
+```sig
+App &passUnmatchedToDrogon(bool on = true)
+```
+Requests that no Express++ route answered go on to Drogon (its controllers, its own static file handling) instead of the 404 handler. Use it when you mix Express++ with existing Drogon code.
+```js
+// no Node equivalent: Express is the whole server
+```
+```cpp
+app.passUnmatchedToDrogon();
+```
+
+:: api handleError | app.handleError(err, req, res)
+```sig
+void handleError(std::exception_ptr err, Req req, Res res) const
+```
+Runs the app's error handling for an exception you caught yourself (for example in a thread or callback that has no `next`). Same effect as calling `next(err)` in Express.
+```js
+someCallbackApi((err, data) => {
+  if (err) return next(err);
+  res.json(data);
+});
+```
+```cpp
+app.get("/x", [&app](express::Req req, express::Res res) {
+    std::thread([&app, req, res] {
+        try {
+            throw std::runtime_error("disk full");
+        } catch (...) {
+            app.handleError(std::current_exception(), req, res);
+        }
+    }).detach();
+});
+```
+
+:: h2 s-fast
+Fast routes
+
+:: p fast
+`app.fastGet()`, `app.fastPost()`, `app.fastPut()`, `app.fastPatch()`, `app.fastDelete()` and `app.fast(method, path, fn)` add routes that skip all middleware and run at almost pure Drogon speed. They have their own page: [Fast routes](page:fast).
+
+:: h2 s-table
+Quick comparison
+
+:: table cmp
+| Express (Node.js) | Express++ (C++) |
+|---|---|
+| `const app = express()` | `express::App app;` |
+| `app.listen(3000, cb)` | `app.listen(3000, "0.0.0.0", cb)` |
+| `server.close()` | `express::App::stop()` |
+| `app.set("trust proxy", true)` | `app.set("trust proxy", true)` |
+| `app.get("appName")` | `app.setting("appName")` |
+| `app.enable(k)` / `app.disable(k)` / `app.enabled(k)` | `app.enable(k)` / `app.disable(k)` / `app.enabled(k)` |
+| `app.locals.x = 1` | `app.locals()["x"] = 1` |
+| `app.engine("ext", fn)` | `app.engine(".ext", fn)` |
+| `app.use((err, req, res, next) => ...)` | error middleware or `app.onError(...)` |
+| last `app.use((req, res) => 404)` | `app.notFound(fn)` |
+| cluster / pm2 for more cores | `app.threads(n)` (all cores by default) |

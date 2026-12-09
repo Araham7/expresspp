@@ -1,0 +1,16 @@
+{
+ "title": "Cookie 和签名 cookie：express::cookieParser()",
+ "nav": "Cookies（cookie-parser）",
+ "summary": "读取 cookie、签名（防篡改）cookie、密钥轮换以及 cookieSign / cookieUnsign 辅助函数。签名与 Node 的 cookie-parser 逐字节兼容。",
+ "intro": "在 Express++ 中，普通 cookie 不需要任何中间件：[req.cookie()](page:req#cookie) 和 [res.cookie()](page:res#cookie) 直接可用。`cookieParser` 用于 **签名** cookie：带 HMAC-SHA256 签名的值，这样用户无法在浏览器中把 `uid=42` 改成 `uid=1`。格式与 Node 的 `cookie-parser` / `cookie-signature` 相同，所以使用同一密钥的 Node 应用和 Express++ 应用可以互相读取对方的 cookie。",
+ "notSecret": "签名 cookie **没有加密**：用户可以读取值，只是不能修改。不要在 cookie 中放密钥。登录会话请使用随机会话 id 或带 [JWT](page:jwt) 的 `httpOnly` cookie。",
+ "cookieParser.d1": "在每个请求上验证签名 cookie，并启用 `res.cookie(..., {.sign = true})`。之后，有效的签名 cookie 位于 [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies) 中，并从 `req.cookies()` 中移除（与 Express 一样）。把密钥放在 `.env` 中。",
+ "rotation.d1": "使用列表时，新 cookie 用 **第一个** 密钥签名，用 **任何** 一个密钥签名的 cookie 都被接受。要在不让所有人退出登录的情况下更换密钥：把新密钥放在前面，保留旧密钥直到旧 cookie 过期，然后删除它。",
+ "cookieSign.d1": "单独使用的签名函数（Node：`cookie-signature` 的 `sign` 和 `unsign`）。`cookieSign(\"42\", s)` 返回 `\"42.<signature>\"`。`cookieUnsign` 返回值，签名不匹配时返回 `std::nullopt`。比较是常量时间的。可用于 URL 中的签名值（退订链接）或服务之间。",
+ "s-format": "线上传输的内容",
+ "format": "签名 cookie 这样存储：`s:` + 值 + `.` + base64 HMAC-SHA256（不带 `=` 填充），并进行 URL 编码。例如 `uid=s%3A42.Qx3f...`。以 `s:` 开头但签名错误的 cookie 也会从 `req.cookies()` 中移除，以免代码误读被篡改的值。",
+ "s-table": "快速对照",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")`（optional）"
+}

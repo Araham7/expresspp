@@ -1,0 +1,16 @@
+{
+ "title": "Cookies और signed cookies: express::cookieParser()",
+ "nav": "Cookies (cookie-parser)",
+ "summary": "Cookies पढ़ना, signed (छेड़छाड़ से सुरक्षित) cookies, secret rotation और cookieSign / cookieUnsign helpers। Signatures Node के cookie-parser से byte-for-byte compatible हैं।",
+ "intro": "Express++ में साधारण cookies के लिए कोई middleware नहीं चाहिए: [req.cookie()](page:req#cookie) और [res.cookie()](page:res#cookie) तुरंत काम करते हैं। `cookieParser` **signed** cookies के लिए चाहिए: HMAC-SHA256 signature वाली values, ताकि user browser में `uid=42` को `uid=1` न बना सके। Format Node के `cookie-parser` / `cookie-signature` जैसा ही है, इसलिए एक ही secret वाली Node app और Express++ app एक-दूसरे की cookies पढ़ सकती हैं।",
+ "notSecret": "Signed cookie **encrypted नहीं** होती: user value पढ़ सकता है, बस बदल नहीं सकता। Cookies में secrets न रखें। Login sessions के लिए random session id या [JWT](page:jwt) वाली `httpOnly` cookie इस्तेमाल करें।",
+ "cookieParser.d1": "हर request पर signed cookies verify करता है और `res.cookie(..., {.sign = true})` चालू करता है। उसके बाद valid signed cookies [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies) में होती हैं, और `req.cookies()` से हटा दी जाती हैं (Express की तरह)। Secret `.env` में रखें।",
+ "rotation.d1": "List के साथ नई cookies **पहले** secret से sign होती हैं और **किसी भी** secret से signed cookies स्वीकार होती हैं। सबको logout किए बिना secret बदलने के लिए: नया पहले रखें, पुराना तब तक रखें जब तक पुरानी cookies expire न हो जाएँ, फिर हटा दें।",
+ "cookieSign.d1": "Signing functions अकेले (Node: `cookie-signature` के `sign` और `unsign`)। `cookieSign(\"42\", s)` लौटाता है `\"42.<signature>\"`। `cookieUnsign` value लौटाता है, या signature match न हो तो `std::nullopt`। Comparison constant-time है। इन्हें URLs में signed values (unsubscribe links) या services के बीच इस्तेमाल करें।",
+ "s-format": "Wire पर क्या जाता है",
+ "format": "Signed cookie ऐसे store होती है: `s:` + value + `.` + base64 HMAC-SHA256 (`=` padding के बिना), URL-encoded। जैसे `uid=s%3A42.Qx3f...`। जो cookie `s:` से शुरू हो पर signature गलत हो, वह `req.cookies()` से भी हटा दी जाती है, ताकि code गलती से बदली हुई value न पढ़ ले।",
+ "s-table": "झटपट तुलना",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (optional)"
+}

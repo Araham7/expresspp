@@ -1,0 +1,339 @@
+title: Nevla: MongoDB the Mongoose way
+nav: Nevla overview
+summary: Nevla is a Mongoose-style ODM for C++20: schemas, models, validation, queries, populate, aggregation and co_await. This page covers installation, connecting, the in-memory database, and nevla::Value, Date and ObjectId.
+group: nevla
+repo: nevla
+check: main
+using: nevla
+nodelabel: Node.js · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+If you have used **Mongoose**, you already know Nevla: you describe documents with a `Schema`, create a `Model`, and call `create`, `find`, `findById`, `updateOne`, `populate`, `aggregate` ... with the same names and options. Nevla sits on top of the official MongoDB C++ driver (`mongocxx`) and adds everything Mongoose adds on top of the Node driver: casting, defaults, validation, hooks, virtuals, populate. It works on its own or with [Express++](page:nevla-express).
+
+:: note usingNs
+All examples in the Nevla pages assume `#include <nevla/nevla.hpp>` and `using namespace nevla;` (like `const { Schema, model } = require("mongoose")`). Without the `using` line write `nevla::String()`, `nevla::model(...)` and so on.
+
+:: compare first
+A first taste:
+```js
+const mongoose = require("mongoose");
+await mongoose.connect("mongodb://127.0.0.1:27017/shop");
+
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true },
+  age: { type: Number, min: 0 },
+}, { timestamps: true });
+const User = mongoose.model("User", userSchema);
+
+const u = await User.create({ name: " Asha ", email: "ASHA@x.com", age: 21 });
+const adults = await User.find({ age: { $gte: 18 } }).sort("-createdAt").limit(10);
+```
+```cpp
+connect("mongodb://127.0.0.1:27017/shop");
+
+Schema userSchema({
+    {"name", String().required().trim()},
+    {"email", String().required().unique().lowercase()},
+    {"age", Int().min(0)},
+}, {.timestamps = true});
+Model User = model("User", userSchema);
+
+Document u = User.create({{"name", " Asha "}, {"email", "ASHA@x.com"}, {"age", 21}});
+std::vector<Document> adults = User.find({{"age", {{"$gte", 18}}}}).sort("-createdAt").limit(10).exec();
+```
+
+:: h2 s-install
+Installing and linking
+
+:: p install
+With the [expresspp CLI](page:cli) it is one command: `expresspp add nevla`. The CLI also builds the MongoDB C++ driver for you if your system does not have it. By hand, install `mongo-cxx-driver` (3.10 or newer), then build and install Nevla, and link it in CMake:
+
+```cmake
+find_package(nevla CONFIG REQUIRED)
+target_link_libraries(server PRIVATE nevla::nevla)
+# with Express++: also expresspp::nevla for express::nv (see the Express page of Nevla)
+```
+```bash
+expresspp add nevla            # with the CLI
+# or by hand:
+git clone https://github.com/Araham7/nevla && cd nevla
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+sudo cmake --install build
+```
+
+:: h2 s-connect
+Connecting
+
+:: api connect | connect(uri, dbName)
+```sig
+void connect(const std::string &uri, const std::string &dbName = "")
+```
+Opens a connection **pool** and checks that the server answers (throws `nevla::Error` right away if it does not). The database comes from `dbName`, or from the URI path (`.../shop`), or is `"test"`. Every model works from any number of threads afterwards. Calling `connect` again switches the connection; running operations finish on the old pool safely.
+- Works with local MongoDB, Docker, replica sets and MongoDB Atlas (`mongodb+srv://`).
+- `memory://name` starts the built-in in-memory database instead (below).
+```js
+await mongoose.connect("mongodb://127.0.0.1:27017/shop");
+await mongoose.connect(process.env.MONGODB_URI);
+await mongoose.connect("mongodb+srv://user:pass@cluster0.mongodb.net/shop?retryWrites=true&w=majority");
+```
+```cpp
+connect("mongodb://127.0.0.1:27017/shop");
+connect(express::env::get("MONGODB_URI", "memory://dev"));
+connect("mongodb+srv://user:pass@cluster0.mongodb.net/shop?retryWrites=true&w=majority");
+connect("mongodb://127.0.0.1:27017", "shop");   // database name as a separate argument
+```
+
+:: api connected | connected() / databaseName() / ping() / disconnect()
+```sig
+bool connected()
+std::string databaseName()
+void ping()          // throws nevla::Error if the server cannot be reached
+void disconnect()
+```
+Connection helpers. `ping()` is perfect for a health-check route.
+```js
+mongoose.connection.readyState === 1;
+mongoose.connection.db.databaseName;
+await mongoose.connection.db.admin().ping();
+await mongoose.disconnect();
+```
+```cpp
+connect("memory://dev");
+bool ok = connected();
+std::string db = databaseName();
+ping();
+disconnect();
+```
+
+:: api dropDatabase | dropDatabase()
+```sig
+void dropDatabase()
+```
+Deletes the whole current database. For tests and resets only.
+```js
+await mongoose.connection.dropDatabase();
+```
+```cpp
+connect("memory://test");
+dropDatabase();
+```
+
+:: h2 s-memory
+The in-memory database: memory://
+
+:: api memory | connect("memory://name")
+```sig
+connect("memory://test");
+```
+Starts a MongoDB-compatible database **inside your process**: no server, no Docker, no download. The same Nevla code runs unchanged: CRUD, query operators, updates, unique indexes, validators, aggregation, populate, transactions, plugins and `co_await`. It is checked against real MongoDB with hundreds of random queries. Use it for unit tests, demos and the first steps of a project; switch to real MongoDB by changing the URI.
+- Not for production: data is gone when the process exits, and one lock per database limits heavy concurrent use.
+- Not supported there (a clear error, never a wrong answer): change streams, `$text`, collation, geo queries, `$where`.
+```js
+// Node: the mongodb-memory-server package downloads and starts a real mongod
+const { MongoMemoryServer } = require("mongodb-memory-server");
+const mongod = await MongoMemoryServer.create();
+await mongoose.connect(mongod.getUri());
+```
+```cpp
+connect("memory://test");
+```
+
+:: h2 s-value
+nevla::Value: dynamic data
+
+:: p valueIntro
+`Value` is Nevla's JSON/BSON type: null, bool, integer, double, string, `Date`, `ObjectId`, array and object. Filters, updates, document data and results are all `Value`s. Unlike `express::Json`, objects **keep the order of their keys** (like BSON).
+
+:: api value-build | Building values
+```sig
+Value v = {{"name", "Asha"}, {"age", 21}};     // object
+Value list = {1, 2, 3};                       // array
+Value::object()   Value::array({...})   obj("k", v, ...)   arr(a, b, ...)
+```
+A brace list of `{"key", value}` pairs is an object, any other brace list is an array. `Value::array({...})` always makes an array (use it for an array of pairs). Inside a `co_await` expression on GCC 13 use `obj(...)` / `arr(...)`, which avoid braces (see [co_await](page:nevla-express#gcc13)).
+```js
+const v = { name: "Asha", age: 21, tags: ["iot", "cpp"], address: { city: "Durgapur", pin: 713209 } };
+```
+```cpp
+Value v = {{"name", "Asha"}, {"age", 21}, {"tags", Value::array({"iot", "cpp"})},
+           {"address", {{"city", "Durgapur"}, {"pin", 713209}}}};
+Value same = obj("name", "Asha", "age", 21, "tags", arr("iot", "cpp"),
+                 "address", obj("city", "Durgapur", "pin", 713209));
+```
+
+:: api value-read | Reading values
+```sig
+v["key"]   v.at(i)   v.find("key")   v.contains("key")   v.path("a.b")
+v.asString()  v.asInt(fb)  v.asDouble(fb)  v.asBool(fb)  v.str()  v.asDate()  v.asObjectId()
+v.as<T>()     v.size()  v.empty()  v.type()
+```
+`v["key"]` on a `const` value never creates the key (missing → null). The `as...` getters are lenient: they convert when they can (`"21"` → 21) and return the fallback otherwise. `str()` gives the text of any scalar (`"42"`, `"true"`, the ObjectId hex, an ISO date). `as<T>()` converts to C++ types: `as<int>()`, `as<std::vector<std::string>>()`, `as<std::map<std::string, double>>()` or your own [NEVLA_STRUCT](page:nevla-typed).
+```js
+v.name;  v.age ?? 0;  v.address?.city;  "email" in v;  v.tags.length;
+```
+```cpp
+const Value v = {{"name", "Asha"}, {"age", 21}, {"tags", Value::array({"iot", "cpp"})}, {"address", {{"city", "Durgapur"}}}};
+std::string name = v["name"].asString();
+int64_t age = v["age"].asInt(0);
+const Value *city = v.path("address.city");          // nullptr if missing
+bool hasEmail = v.contains("email");
+size_t n = v["tags"].size();
+std::vector<std::string> tags = v["tags"].as<std::vector<std::string>>();
+```
+
+:: api value-write | Changing values
+```sig
+v["key"] = x;   v.pathRef("a.b") = x;   v.push_back(x);   v.erase("key");   v.erasePath("a.b")
+```
+On a non-const value `v["key"]` creates the key. `pathRef` creates the objects on the way. `push_back` turns null into an array.
+```js
+v.score = 9.5;
+v.meta = v.meta || {}; v.meta.seen = true;
+v.tags.push("new");
+delete v.age;
+```
+```cpp
+Value v = {{"age", 21}, {"tags", Value::array({"iot"})}};
+v["score"] = 9.5;
+v.pathRef("meta.seen") = true;
+v["tags"].push_back("new");
+v.erase("age");
+```
+
+:: api value-loop | Looping
+```sig
+for (auto &[key, val] : v.items()) ...     // object members, in order
+for (auto &item : v.elements()) ...        // array items
+```
+`items()` / `elements()` are empty for the wrong type, so the loop just does nothing.
+```js
+for (const [k, val] of Object.entries(v)) console.log(k, val);
+for (const t of v.tags) console.log(t);
+```
+```cpp
+Value v = {{"name", "Asha"}, {"tags", Value::array({"iot", "cpp"})}};
+for (auto &[k, val] : v.items()) std::cout << k << " = " << val.toJson() << "\n";
+for (auto &t : v["tags"].elements()) std::cout << t.str() << "\n";
+```
+
+:: api value-types | Type checks
+```sig
+isNull() isBool() isInt() isDouble() isNumber() isString() isDate() isObjectId() isArray() isObject()
+Value::Type type() const
+```
+```js
+typeof v.age === "number"; Array.isArray(v.tags); v.when instanceof Date;
+```
+```cpp
+Value v = {{"age", 21}, {"tags", Value::array({})}, {"when", Date::now()}};
+bool a = v["age"].isNumber(), b = v["tags"].isArray(), c = v["when"].isDate();
+```
+
+:: api value-json | toJson() / Value::parse(text)
+```sig
+std::string toJson(int indent = -1) const
+static Value parse(std::string_view json)     // throws nevla::Error
+```
+To and from JSON text. `toJson(2)` is pretty-printed. Dates become ISO strings and ObjectIds hex strings. `parse` also understands MongoDB Extended JSON (`{"$date": ...}`, `{"$oid": ...}`). Anything with `toJson()` can go straight into `res.json()` in Express++.
+```js
+JSON.stringify(v, null, 2);
+const back = JSON.parse(text);
+```
+```cpp
+Value v = {{"name", "Asha"}, {"when", Date::now()}};
+std::string pretty = v.toJson(2);
+Value back = Value::parse(R"({"a": 1, "when": {"$date": "2026-01-31T10:00:00Z"}})");
+```
+
+:: h2 s-date
+Date and ObjectId
+
+:: api Date | nevla::Date
+```sig
+struct Date {
+    int64_t ms;                                            // milliseconds since 1970 (UTC)
+    static Date now();
+    static std::optional<Date> parse(std::string_view iso); // "2026-01-31", "...T10:20:30.123Z", "+05:30"
+    std::string iso() const;                               // "2026-01-31T10:20:30.123Z"
+};
+```
+MongoDB's Date type. `parse` accepts ISO 8601 with `Z` or an offset and checks that the calendar date exists (no 31 February). Comparisons (`<`, `==` ...) work.
+```js
+const now = new Date();
+const d = new Date("2026-01-31T10:20:30+05:30");
+d.toISOString();
+const tomorrow = new Date(Date.now() + 864e5);
+```
+```cpp
+Date now = Date::now();
+std::optional<Date> d = Date::parse("2026-01-31T10:20:30+05:30");
+std::string iso = d->iso();
+Date tomorrow{now.ms + 86400000};
+```
+
+:: api ObjectId | nevla::ObjectId
+```sig
+class ObjectId {
+    explicit ObjectId(std::string hex);        // throws nevla::Error if not 24 hex chars
+    static ObjectId generate();
+    static bool isValid(std::string_view hex);
+    const std::string &str() const;
+};
+```
+MongoDB's 12-byte id, written as 24 hex characters. You rarely need it directly: Nevla casts strings to ObjectId for you wherever the schema says `Id()` or `_id`. Use `isValid` to answer bad ids in URLs with 400 instead of 404.
+```js
+const id = new mongoose.Types.ObjectId();
+mongoose.isValidObjectId(req.params.id);
+id.toString();
+```
+```cpp
+ObjectId id = ObjectId::generate();
+bool ok = ObjectId::isValid("665f1a2b3c4d5e6f70819203");
+std::string hex = id.str();
+```
+
+:: api uuid | nevla::uuid()
+```sig
+std::string uuid()
+```
+A random UUID v4 string, for example as a custom string `_id` (`{"_id", String().def([] { return uuid(); })}`).
+```js
+const { randomUUID } = require("crypto");
+randomUUID();
+```
+```cpp
+std::string id = uuid();
+```
+
+:: h2 s-errors
+Errors
+
+:: table errors
+| Error class | Thrown when | Useful fields |
+|---|---|---|
+| `nevla::Error` | base class of all of them; also: not connected, bad JSON, server errors | `what()` |
+| `ValidationError` | a document breaks the schema rules | `errors` (path → message), `kinds`, `toJSON()` |
+| `CastError` | a filter / update value cannot be converted (`"abc"` for a number) | `path` |
+| `DuplicateKeyError` | a unique index was violated (MongoDB E11000) | |
+| `NotFoundError` | `orFail()` found nothing; `save()` on a deleted document | |
+| `VersionError` | optimistic concurrency conflict on `save()` | |
+| `FormulaError` | a mistake in a formula string | `column` |
+| `QueryParamError` | `fromQuery()` got a parameter that is not allowed | `param` |
+
+:: p errorsNote
+With Express++, [express::nv::use()](page:nevla-express#use) turns these into proper HTTP answers (400 / 404 / 409) automatically.
+
+:: h2 s-pages
+Where to go next
+
+:: cards next
+- Schemas :: field types, validation rules, defaults, hooks, virtuals, methods :: page:nevla-schema
+- Models :: create, find, update, delete, counts, reports, indexes :: page:nevla-model
+- Queries :: where / sort / select / populate / pagination / cursors :: page:nevla-query
+- Documents :: get, set, save, populate, toJSON :: page:nevla-document
+- Aggregation :: group, buckets for charts, formulas :: page:nevla-aggregate
+- Typed models :: your own structs, checked by the compiler :: page:nevla-typed
+- Advanced :: transactions, plugins, migrations, encryption, cache :: page:nevla-advanced
+- With Express++ :: co_await in handlers, error mapping, a full REST API :: page:nevla-express

@@ -1,0 +1,108 @@
+title: CORS: express::cors()
+nav: CORS
+summary: Let a frontend on another origin (a React app on localhost:5173, your website) call your API. Allowed origins, credentials (cookies), preflight requests, all CorsOptions, compared with the cors package.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+Browsers block JavaScript on one origin (say `http://localhost:5173`) from reading responses of another origin (`http://localhost:3000`) unless the server allows it with `Access-Control-Allow-*` headers. That is CORS. Servers, curl and mobile apps are not affected: CORS is a **browser** rule.
+
+:: api cors | express::cors(options)
+```sig
+Middleware cors(CorsOptions o = {})
+
+struct CorsOptions {
+    std::vector<std::string> origins{"*"};                // allowed origins
+    std::string methods = "GET,HEAD,PUT,PATCH,POST,DELETE";
+    std::string allowedHeaders;                           // "" = allow what the browser asks for
+    std::string exposedHeaders;                           // response headers JS may read
+    bool credentials = false;                             // allow cookies / Authorization
+    int maxAge = -1;                                      // seconds the browser caches a preflight
+    int preflightStatus = 204;
+};
+```
+Adds the CORS headers and answers **preflight** requests (an `OPTIONS` request with `Access-Control-Request-Method`, which browsers send before `PUT`, `DELETE`, JSON `POST` ...) right away with `204`. Put it near the top, before your routes.
+```js
+const cors = require("cors");
+app.use(cors());
+```
+```cpp
+app.use(express::cors());
+```
+
+:: api origins | origins
+```sig
+express::cors({.origins = {"https://shop.example.com", "http://localhost:5173"}})
+```
+With a list, only those origins get `Access-Control-Allow-Origin` (it echoes the one that matched) and `Vary: Origin` is set so caches keep answers apart. Other origins get no CORS header and the browser blocks them. The origin must match exactly: scheme, host and port, with no trailing slash.
+- Keep the list in your `.env` so development and production differ without code changes.
+```js
+app.use(cors({ origin: ["https://shop.example.com", "http://localhost:5173"] }));
+app.use(cors({ origin: process.env.CLIENT_URL }));
+```
+```cpp
+app.use(express::cors({.origins = {"https://shop.example.com", "http://localhost:5173"}}));
+app.use(express::cors({.origins = {express::env::get("CLIENT_URL", "http://localhost:5173")}}));
+```
+
+:: api credentials | credentials
+```sig
+express::cors({.origins = {...}, .credentials = true})
+```
+Lets the browser send cookies and the `Authorization` header (`fetch(url, {credentials: "include"})` or `axios.create({withCredentials: true})`) and read the answer. Browsers never accept `*` together with credentials, so Express++ echoes the request's origin instead. With `origins = {"*"}` and `credentials = true` **any** website could call your API with your users' cookies: use an explicit list.
+```js
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+```
+```cpp
+app.use(express::cors({.origins = {"http://localhost:5173"}, .credentials = true}));
+```
+
+:: api more | methods, allowedHeaders, exposedHeaders, maxAge
+```sig
+express::cors({.methods = "GET,POST", .allowedHeaders = "Content-Type,Authorization",
+               .exposedHeaders = "X-Total-Count", .maxAge = 600})
+```
+- `methods`: methods a preflight may ask for.
+- `allowedHeaders`: request headers JavaScript may send. Empty (default) means "whatever the browser asked for".
+- `exposedHeaders`: response headers JavaScript may read (by default only a few simple ones like `Content-Type` are readable). Needed for pagination headers like `X-Total-Count`.
+- `maxAge`: how long (seconds) the browser may reuse a preflight answer, so it sends fewer `OPTIONS` requests.
+```js
+app.use(cors({
+  origin: "https://shop.example.com",
+  methods: ["GET", "POST"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  exposedHeaders: ["X-Total-Count"],
+  maxAge: 600,
+}));
+```
+```cpp
+app.use(express::cors({
+    .origins = {"https://shop.example.com"},
+    .methods = "GET,POST",
+    .allowedHeaders = "Content-Type,Authorization",
+    .exposedHeaders = "X-Total-Count",
+    .maxAge = 600,
+}));
+```
+
+:: api perRoute | CORS on one route only
+```sig
+app.get("/public/data", express::cors(), handler);
+```
+Like every middleware, `cors()` can be given to a single route or router instead of the whole app.
+```js
+app.get("/widget.json", cors(), (req, res) => res.json({ ok: true }));
+```
+```cpp
+app.get("/widget.json", express::cors(), [](express::Req, express::Res res) { res.json(express::obj("ok", true)); });
+```
+
+:: h2 s-trouble
+When the browser still says "blocked by CORS policy"
+
+:: list trouble
+- The origin in the list must match **exactly** what the browser shows in the console, including `http` vs `https` and the port.
+- The error is in the response of the **preflight** (OPTIONS) request: check it in the browser's Network tab. If a middleware before `cors()` rejects OPTIONS (for example an auth check), move `cors()` up.
+- The request never reached `cors()`: the server is down, a proxy (Nginx) answered with an error page, or a [fast route](page:fast) answered (no middleware runs for those). Browsers then report a CORS error too, because that answer has no CORS headers. Errors thrown **after** `cors()` keep its headers.
+- Cookies are not sent: you need `credentials = true` here **and** `credentials: "include"` in `fetch`, plus cookies with `sameSite = "None"` and `secure = true` when the sites are on different domains.

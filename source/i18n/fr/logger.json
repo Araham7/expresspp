@@ -1,0 +1,21 @@
+{
+ "title": "Journalisation des requêtes : express::logger()",
+ "nav": "Logger (morgan)",
+ "summary": "Une ligne par requête avec méthode, URL, statut et durée, comme le paquet morgan. Formats prêts à l'emploi, votre propre format avec des tokens, requêtes ignorées et envoi des lignes vers votre propre log.",
+ "intro": "`morgan(\"dev\")` devient `express::logger(\"dev\")`. La ligne est écrite au moment où la réponse est **envoyée**, donc le statut et la durée sont les vrais, même pour les coroutines et les réponses envoyées depuis d'autres threads.",
+ "logger.d1": "Ajoutez-le **en premier**, pour qu'il voie chaque requête, y compris celles que des middlewares suivants rejettent.",
+ "s-formats": "Formats prêts à l'emploi",
+ "formats.r0c0": "Nom",
+ "formats.r0c1": "Sortie",
+ "formats.r1c1": "`GET /users/42 200 1.234 ms - 57` (statut coloré dans le terminal : vert 2xx, cyan 3xx, jaune 4xx, rouge 5xx)",
+ "formats.r4c1": "format de log Apache common",
+ "formats.r5c1": "format de log Apache combined (common + referrer + user agent) : ce qu'écrit Nginx et ce que comprennent les outils de logs",
+ "s-custom": "Votre propre format",
+ "tokens.d1": "Tout texte qui n'est pas un token est copié tel quel. `:req[x-request-id]` affiche un en-tête de requête (`-` s'il est absent). `:res[content-length]` est la taille du corps en octets. `:url` inclut la query string. `:remote-addr` utilise [req.ip()](page:req#ip), il respecte donc \"trust proxy\".",
+ "tokens.n1": "Les autres en-têtes `:res[...]` affichent `-`. Les tokens fonctions (`morgan.token(...)`) n'existent pas ; utilisez `onFinish` (ci-dessous) pour tout besoin particulier.",
+ "s-options": "Options",
+ "skip.d1": "Renvoyez `true` pour exclure une requête du log. `info` contient le `status`, les `bytes` et les `ms` finaux. Usages typiques : ne journaliser que les erreurs, ou masquer les health checks.",
+ "sink.d1": "Où va chaque ligne. Par défaut, le terminal (stdout). Avec votre propre destination, les couleurs de `dev` sont désactivées, pour que les fichiers restent propres. La destination est appelée depuis les threads IO : rendez-la thread-safe (l'exemple utilise un mutex).",
+ "s-own": "Mesurer les requêtes vous-même",
+ "own": "Le logger repose sur [res.onFinish()](page:res#onFinish). Utilisez-le directement pour des métriques (compteurs Prometheus, alertes sur les requêtes lentes)."
+}

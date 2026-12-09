@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" dir="ltr" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express++ · 用 C++20 写 Node.js 风格的后端</title>
+<meta name="description" content="像写 Node.js 一样编写 C++20 后端：Express 风格的路由和中间件、Mongoose 风格的 ODM、axios、Socket.IO、BullMQ、nodemailer、Telegram 机器人、nodemon 以及类似 npm 的 CLI，全部基于 Drogon 引擎。">
+<meta property="og:title" content="Express++ · 用 C++20 写 Node.js 风格的后端">
+<meta property="og:description" content="像写 Node.js 一样编写 C++20 后端：Express 风格的路由和中间件、Mongoose 风格的 ODM、axios、Socket.IO、BullMQ、nodemailer、Telegram 机器人、nodemon 以及类似 npm 的 CLI，全部基于 Drogon 引擎。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/index.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/index.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/index.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/index.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/index.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/index.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/index.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/index.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/index.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/index.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/index.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/index.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">菜单</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">搜索</label>
+    <input id="q" type="search" placeholder="搜索文档  ( / )" autocomplete="off" data-empty="没有找到结果">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">语言</label>
+  <select id="lang" class="lang"><option value="../en/index.html" lang="en">English</option><option value="../hinglish/index.html" lang="hi-Latn">Hinglish</option><option value="../hi/index.html" lang="hi">हिन्दी</option><option value="../bn/index.html" lang="bn">বাংলা</option><option value="../zh/index.html" selected lang="zh-Hans">中文 (简体)</option><option value="../es/index.html" lang="es">Español</option><option value="../ar/index.html" lang="ar">العربية</option><option value="../fr/index.html" lang="fr">Français</option><option value="../pt/index.html" lang="pt-BR">Português</option><option value="../ru/index.html" lang="ru">Русский</option><option value="../ja/index.html" lang="ja">日本語</option><option value="../id/index.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="浅色 / 深色" title="浅色 / 深色"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout no-toc">
+  <nav id="sidebar" class="sidebar" aria-label="文档"><p class="nav-group">学习</p><ul><li><a href="index.html" aria-current="page">首页</a></li><li><a href="getting-started.html">快速开始</a></li><li><a href="cpp-for-js.html">面向 JS 开发者的 C++</a></li><li><a href="tutorial.html">教程：REST API</a></li><li><a href="concepts.html">工作原理</a></li><li><a href="project-structure.html">项目结构</a></li><li><a href="testing.html">测试</a></li><li><a href="deployment.html">部署</a></li><li><a href="migrate.html">迁移速查表</a></li></ul><p class="nav-group">工具</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ 核心</p><ul><li><a href="app.html">应用（app）</a></li><li><a href="routing.html">路由（Router）</a></li><li><a href="req.html">请求（req）</a></li><li><a href="res.html">响应（res）</a></li><li><a href="errors.html">错误</a></li><li><a href="fast.html">快速路由</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">中间件</p><ul><li><a href="body.html">请求体（json、限制）</a></li><li><a href="static.html">静态文件</a></li><li><a href="logger.html">日志（morgan）</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">限流</a></li><li><a href="cookie-parser.html">Cookies（cookie-parser）</a></li><li><a href="upload.html">上传（multer）</a></li><li><a href="validate.html">校验（joi / zod）</a></li><li><a href="views.html">模板（views）</a></li></ul><p class="nav-group">安全与工具</p><ul><li><a href="env.html">Env（.env、process.env）</a></li><li><a href="jwt.html">JWT（jsonwebtoken）</a></li><li><a href="hash.html">密码（argon2 / bcrypt）</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（工作线程池）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla 概览</a></li><li><a href="nevla-schema.html">Schema 和字段</a></li><li><a href="nevla-model.html">模型（CRUD）</a></li><li><a href="nevla-query.html">查询</a></li><li><a href="nevla-document.html">文档</a></li><li><a href="nevla-aggregate.html">聚合和公式</a></li><li><a href="nevla-typed.html">类型化模型（结构体）</a></li><li><a href="nevla-advanced.html">进阶</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">更多包</p><ul><li><a href="axiospp.html">axiospp（axios）</a></li><li><a href="nodemailerpp.html">nodemailerpp（nodemailer）</a></li><li><a href="socketiopp.html">socketiopp（socket.io）</a></li><li><a href="bullmqpp.html">bullmqpp（bullmq）</a></li><li><a href="telegram.html">Telegram 机器人</a></li></ul><p class="nav-group">更多</p><ul><li><a href="performance.html">性能</a></li><li><a href="faq.html">常见问题</a></li></ul></nav>
+  <main id="main" class="content home">
+    
+    
+    <section class="hero">
+  <p class="eyebrow">C++20 · Drogon · 用 C++20 写 Node.js 风格的后端</p>
+  <h1>Node.js 的写法。<strong>C++ 的速度。</strong></h1>
+  <p class="lead">Express 风格的路由和中间件、Mongoose 风格的模型、axios、Socket.IO、BullMQ、nodemailer 等等，作为可以协同工作的 C++20 包提供。如果你会 Express，那么大部分内容你已经掌握了。</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="getting-started.html">快速开始</a>
+    <a class="btn" href="cpp-for-js.html">刚接触 C++？</a>
+    <a class="btn" href="https://github.com/Araham7/expresspp" rel="noopener">GitHub</a>
+  </div>
+  <pre class="hero-term" aria-label="terminal"><code><span class="tp">$</span> expresspp init my-app
+<span class="tp">$</span> cd my-app &amp;&amp; expresspp dev
+<span class="tg">🚀 http://localhost:3000</span></code></pre>
+</section>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> express = <span class="tk">require</span>(<span class="ts">&quot;express&quot;</span>);
+<span class="tk">const</span> app = <span class="tf">express</span>();
+
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, <span class="tk">async</span> (req, res) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id).<span class="tf">lean</span>();
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;Not found&quot;</span> });
+  res.<span class="tf">json</span>(user);
+});
+
+app.<span class="tf">listen</span>(<span class="tn">3000</span>);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    express::nv::<span class="tf">use</span>(app, <span class="ts">&quot;memory://demo&quot;</span>);
+
+    app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) -&gt; express::Task&lt;&gt; {
+        <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">leanAsync</span>();
+        <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;Not found&quot;</span>);
+        res.<span class="tf">json</span>(*user);
+    });
+
+    app.<span class="tf">listen</span>(<span class="tn">3000</span>);
+}</code></pre></figure></div>
+<h2 id="s-why"><a class="anchor" href="#s-why" aria-hidden="true">#</a>为什么选择 Express++</h2>
+<div class="cards"><a class="card" href="migrate.html"><span class="card-t">熟悉</span><span class="card-x">与 Express、Mongoose 以及日常使用的 npm 包相同的名称和模式。</span></a><a class="card" href="performance.html"><span class="card-t">快速</span><span class="card-x">单核每秒请求数是 Node.js Express 的 5 到 8 倍，内存约为其 1/8，并且无需 cluster 即可使用所有核心。</span></a><a class="card" href="cli.html"><span class="card-t">完整</span><span class="card-x">路由、校验、JWT、上传、MongoDB、HTTP 客户端、WebSockets、队列、电子邮件、Telegram、热重载、包管理器。</span></a><a class="card" href="helmet.html"><span class="card-t">默认安全</span><span class="card-x">Helmet 头、argon2 密码、签名 cookie、限流、路径安全的静态文件、异常不会导致崩溃。</span></a></div>
+<h2 id="s-packages"><a class="anchor" href="#s-packages" aria-hidden="true">#</a>包</h2>
+<div class="cards"><a class="card" href="app.html"><span class="card-t"><code>expresspp</code> ← express</span><span class="card-x">路由、中间件、req / res、JSON、env、JWT、哈希、加密、上传、校验、模板。</span></a><a class="card" href="nevla.html"><span class="card-t"><code>nevla</code> ← mongoose</span><span class="card-x">Schema、模型、校验、populate、聚合、类型化结构体、内存数据库。</span></a><a class="card" href="axiospp.html"><span class="card-t"><code>axiospp</code> ← axios</span><span class="card-x">带实例、拦截器和 co_await 的 HTTP 客户端。</span></a><a class="card" href="socketiopp.html"><span class="card-t"><code>socketiopp</code> ← socket.io</span><span class="card-x">实时事件、房间和命名空间；可与 socket.io-client 配合使用。</span></a><a class="card" href="bullmqpp.html"><span class="card-t"><code>bullmqpp</code> ← bullmq</span><span class="card-x">支持重试、延迟、优先级的后台任务，基于 Redis 或内存。</span></a><a class="card" href="nodemailerpp.html"><span class="card-t"><code>nodemailerpp</code> ← nodemailer</span><span class="card-x">支持 HTML、附件和开发用传输的 SMTP 邮件。</span></a><a class="card" href="telegram.html"><span class="card-t"><code>cpp-telegram-bot-api</code> ← node-telegram-bot-api</span><span class="card-x">支持轮询或 webhook 的 Telegram 机器人。</span></a><a class="card" href="nodemonpp.html"><span class="card-t"><code>nodemonpp</code> ← nodemon</span><span class="card-x">每次保存时重新构建并重启。</span></a><a class="card" href="cli.html"><span class="card-t"><code>expresspp</code> CLI ← npm</span><span class="card-x">init、add、install、ci、update、dev、doctor。</span></a></div>
+<h2 id="s-start"><a class="anchor" href="#s-start" aria-hidden="true">#</a>从这里开始</h2>
+<div class="cards"><a class="card" href="cpp-for-js.html"><span class="card-t">刚接触 C++？</span><span class="card-x">从 JavaScript 的角度讲解所需的 C++。</span></a><a class="card" href="getting-started.html"><span class="card-t">快速开始</span><span class="card-x">安装、创建项目、运行：10 分钟。</span></a><a class="card" href="tutorial.html"><span class="card-t">教程</span><span class="card-x">带 MongoDB 和登录的完整 REST API，一步一步来。</span></a><a class="card" href="concepts.html"><span class="card-t">工作原理</span><span class="card-x">线程、协程，以及在处理函数中绝不能做的事。</span></a></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">源代码: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn next" href="getting-started.html"><span>下一页</span>快速开始</a></div>
+  </main>
+  
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/index.html" lang="en">English</a> · <a href="../hinglish/index.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/index.html" lang="hi">हिन्दी</a> · <a href="../bn/index.html" lang="bn">বাংলা</a> · <a href="../zh/index.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/index.html" lang="es">Español</a> · <a href="../ar/index.html" lang="ar">العربية</a> · <a href="../fr/index.html" lang="fr">Français</a> · <a href="../pt/index.html" lang="pt-BR">Português</a> · <a href="../ru/index.html" lang="ru">Русский</a> · <a href="../ja/index.html" lang="ja">日本語</a> · <a href="../id/index.html" lang="id">Bahasa Indonesia</a></p>
+  <p>这些软件包受到 Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon 和 node-telegram-bot-api 的启发。它们是独立项目，与这些项目没有关联。</p>
+  <p>作者：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="复制" data-copied="已复制"></script>
+</body>
+</html>

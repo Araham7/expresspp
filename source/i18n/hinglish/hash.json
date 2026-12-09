@@ -1,0 +1,21 @@
+{
+ "title": "Password hashing: express::hash",
+ "nav": "Passwords (argon2 / bcrypt)",
+ "summary": "argon2id (aaj ka best practice) se passwords safe store karo, Node app ke purane bcrypt hashes verify karo, aur login par unhe upgrade karo. Async versions jo server ko kabhi block nahi karte.",
+ "intro": "Password khud kabhi store mat karo, aur na hi uska saada `sha256`: wo seconds me crack ho jaate hain. Password hash function **jaan-boojh kar** dheema hota hai aur random salt jodta hai. `express::hash` default me **argon2id** (libsodium) use karta hai aur **bcrypt** bhi samajhta hai. Hashes standard strings hain, wahi jo Node ke `argon2` aur `bcrypt` / `bcryptjs` packages likhte hain, isliye maujooda Node app ke users apne purane passwords se C++ app me login kar sakte hain.",
+ "async": "Hashing design ke hisaab se lagbhag 50 se 100 ms leti hai. Request handler me hamesha `co_await` ke saath `...Async` versions use karo: wo worker pool par chalte hain taaki IO thread dusri requests serve karta rahe. Blocking versions scripts, tests aur command-line tools ke liye hain.",
+ "s-async": "Handlers me (async)",
+ "makeAsync.d1": "Worker pool par argon2id se password hash karta hai. Result aisa dikhta hai `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>`: algorithm, settings aur salt sab andar hain, isliye tum bas yahi ek string store karte ho.",
+ "verifyAsync.d1": "Password stored hash se match kare to `true`. argon2id, argon2i **aur** bcrypt hashes ke liye chalta hai. Toota ya anjaan hash `false` lautata hai (koi exception nahi). Comparison constant-time hai.",
+ "bcryptAsync.d1": "**bcrypt** hash banata hai (`$2b$10$...`). Sirf us system ke saath compatibility ke liye jise bcrypt chahiye; naye code ke liye `makeAsync` (argon2id) use karo. bcrypt password ke sirf pehle 72 bytes dekhta hai.",
+ "s-sync": "Blocking versions (scripts aur tests)",
+ "make.d1": "Upar wale jaise hi, par call karne wale thread ko block karte hain. `main()`, seed script, CLI tool ya unit test me theek hain.",
+ "s-upgrade": "Settings aur purane hashes upgrade karna",
+ "options.d1": "Defaults aaj ki recommendations follow karte hain. Zyada memory aur zyada iterations cracking mushkil banate hain par har login ko bhi dheema. Apne server par naapo: har hash ke liye 50 se 250 ms ka lakshya rakho. Settings badalne par purane hashes chalte rehte hain, kyunki har hash apni settings khud store karta hai.",
+ "needsRehash.d1": "`needsRehash` bcrypt hashes aur `o` se kamzor settings wale argon2 hashes ke liye `true` hai. Jab user login karta hai tab tumhe saada password pata hota hai, isliye purane hash ko naye se badalne ka yahi samay hai: users bina dhyaan diye argon2id par chale jaate hain.",
+ "s-tips": "Achhi practice",
+ "tips.i1": "\"Anjaan email\" aur \"galat password\" ke liye ek hi error do (`Wrong email or password`), taaki attackers pata na laga sakein kaun se emails registered hain.",
+ "tips.i2": "Login route ko [rateLimit](page:rate-limit#skipSuccessful) se protect karo.",
+ "tips.i3": "[Schema](page:nevla-schema) me password field ko `select(false)` mark karo, taaki wo galti se clients ko kabhi na jaaye, aur sirf login par `.select(\"+password\")` se maango.",
+ "tips.i4": "Sign-up par password ki length [validate](page:validate) se check karo (`v::string().min(8).max(128)`): bahut lambe inputs hashing ko dheema karte hain."
+}

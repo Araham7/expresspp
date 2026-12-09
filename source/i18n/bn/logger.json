@@ -1,0 +1,21 @@
+{
+ "title": "Request logging: express::logger()",
+ "nav": "Logger (morgan)",
+ "summary": "প্রতিটি request-এর জন্য method, URL, status ও সময় সহ এক line, morgan package-এর মতো। তৈরি formats, tokens দিয়ে নিজের format, requests skip করা এবং lines নিজের log-এ পাঠানো।",
+ "intro": "`morgan(\"dev\")` হয় `express::logger(\"dev\")`। Line লেখা হয় যখন response **পাঠানো** হয়, তাই status ও সময় আসল, coroutines ও অন্য threads থেকে পাঠানো responses-এর জন্যও।",
+ "logger.d1": "এটি **সবার আগে** যোগ করুন, যাতে এটি প্রতিটি request দেখে, সেগুলোও যা পরের middleware প্রত্যাখ্যান করে।",
+ "s-formats": "তৈরি formats",
+ "formats.r0c0": "নাম",
+ "formats.r0c1": "Output",
+ "formats.r1c1": "`GET /users/42 200 1.234 ms - 57` (terminal-এ রঙিন status: সবুজ 2xx, cyan 3xx, হলুদ 4xx, লাল 5xx)",
+ "formats.r4c1": "Apache common log format",
+ "formats.r5c1": "Apache combined log format (common + referrer + user agent): যা Nginx লেখে এবং log tools বোঝে",
+ "s-custom": "নিজের format",
+ "tokens.d1": "যে text token নয় তা হুবহু copy হয়। `:req[x-request-id]` একটি request header print করে (না থাকলে `-`)। `:res[content-length]` হল bytes-এ body-র size। `:url`-এ query string থাকে। `:remote-addr` [req.ip()](page:req#ip) ব্যবহার করে, তাই \"trust proxy\" মানে।",
+ "tokens.n1": "বাকি `:res[...]` headers `-` print করে। Function tokens (`morgan.token(...)`) নেই; বিশেষ কিছু লাগলে `onFinish` (নিচে) ব্যবহার করুন।",
+ "s-options": "Options",
+ "skip.d1": "কোনো request-কে log থেকে বাদ দিতে `true` ফেরত দিন। `info`-তে শেষ `status`, `bytes` ও `ms` থাকে। সাধারণ ব্যবহার: শুধু errors log করা, বা health checks লুকানো।",
+ "sink.d1": "প্রতিটি line কোথায় যায়। Default হল terminal (stdout)। নিজের sink থাকলে `dev`-এর রং বন্ধ হয়, যাতে files পরিষ্কার থাকে। Sink IO threads থেকে call হয়, তাই এটিকে thread-safe করুন (example mutex ব্যবহার করে)।",
+ "s-own": "Requests নিজে মাপা",
+ "own": "Logger [res.onFinish()](page:res#onFinish)-এর উপর তৈরি। Metrics-এর জন্য এটি সরাসরি ব্যবহার করুন (Prometheus counters, ধীর request-এর alerts)।"
+}

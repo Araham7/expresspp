@@ -1,0 +1,22 @@
+{
+ "title": "请求体：express::json() 和大小限制",
+ "nav": "请求体（json、限制）",
+ "summary": "express::json()（类似 express.json()）、单个路由的 bodyLimit()、服务器级 \"body limit\" 设置以及 parseBytes()。JSON、表单和原始请求体在 Express++ 中如何到达。",
+ "intro": "在 Express 中，请求体在某个解析中间件读取它之前是不可见的：`express.json()`、`express.urlencoded()`、`express.text()`。Drogon 在你的代码运行 **之前** 就读取并解析请求体，所以在 Express++ 中：",
+ "where.r0c0": "请求体类型",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON（`application/json`）",
+ "where.r1c2": "`req.json()` 无需中间件即可使用",
+ "where.r2c0": "HTML 表单（`application/x-www-form-urlencoded`）",
+ "where.r3c0": "文本、XML、CSV、原始字节",
+ "where.r4c0": "文件上传（`multipart/form-data`）",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "那为什么还要 `express::json()`？它添加了 Express 用户期望的 **检查**：错误的 JSON 得到清晰的 `400` 而不是 null 请求体，过大的请求体得到 `413`，开启 `strict` 时只接受对象和数组。",
+ "json.d1": "检查 JSON 请求体。其他内容类型的请求原样通过。错误的 JSON → `400 {\"error\": \"Invalid JSON: ...\"}`。超过 `limit` → `413 {\"error\": \"Payload Too Large\"}`。开启 `strict` 时，像 `\"hello\"` 或 `42` 这样的请求体 → 400。",
+ "bodyLimit.d1": "对一个路由或一个路由器，用 `413` 拒绝超过 `limit` 的请求体。用于在保持大多数路由较小限制的同时，让某个路由接受更多。",
+ "bodyLimitSetting.d1": "**服务器级** 的最大值。超过它的任何请求，Drogon 都会在你的代码运行之前拒绝（默认 1 MB）。`express::json({.limit})` 和 `bodyLimit()` 只能把限制设得比它 **更小**，所以接受大文件上传时请先调大这个设置。",
+ "parseBytes.d1": "把人类可读的大小转换为字节数：`\"512\"` → 512、`\"100kb\"` → 102400、`\"1.5mb\"`、`\"2gb\"`。单位以 1024 为基数，不区分大小写，`k` / `m` / `g` 也可以。无效输入抛出 `std::invalid_argument`。与 Node 的 `bytes` 包相同。",
+ "s-forms": "HTML 表单",
+ "forms": "普通的 HTML `<form method=\"post\">` 发送 `application/x-www-form-urlencoded`。Drogon 把它解析到与查询字符串相同的映射中，所以用 [req.query()](page:req#query) 读取字段："
+}

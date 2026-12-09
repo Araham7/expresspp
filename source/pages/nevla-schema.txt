@@ -1,0 +1,531 @@
+title: Nevla schemas
+nav: Schemas & fields
+summary: Describe your documents: every field type, every field option (required, default, enum, min/max, match, trim, unique, select, immutable, setters/getters, ref, encrypted ...), schema options, hooks, virtuals, methods, statics, plugins and schema export.
+group: nevla
+repo: nevla
+check: main
+using: nevla
+nodelabel: Node.js · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+A schema says which fields a document has, their types and their rules. Nevla uses it to **cast** incoming data (the string `"21"` becomes the number `21`), fill **defaults**, **validate** before saving, and to cast query filters. In Mongoose you write an object of field definitions; in Nevla each field is a type function with chained options.
+
+:: compare first
+```js
+const userSchema = new mongoose.Schema({
+  name:  { type: String, required: true, trim: true, minlength: 2 },
+  email: { type: String, required: true, unique: true, lowercase: true, match: /^\S+@\S+\.\S+$/ },
+  age:   { type: Number, min: 0, max: 150 },
+  role:  { type: String, enum: ["user", "admin"], default: "user" },
+  password: { type: String, required: true, select: false },
+  tags:  [String],
+  address: { city: String, pin: String },
+}, { timestamps: true });
+```
+```cpp
+Schema userSchema({
+    {"name", String().required().trim().minLength(2)},
+    {"email", String().required().unique().lowercase().match(R"(^\S+@\S+\.\S+$)")},
+    {"age", Int().min(0).max(150)},
+    {"role", String().enumOf({"user", "admin"}).def("user")},
+    {"password", String().required().select(false)},
+    {"tags", Array(String())},
+    {"address", Object(Schema({{"city", String()}, {"pin", String()}}))},
+}, {.timestamps = true});
+```
+
+:: h2 s-types
+Field types
+
+:: api types | String() Number() Int() Boolean() DateTime() Id() Mixed()
+```sig
+Field String();     Field Number();     // int or double
+Field Int();        Field Boolean();
+Field DateTime();   Field Id();         // ObjectId
+Field Mixed();      // anything, no casting or validation
+```
+The scalar types. Values are converted on the way in: `"42"` → 42 for `Int()`, `"true"` → true for `Boolean()`, an ISO string → Date for `DateTime()`, a 24-hex string → ObjectId for `Id()`. A value that cannot be converted is a validation error of kind `"cast"` on save, or a `CastError` in a query.
+- `Int()` accepts whole numbers only (`2.5` is an error). Mongoose has only `Number`, which is `Number()` here.
+```js
+const schema = new Schema({ title: String, price: Number, stock: { type: Number, validate: Number.isInteger },
+  active: Boolean, publishedAt: Date, author: mongoose.Schema.Types.ObjectId, extra: {} });
+```
+```cpp
+Schema product({
+    {"title", String()},
+    {"price", Number()},
+    {"stock", Int()},
+    {"active", Boolean()},
+    {"publishedAt", DateTime()},
+    {"author", Id()},
+    {"extra", Mixed()},
+});
+```
+
+:: api Array | Array(field) / Array(schema)
+```sig
+Field Array(Field of);              // Array(String()) = list of strings
+Field Array(const Schema &schema);  // list of sub-documents
+```
+A list. Every item is cast and validated with the item type. With a schema, each item is a sub-document with its own fields and rules (Nevla sub-documents do not get their own `_id`).
+```js
+const schema = new Schema({ tags: [String], scores: [Number],
+  items: [{ product: { type: ObjectId, ref: "Product" }, qty: { type: Number, min: 1 } }] });
+```
+```cpp
+Schema order({
+    {"tags", Array(String())},
+    {"scores", Array(Number())},
+    {"items", Array(Schema({{"product", Id().ref("Product")}, {"qty", Int().min(1)}}))},
+});
+```
+
+:: api Object | Object(schema)
+```sig
+Field Object(const Schema &schema)
+```
+A nested object (a single sub-document) with its own fields and rules. Query its fields with dotted paths: `{{"address.city", "Durgapur"}}`.
+```js
+const schema = new Schema({ address: { city: { type: String, required: true }, pin: String } });
+```
+```cpp
+Schema user({{"address", Object(Schema({{"city", String().required()}, {"pin", String()}}))}});
+```
+
+:: api Map | Map(field)
+```sig
+Field Map(Field of)
+```
+An object with **any** keys, where every value has the same type. Good for things like prices per currency or settings per device.
+```js
+const schema = new Schema({ prices: { type: Map, of: Number } });   // { inr: 499, usd: 6 }
+```
+```cpp
+Schema product({{"prices", Map(Number())}});
+```
+
+:: h2 s-validation
+Validation options
+
+:: p messages
+Every option takes an optional custom message as the last argument. In messages, `{PATH}` is replaced by the field name and `{VALUE}` by the value: `.min(18, "{PATH} must be 18 or older, got {VALUE}")`. The default messages are the same as Mongoose's: ``Path `email` is required.``
+
+:: api required | .required(on, message)
+```sig
+Field &required(bool on = true, std::string message = "")
+```
+The field must be present and not null (and, for strings, not empty).
+```js
+const schema = new Schema({ email: { type: String, required: [true, "Email is required"] } });
+```
+```cpp
+Schema s({{"email", String().required(true, "Email is required")}});
+```
+
+:: api enumOf | .enumOf(values, message)
+```sig
+Field &enumOf(std::vector<Value> allowed, std::string message = "")
+```
+Only these values are allowed (`enum` is a C++ keyword, hence `enumOf`).
+```js
+const schema = new Schema({ status: { type: String, enum: ["draft", "published", "archived"] } });
+```
+```cpp
+Schema s({{"status", String().enumOf({"draft", "published", "archived"})}});
+```
+
+:: api minmax | .min(x) / .max(x)
+```sig
+Field &min(double v, std::string message = "");   Field &max(double v, std::string message = "");
+Field &min(Date d, std::string message = "");     Field &max(Date d, std::string message = "");
+```
+Number limits, or date limits for `DateTime()` fields.
+```js
+const schema = new Schema({ age: { type: Number, min: 0, max: 150 }, start: { type: Date, min: "2020-01-01" } });
+```
+```cpp
+Schema s({{"age", Int().min(0).max(150)}, {"start", DateTime().min(*Date::parse("2020-01-01"))}});
+```
+
+:: api length | .minLength(n) / .maxLength(n)
+```sig
+Field &minLength(size_t n, std::string message = "");
+Field &maxLength(size_t n, std::string message = "");
+```
+String length limits (Mongoose: `minlength` / `maxlength`).
+```js
+const schema = new Schema({ name: { type: String, minlength: 2, maxlength: 50 } });
+```
+```cpp
+Schema s({{"name", String().minLength(2).maxLength(50)}});
+```
+
+:: api match | .match(regex, message)
+```sig
+Field &match(std::string regex, std::string message = "")
+```
+The string must match the regular expression (ECMAScript syntax). An invalid regex throws `nevla::Error` immediately, when the schema is built, not later at save time.
+```js
+const schema = new Schema({ phone: { type: String, match: [/^[6-9]\d{9}$/, "Invalid mobile number"] } });
+```
+```cpp
+Schema s({{"phone", String().match(R"(^[6-9]\d{9}$)", "Invalid mobile number")}});
+```
+
+:: api validate | .validate(fn, message)
+```sig
+Field &validate(std::function<bool(const Value &)> fn, std::string message = "")
+```
+Your own rule: return `false` to fail. Several `validate` calls add several rules.
+```js
+const schema = new Schema({ even: { type: Number, validate: { validator: (v) => v % 2 === 0, message: "{VALUE} is not even" } } });
+```
+```cpp
+Schema s({{"even", Int().validate([](const Value &v) { return v.asInt() % 2 == 0; }, "{VALUE} is not even")}});
+```
+
+:: h2 s-transform
+Defaults and transformations
+
+:: api def | .def(value) / .def(function)
+```sig
+Field &def(Value value);
+template <std::invocable F> Field &def(F make);   // called for every new document
+```
+A default for new documents when the field is missing. Use a function for values that must be fresh each time (dates, random codes).
+```js
+const schema = new Schema({ role: { type: String, default: "user" }, joinedAt: { type: Date, default: Date.now },
+  code: { type: String, default: () => crypto.randomUUID() } });
+```
+```cpp
+Schema s({
+    {"role", String().def("user")},
+    {"joinedAt", DateTime().def([] { return Value(Date::now()); })},
+    {"code", String().def([] { return Value(uuid()); })},
+});
+```
+
+:: api trim | .trim() / .lowercase() / .uppercase()
+```sig
+Field &trim(bool on = true);  Field &lowercase(bool on = true);  Field &uppercase(bool on = true);
+```
+Clean strings before they are stored (and in query filters on that field).
+```js
+const schema = new Schema({ email: { type: String, trim: true, lowercase: true }, code: { type: String, uppercase: true } });
+```
+```cpp
+Schema s({{"email", String().trim().lowercase()}, {"code", String().uppercase()}});
+```
+
+:: api set | .set(fn) / .get(fn)
+```sig
+Field &set(std::function<Value(const Value &)> fn);   // before storing
+Field &get(std::function<Value(const Value &)> fn);   // when reading with doc.get()
+```
+A **setter** changes a value before it is stored, a **getter** changes how it is read (the stored value stays). Getters apply to `doc.get()`, and to `toJSON()` with the schema option `getters = true`.
+```js
+const schema = new Schema({ price: { type: Number, set: (v) => Math.round(v * 100), get: (v) => v / 100 } });
+```
+```cpp
+Schema s({{"price", Int()
+                        .set([](const Value &v) { return Value(static_cast<int64_t>(v.asDouble() * 100 + 0.5)); })
+                        .get([](const Value &v) { return Value(v.asInt() / 100.0); })}},
+         {.getters = true});
+```
+
+:: api alias | .alias(name)
+```sig
+Field &alias(std::string name)
+```
+A second, shorter name: `doc.get("n")` and `doc.set("n", v)` work for the field `name`. Filters may use the alias too.
+```js
+const schema = new Schema({ name: { type: String, alias: "n" } });
+```
+```cpp
+Schema s({{"name", String().alias("n")}});
+```
+
+:: h2 s-indexopts
+Indexes, visibility, references
+
+:: api unique | .unique() / .index() / .sparse() / .expires(seconds)
+```sig
+Field &unique(bool on = true);   Field &index(bool on = true);
+Field &sparse(bool on = true);   Field &expires(int64_t seconds);   // TTL index on a DateTime field
+```
+Indexes are created automatically before the first operation (schema option `autoIndex`). `unique` is an index, **not** a validator: a duplicate shows up as `DuplicateKeyError` when saving. `expires` makes MongoDB delete documents a while after the date in that field (sessions, OTP codes).
+```js
+const schema = new Schema({ email: { type: String, unique: true }, city: { type: String, index: true },
+  phone: { type: String, unique: true, sparse: true }, createdAt: { type: Date, expires: 600 } });
+```
+```cpp
+Schema s({
+    {"email", String().unique()},
+    {"city", String().index()},
+    {"phone", String().unique().sparse()},
+    {"createdAt", DateTime().expires(600)},
+});
+```
+
+:: api select | .select(false)
+```sig
+Field &select(bool on)
+```
+`select(false)` hides a field from every query result unless you ask for it with `.select("+password")`. Use it for password hashes, tokens and other secrets.
+```js
+const schema = new Schema({ password: { type: String, select: false } });
+const u = await User.findOne({ email }).select("+password");
+```
+```cpp
+Schema s({{"email", String()}, {"password", String().select(false)}});
+Model U = model("SelectDemo", s);
+auto u = U.findOne({{"email", "a@x.in"}}).select("+password").exec();
+```
+
+:: api immutable | .immutable()
+```sig
+Field &immutable(bool on = true)
+```
+The value cannot change after the first save (it is also removed from updates). For things like `createdBy` or an account number.
+```js
+const schema = new Schema({ createdBy: { type: ObjectId, immutable: true } });
+```
+```cpp
+Schema s({{"createdBy", Id().immutable()}});
+```
+
+:: api ref | .ref(modelName)
+```sig
+Field &ref(std::string modelName)
+```
+Says which model an `Id()` (or `Array(Id())`) points to, so [populate](page:nevla-query#populate) can replace the id with the document.
+```js
+const schema = new Schema({ author: { type: ObjectId, ref: "User" }, likes: [{ type: ObjectId, ref: "User" }] });
+```
+```cpp
+Schema post({{"author", Id().ref("User")}, {"likes", Array(Id().ref("User"))}});
+```
+
+:: api encrypted | .encrypted(deterministic)
+```sig
+Field &encrypted(bool deterministic = false)
+```
+The value is stored AES-256-GCM encrypted and decrypted when you read it (needs [setEncryptionKey](page:nevla-advanced#encryption)). With `deterministic = true` the same text always gives the same ciphertext, so you can still filter by equality (`{{"token", t}}`), at the cost that equal values are recognisable. Only for `String()` fields.
+```js
+// Mongoose needs mongoose-encryption or MongoDB CSFLE for this
+```
+```cpp
+setEncryptionKey("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+Schema s({{"aadhaar", String().encrypted()}, {"apiToken", String().encrypted(true)}});
+```
+
+:: h2 s-options
+Schema options
+
+:: api SchemaOptions | Schema(fields, options)
+```sig
+struct SchemaOptions {
+    bool timestamps = false;             // createdAt / updatedAt
+    std::string collection;              // "" = from the model name ("User" -> "users")
+    bool strict = true;                  // drop unknown fields (documents AND updates)
+    std::string versionKey = "__v";      // "" = no version key
+    std::string discriminatorKey = "__t";
+    bool autoIndex = true;               // create indexes before the first operation
+    bool virtuals = false;               // toJSON() includes virtuals and "id"
+    std::string createdAt = "createdAt", updatedAt = "updatedAt";
+    bool optimisticConcurrency = false;  // save() throws VersionError on conflicts
+    bool getters = false;                // toJSON() applies getters
+    bool strictQuery = false;            // unknown filter paths throw (typo protection)
+    TimeSeriesOptions timeseries;        // time-series collection (see Advanced)
+};
+```
+The second argument of the `Schema` constructor. Write the options you need in this order.
+- `strict = true` silently drops fields that are not in the schema, which also protects you from clients sending extra fields like `"role": "admin"`.
+- `strictQuery = true` (or `setStrictQuery(true)` for all models) makes a typo in a filter (`{{"emial", x}}`) throw an error with a suggestion, where Mongoose would silently return everything.
+```js
+new Schema({ name: String }, { timestamps: true, collection: "people", versionKey: false, toJSON: { virtuals: true } });
+```
+```cpp
+Schema s({{"name", String()}}, {.timestamps = true, .collection = "people", .versionKey = "", .virtuals = true});
+```
+
+:: api add | schema.add() / remove() / index()
+```sig
+Schema &add(const std::string &name, Field field);
+Schema &add(const Schema &other);       // merge fields, hooks, methods ...
+Schema &remove(const std::string &name);
+Schema &index(Value keys, Value options = Value::object());   // compound index
+```
+Change a schema after creating it, merge a base schema into another, or add a **compound** index (several fields together, in the order your queries filter and sort).
+```js
+schema.add({ nickname: String });
+schema.index({ userId: 1, createdAt: -1 });
+schema.index({ email: 1, tenant: 1 }, { unique: true });
+```
+```cpp
+Schema s({{"userId", Id()}, {"createdAt", DateTime()}, {"email", String()}, {"tenant", String()}});
+s.add("nickname", String());
+s.index({{"userId", 1}, {"createdAt", -1}});
+s.index({{"email", 1}, {"tenant", 1}}, {{"unique", true}});
+```
+
+:: h2 s-hooks
+Hooks (middleware)
+
+:: api pre | schema.pre(hook, fn) / schema.post(hook, fn)
+```sig
+Schema &pre(const std::string &hook, DocHook fn);     // DocHook = void(Document &)
+Schema &post(const std::string &hook, DocHook fn);
+Schema &pre(const std::string &hook, QueryHook fn);   // QueryHook = void(QueryInfo &)
+Schema &post(const std::string &hook, QueryPostHook fn);   // void(QueryInfo &, Value &result)
+```
+Run code before or after operations. **Document hooks** (`"validate"`, `"save"`, `"deleteOne"`) get the document. **Query hooks** (`"find"`, `"findOne"`, `"countDocuments"`, `"updateOne"`, `"updateMany"`, `"findOneAndUpdate"`, `"findOneAndDelete"`, `"findOneAndReplace"`, `"replaceOne"`, `"deleteOne"`, `"deleteMany"`, `"aggregate"`) get a `QueryInfo` with `op`, `model`, `filter` and `update`, which they may change. Throw to stop the operation.
+```js
+postSchema.pre("save", function () {
+  if (this.isModified("title")) this.slug = this.title.toLowerCase().replace(/\s+/g, "-");
+});
+postSchema.pre("find", function () {
+  this.where({ deleted: { $ne: true } });
+});
+postSchema.post("save", (doc) => console.log("saved", doc._id));
+```
+```cpp
+Schema s({{"title", String()}, {"slug", String()}, {"deleted", Boolean()}});
+s.pre("save", [](Document &doc) {
+    if (!doc.isModified("title")) return;
+    std::string slug = doc.get("title").str();
+    for (char &c : slug) c = (c == ' ') ? '-' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    doc.set("slug", slug);
+});
+s.pre("find", [](QueryInfo &q) { q.filter["deleted"] = Value{{"$ne", true}}; });
+s.post("save", [](Document &doc) { std::cout << "saved " << doc.id() << "\n"; });
+```
+
+:: h2 s-virtuals
+Virtuals, methods, statics
+
+:: api virtual | schema.virtual_(name, getter)
+```sig
+Schema &virtual_(const std::string &name, std::function<Value(const Document &)> getter)
+```
+A computed field that is not stored. Read it with `doc.get("fullName")`; it appears in `toJSON()` when the schema option `virtuals` is on.
+```js
+userSchema.virtual("fullName").get(function () { return `${this.first} ${this.last}`; });
+```
+```cpp
+Schema s({{"first", String()}, {"last", String()}}, {.virtuals = true});
+s.virtual_("fullName", [](const Document &d) { return Value(d.get("first").str() + " " + d.get("last").str()); });
+```
+
+:: api virtualPopulate | schema.virtualPopulate(name, options)
+```sig
+Schema &virtualPopulate(const std::string &name, VirtualPopulate options)
+struct VirtualPopulate { std::string ref, localField, foreignField; bool justOne = false; };
+```
+A virtual that is filled from **another** collection by `populate`: "all posts whose `author` is this user's `_id`". Nothing is stored on the user.
+```js
+userSchema.virtual("posts", { ref: "Post", localField: "_id", foreignField: "author" });
+const u = await User.findById(id).populate("posts");
+```
+```cpp
+Schema s({{"name", String()}});
+s.virtualPopulate("posts", {.ref = "Post", .localField = "_id", .foreignField = "author"});
+```
+
+:: api method | schema.method(name, fn) / schema.static_(name, fn)
+```sig
+Schema &method(const std::string &name, std::function<Value(Document &, const Value &args)> fn);
+Schema &static_(const std::string &name, std::function<Value(const Model &, const Value &args)> fn);
+```
+Instance methods run on one document (`doc.call("name", args)`), statics on the model (`User.call("name", args)`). Arguments and results are `Value`s.
+```js
+userSchema.methods.greet = function (greeting) { return `${greeting}, ${this.name}`; };
+userSchema.statics.findByEmail = function (email) { return this.findOne({ email }); };
+doc.greet("Namaste");
+await User.findByEmail("a@x.in");
+```
+```cpp
+Schema s({{"name", String()}, {"email", String()}});
+s.method("greet", [](Document &d, const Value &greeting) { return Value(greeting.str() + ", " + d.get("name").str()); });
+s.static_("findByEmail", [](const Model &m, const Value &email) {
+    auto d = m.findOne({{"email", email}}).lean();
+    return d ? *d : Value();
+});
+Model U = model("MethodDemo", s);
+```
+
+:: api plugin | schema.plugin(fn, options)
+```sig
+Schema &plugin(const std::function<void(Schema &)> &fn);
+Schema &plugin(const std::function<void(Schema &, const Value &)> &fn, const Value &options);
+```
+Reuse a set of fields, hooks and methods across schemas. Nevla ships `plugins::softDelete`, `plugins::history` and `plugins::multiTenant` (see [Advanced](page:nevla-advanced#plugins)).
+```js
+function lastModified(schema, opts) {
+  schema.add({ lastMod: Date });
+  schema.pre("save", function () { this.lastMod = new Date(); });
+}
+schema.plugin(lastModified);
+```
+```cpp
+auto lastModified = [](Schema &s) {
+    s.add("lastMod", DateTime());
+    s.pre("save", [](Document &d) { d.set("lastMod", Date::now()); });
+};
+Schema s({{"title", String()}});
+s.plugin(lastModified);
+```
+
+:: api toJSON | schema.toJSON(transform)
+```sig
+Schema &toJSON(std::function<void(const Document &, Value &)> transform)
+```
+Changes what `doc.toJSON()` returns, for every document of the schema: remove internal fields, rename `_id` ... This is what goes out to clients when you `res.json(doc.toJSON())`.
+```js
+userSchema.set("toJSON", { transform: (doc, ret) => { delete ret.password; delete ret.__v; return ret; } });
+```
+```cpp
+Schema s({{"name", String()}, {"password", String()}});
+s.toJSON([](const Document &, Value &ret) {
+    ret.erase("password");
+    ret.erase("__v");
+});
+```
+
+:: h2 s-export
+Exporting a schema
+
+:: api toJsonSchema | toJsonSchema() / toTypeScript(name) / toOpenAPI()
+```sig
+Value toJsonSchema() const;                                // MongoDB $jsonSchema
+std::string toTypeScript(const std::string &interfaceName) const;
+Value toOpenAPI() const;                                   // OpenAPI 3 schema object
+```
+One schema, many uses: a MongoDB validator (so even other programs cannot write bad data, see `Model::syncValidator`), a TypeScript interface for your React frontend, and an OpenAPI schema for API docs.
+```js
+// Mongoose needs extra packages: mongoose-to-swagger, ts-mongoose ...
+```
+```cpp
+Schema s({{"name", String().required()}, {"age", Int().min(0)}});
+std::cout << s.toTypeScript("User") << "\n";        // export interface User { name: string; age?: number; ... }
+std::cout << s.toOpenAPI().toJson(2) << "\n";
+std::cout << s.toJsonSchema().toJson(2) << "\n";
+```
+
+:: api field | schema.field(name) / schema.path(dotted) / schema.fields()
+```sig
+const Field *field(const std::string &name) const;
+const Field *path(std::string_view dotted, bool *underMixed = nullptr) const;
+const std::vector<std::pair<std::string, Field>> &fields() const;
+```
+Look inside a schema: useful for generic code like admin panels or form generators.
+```js
+schema.path("address.city");
+Object.keys(schema.paths);
+```
+```cpp
+Schema s({{"name", String().required()}, {"address", Object(Schema({{"city", String()}}))}});
+const Field *city = s.path("address.city");
+for (const auto &[name, f] : s.fields()) std::cout << name << (f.required_ ? " (required)" : "") << "\n";
+```

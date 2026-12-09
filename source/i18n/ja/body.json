@@ -1,0 +1,22 @@
+{
+ "title": "リクエストボディ: express::json() とサイズ制限",
+ "nav": "ボディ (json、制限)",
+ "summary": "express::json()（express.json() に相当）、一つのルート用の bodyLimit()、サーバー全体の \"body limit\" 設定、parseBytes()。Express++ で JSON、フォーム、生のボディがどう届くか。",
+ "intro": "Express では、パーサーミドルウェア（`express.json()`、`express.urlencoded()`、`express.text()`）が読むまでボディは見えません。Drogon はコードが実行される**前に**ボディを読んで解析するので、Express++ では次のようになります:",
+ "where.r0c0": "ボディの種類",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON（`application/json`）",
+ "where.r1c2": "`req.json()` はミドルウェアなしで動く",
+ "where.r2c0": "HTML フォーム（`application/x-www-form-urlencoded`）",
+ "where.r3c0": "テキスト、XML、CSV、生のバイト列",
+ "where.r4c0": "ファイルアップロード（`multipart/form-data`）",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "では `express::json()` は何のためにあるのか？ Express のユーザーが期待する**チェック**を追加します: 不正な JSON には null ボディではなくきちんとした `400` を返し、大きすぎるボディには `413` を返し、`strict` ではオブジェクトと配列だけを受け付けます。",
+ "json.d1": "JSON のリクエストボディをチェックします。他のコンテンツタイプのリクエストはそのまま通します。不正な JSON → `400 {\"error\": \"Invalid JSON: ...\"}`。`limit` より大きい → `413 {\"error\": \"Payload Too Large\"}`。`strict` では `\"hello\"` や `42` のようなボディ → 400。",
+ "bodyLimit.d1": "一つのルートまたはルーターについて、`limit` より大きいボディを `413` で拒否します。ほとんどのルートは小さく保ち、一つのルートだけ大きなものを受け付けたいときに使います。",
+ "bodyLimitSetting.d1": "**サーバー全体**の最大値。Drogon はコードが実行される前に、これより大きいものを拒否します（デフォルトは 1 MB）。`express::json({.limit})` と `bodyLimit()` は制限をこれより**小さく**することしかできないので、大きなアップロードを受け付けるなら先にこの設定を上げてください。",
+ "parseBytes.d1": "人間が読めるサイズをバイト数に変換します: `\"512\"` → 512、`\"100kb\"` → 102400、`\"1.5mb\"`、`\"2gb\"`。単位は 1024 基準で、大文字小文字を区別せず、`k` / `m` / `g` も使えます。おかしな値には `std::invalid_argument` を投げます。Node の `bytes` パッケージと同じです。",
+ "s-forms": "HTML フォーム",
+ "forms": "普通の HTML の `<form method=\"post\">` は `application/x-www-form-urlencoded` を送ります。Drogon はそれをクエリ文字列と同じマップに解析するので、フィールドは [req.query()](page:req#query) で読みます:"
+}

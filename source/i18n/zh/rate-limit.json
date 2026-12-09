@@ -1,0 +1,18 @@
+{
+ "title": "限流：express::rateLimit()",
+ "nav": "限流",
+ "summary": "限制一个客户端在一个时间窗口内能发送多少请求，类似 express-rate-limit。防御登录暴力破解、标准 RateLimit 头、自定义键和响应，以及多服务器的共享存储。",
+ "intro": "限流器在一个时间窗口内统计每个客户端（默认按 IP 地址）的请求数。超过限制的客户端在窗口结束前会收到带 `Retry-After` 头的 `429 Too Many Requests`。对整个 API 使用宽松的限制，对登录、注册和密码重置使用严格的限制。",
+ "rateLimit.d1": "创建一个限流器。像任何中间件一样使用它：用于整个应用、一个路由器或一个路由。每次 `rateLimit(...)` 调用都有 **自己的** 计数器。",
+ "options.d1": "选项名称与 express-rate-limit 相同。窗口是固定的：从客户端的第一个请求开始，`windowMs` 之后重置。",
+ "headers.d1": "开启 `standardHeaders`（默认开启）时，每个响应都会告诉客户端它的配额，让聪明的客户端在被阻止前就放慢速度。",
+ "s-login": "防御登录暴力破解",
+ "skipSuccessful.d1": "只统计失败的请求（状态 400 及以上）。输入正确密码的用户永远不会被阻止；尝试密码的攻击者在 5 次失败后就会被拦住。`skipFailedRequests` 则相反。",
+ "s-custom": "键、跳过、自定义响应",
+ "keyGenerator.d1": "“客户端”是什么。默认是 IP 地址。可以改为按用户、按 API key 或按路由限流。",
+ "keyGenerator.n1": "在 Nginx 或负载均衡器后面，每个请求带的都是代理的 IP。开启 `app.set(\"trust proxy\", true)`，否则所有人会共用一个计数器。",
+ "skip.d1": "函数返回 `true` 的请求不计数，也永远不会被阻止：健康检查、你办公室的 IP、内部服务。",
+ "handler.d1": "达到限制时你自己的响应（HTML 页面、不同的 JSON 结构）。它运行时 `Retry-After` 已经设置好了。",
+ "s-store": "存储：一台服务器还是多台",
+ "store.d1": "默认的 `MemoryStore` 把计数器保存在服务器进程中：单台服务器很好用，但多台服务器时各自计数，重启也会清空一切。对于集群，基于 Redis（`INCR` + `PEXPIRE`）实现 `RateLimitStore` 并作为 `.store` 传入。`rateLimit()` 也会返回存储，以便你手动重置某个客户端（例如密码重置成功后）。"
+}

@@ -1,0 +1,299 @@
+title: Nevla documents
+nav: Documents
+summary: What you get back from create(), exec() and findById(): reading fields, changing them, tracking changes, validate and save, populate on a document, instance methods and turning a document into JSON for the response.
+group: nevla
+repo: nevla
+check: main
+using: nevla
+nodelabel: Node.js · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+A `Document` is one record plus its model. In Mongoose you read and write fields as properties (`doc.name = "x"`). C++ has no dynamic properties, so Nevla uses `doc.get("name")` / `doc["name"]` to read and `doc.set("name", "x")` to write. Nevla remembers which paths you changed, so `save()` sends only those (`$set` / `$unset`), like Mongoose.
+
+:: h2 s-read
+Reading
+
+:: api get | doc.get(path) / doc.get<T>(path)
+```sig
+Value get(std::string_view path) const
+template <class T> T get(std::string_view path) const
+```
+Reads a field by name or dotted path (`"address.city"`, `"items.0.qty"`). Also works for virtuals and aliases, and applies field getters. `get<T>` converts directly: `get<std::string>`, `get<int>`, `get<double>`, `get<std::vector<std::string>>` ... A missing field gives null (or `T{}`).
+```js
+doc.name;  doc.address.city;  doc.fullName;   // a virtual
+```
+```cpp
+connect("memory://doc");
+Model User = model("DocGet", Schema({{"name", String()}, {"age", Int()}, {"address", Object(Schema({{"city", String()}}))}}));
+Document doc = User.create({{"name", "Asha"}, {"age", 21}, {"address", {{"city", "Durgapur"}}}});
+std::string name = doc.get<std::string>("name");
+int age = doc.get<int>("age");
+Value city = doc.get("address.city");
+```
+
+:: api index | doc["path"] / doc.has(path)
+```sig
+const Value &operator[](std::string_view path) const
+bool has(std::string_view path) const
+```
+`doc["path"]` is the raw stored value **by reference** (null if missing): no getters, no copy. Use it for loops over big arrays. `has` tells whether the path exists.
+```js
+for (const t of doc.tags) console.log(t);
+doc.get("nickname") !== undefined;
+```
+```cpp
+Document doc = User({{"name", "Asha"}, {"tags", Value::array({"a", "b"})}});
+for (auto &t : doc["tags"].elements()) std::cout << t.str() << "\n";
+bool hasNick = doc.has("nickname");
+```
+
+:: api id | doc.id() / doc._id()
+```sig
+std::string id() const      // _id as text
+Value _id() const           // _id as a Value (ObjectId, string, number ...)
+```
+```js
+doc.id;       // string
+doc._id;      // ObjectId
+```
+```cpp
+Document doc = User.create({{"name", "Asha"}});
+std::string id = doc.id();
+Value raw = doc._id();
+```
+
+:: h2 s-write
+Changing
+
+:: api set | doc.set(path, value) / doc.set(object)
+```sig
+Document &set(std::string_view path, const Value &value)
+Document &set(const Value &object)        // several fields at once
+```
+Changes a field (cast, setters and `trim` / `lowercase` applied) and marks it modified. A value that cannot be cast is reported by `validate()` / `save()`, not here. Returns the document, so `doc.set(...).set(...).save()` works.
+```js
+doc.name = "Asha K";
+doc.set({ age: 22, "address.city": "Kolkata" });
+await doc.save();
+```
+```cpp
+Document doc = User.create({{"name", "Asha"}, {"age", 21}});
+doc.set("name", "Asha K");
+doc.set({{"age", 22}, {"address.city", "Kolkata"}});
+doc.save();
+```
+
+:: api unset | doc.unset(path) / doc.push(path, item)
+```sig
+Document &unset(std::string_view path)
+Document &push(std::string_view arrayPath, const Value &item)
+```
+Remove a field / append to an array field.
+```js
+doc.nickname = undefined;
+doc.tags.push("pro");
+await doc.save();
+```
+```cpp
+Document doc = User.create({{"name", "Asha"}, {"tags", Value::array({"a"})}});
+doc.unset("nickname").push("tags", "pro").save();
+```
+
+:: api mut | doc.mut(path) / doc.markModified(path)
+```sig
+Value &mut(std::string_view path)        // reference for in-place edits; marks the path modified
+void markModified(std::string_view path)
+```
+For bigger edits inside a nested value (an array of objects, a `Mixed` field): `mut` gives a reference and marks the path as changed. If you change data some other way, call `markModified` so `save()` knows. (Mongoose needs `markModified` for `Mixed` fields too.)
+```js
+doc.settings.theme = "dark";
+doc.markModified("settings");
+await doc.save();
+```
+```cpp
+Document doc = User.create({{"name", "Asha"}, {"settings", {{"theme", "light"}}}});
+doc.mut("settings")["theme"] = "dark";
+doc.save();
+```
+
+:: api overwrite | doc.overwrite(object)
+```sig
+Document &overwrite(const Value &object)
+```
+Replaces all fields with new ones (keeps `_id`). Fields you leave out are removed on `save()`.
+```js
+doc.overwrite({ name: "Fresh start" });
+await doc.save();
+```
+```cpp
+Document doc = User.create({{"name", "Asha"}, {"age", 21}});
+doc.overwrite({{"name", "Fresh start"}}).save();
+```
+
+:: h2 s-state
+State and change tracking
+
+:: api isNew | doc.isNew() / isModified(path) / modifiedPaths()
+```sig
+bool isNew() const
+bool isModified(std::string_view path = "") const    // "" = anything modified?
+std::vector<std::string> modifiedPaths() const
+```
+`isNew()` is true until the first save. Use `isModified("password")` in a `pre("save")` hook to hash a password only when it changed.
+```js
+userSchema.pre("save", async function () {
+  if (this.isModified("password")) this.password = await argon2.hash(this.password);
+});
+```
+```cpp
+Schema s({{"email", String()}, {"password", String().select(false)}});
+s.pre("save", [](Document &doc) {
+    if (doc.isModified("password")) doc.set("password", express::hash::make(doc.get("password").str()));
+});
+```
+
+:: h2 s-persist
+Validating, saving, deleting
+
+:: api validate | doc.validate()
+```sig
+void validate()        // throws ValidationError
+```
+Checks the document against the schema without saving. `save()` does this automatically.
+```js
+try { await doc.validate(); } catch (e) { console.log(e.errors); }
+```
+```cpp
+Model Strict = model("DocValidate", Schema({{"email", String().required()}}));
+Document doc = Strict({{"name", "no email"}});
+try {
+    doc.validate();
+} catch (const ValidationError &e) {
+    std::cout << e.toJSON().toJson() << "\n";    // {"email":"Path `email` is required."}
+}
+```
+
+:: api save | doc.save() / co_await doc.saveAsync()
+```sig
+Document &save()
+Async<void> saveAsync()     // the document must stay alive until the co_await finishes
+```
+New document → insert. Existing document → updates only the changed paths. Runs the `validate` and `save` hooks, sets timestamps and the version key. With `optimisticConcurrency` in the schema, a save after somebody else changed the document throws `VersionError`.
+```js
+await doc.save();
+```
+```cpp check=coro
+auto doc = co_await User.findById(req.param("id")).execAsync();
+if (!doc) throw express::HttpError(404, "Not found");
+doc->set("lastSeen", Date::now());
+co_await doc->saveAsync();
+res.json(doc->toJSON());
+```
+
+:: api deleteOne | doc.deleteOne() / doc.updateOne(update)
+```sig
+void deleteOne()
+UpdateResult updateOne(const Value &update, UpdateOptions options = {})
+```
+Delete this document, or run an update on it directly (`Model.updateOne({_id: id}, update)`).
+```js
+await doc.deleteOne();
+await doc.updateOne({ $inc: { views: 1 } });
+```
+```cpp
+Document doc = User.create({{"name", "Temp"}});
+doc.updateOne({{"$inc", {{"views", 1}}}});
+doc.deleteOne();
+```
+
+:: api increment | doc.increment()
+```sig
+Document &increment()
+```
+The next `save()` also bumps the version key (`__v`), so concurrent saves of the old version can be detected.
+```js
+doc.increment();
+await doc.save();
+```
+```cpp
+Document doc = User.create({{"name", "Asha"}});
+doc.increment().save();
+```
+
+:: h2 s-populate
+Populate on a document
+
+:: api populate | doc.populate(path) / depopulate(path) / populated(path)
+```sig
+Document &populate(const std::string &path)
+Document &populate(const PopulateOptions &options)
+Document &depopulate(const std::string &path = "")   // back to ids ("" = all)
+bool populated(const std::string &path) const
+```
+Load referenced documents after you already have the document. Same options as on [queries](page:nevla-query#populate).
+```js
+await post.populate("author");
+post.populated("author");    // truthy
+post.depopulate("author");
+```
+```cpp check=none
+Document post = Post.findById("665f1a2b3c4d5e6f70819203").orFail();
+post.populate("author");
+bool yes = post.populated("author");
+post.depopulate("author");
+```
+
+:: h2 s-out
+Methods, comparison, output
+
+:: api call | doc.call(method, args)
+```sig
+Value call(const std::string &method, const Value &args = Value())
+```
+Calls an instance method defined with [schema.method()](page:nevla-schema#method).
+```js
+doc.greet("Namaste");
+```
+```cpp
+Schema s({{"name", String()}});
+s.method("greet", [](Document &d, const Value &g) { return Value(g.str() + ", " + d.get("name").str()); });
+Model U = model("DocCall", s);
+Document doc = U({{"name", "Asha"}});
+std::cout << doc.call("greet", "Namaste").str() << "\n";   // Namaste, Asha
+```
+
+:: api equals | doc.equals(other) / doc.modelName() / bool(doc)
+```sig
+bool equals(const Document &other) const    // same _id
+std::string modelName() const
+explicit operator bool() const              // false for a default-constructed Document
+```
+```js
+a.equals(b);  doc.constructor.modelName;
+```
+```cpp
+Document a = User.create({{"name", "A"}});
+Document b = User.findById(a.id()).orFail();
+bool same = a.equals(b);
+std::string m = a.modelName();
+```
+
+:: api toJSON | doc.toJSON() / toObject() / json() / data() / as<T>()
+```sig
+Value toJSON() const          // + virtuals / getters (schema options) + toJSON transform
+Value toObject() const        // the raw data
+std::string json(int indent = -1) const
+const Value &data() const
+template <class T> T as() const      // into a NEVLA_STRUCT struct
+```
+`toJSON()` is what you send to clients: it applies the schema's `toJSON` transform (for example removing the password). `toObject()` / `data()` are the raw stored data. `as<T>()` fills your own struct, see [Typed models](page:nevla-typed).
+```js
+res.json(doc);              // calls doc.toJSON()
+const raw = doc.toObject();
+```
+```cpp check=coro
+auto doc = co_await User.findById(req.param("id")).execAsync();
+if (!doc) throw express::HttpError(404, "Not found");
+res.json(doc->toJSON());
+```

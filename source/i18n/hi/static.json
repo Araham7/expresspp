@@ -1,0 +1,20 @@
+{
+ "title": "Static files: express::serveStatic()",
+ "nav": "Static files",
+ "summary": "Files का एक folder (HTML, CSS, JS, images) या built React / Vite app serve करें, caching headers, ETag, 304 जवाबों और path की चालों से बचाव के साथ। express.static() का C++ version।",
+ "intro": "`express.static(\"public\")` बन जाता है `express::serveStatic(\"public\")`। नाम सिर्फ़ इसलिए अलग है क्योंकि `static` C++ का reserved शब्द है (`express::static_` alias भी है)। बाकी सब वैसे ही चलता है जैसा आप जानते हैं।",
+ "serveStatic.d1": "Folder `root` से files serve करता है। `/css/site.css` की request `root/css/site.css` भेजती है। सिर्फ़ `GET` और `HEAD` संभाले जाते हैं; दूसरे methods और गायब files `next()` पर जाते हैं, इसलिए आपके routes चलते रहते हैं। Path उस folder के relative है जहाँ से आप server **start** करते हैं, source file के नहीं।",
+ "options.d1": "सारे options optional हैं। Braces के अंदर इन्हें इसी क्रम में लिखें (designated initializers का C++ नियम)।",
+ "options.n1": "`maxAge` **सेकंड** में है (Express milliseconds या `\"1d\"` लेता है)।",
+ "options.n2": "`dotfiles = \"ignore\"` `.env`, `.git` और दूसरी dot-files को ऐसे छिपाता है जैसे वे हैं ही नहीं। इसे ऐसे ही रहने दें।",
+ "options.n3": "`extensions = {\".html\"}` से `/about` `about.html` ढूँढ लेता है (Express: `{ extensions: [\"html\"] }`)।",
+ "s-spa": "React, Vue, Vite और दूसरी single-page apps",
+ "spaFallback.d1": "Single-page app में `/dashboard/settings` जैसे client-side routes होते हैं जो files नहीं हैं। `spaFallback` के साथ, जो अनजान path **browser** माँगता है (उसके `Accept` header में `html` हो), उसे `index.html` मिलता है, और app का router संभाल लेता है। API calls (JSON माँगने वाला `fetch`), गायब images और गायब scripts को फिर भी असली 404 / `next()` मिलता है। अपने API routes इस line से **पहले** रखें।",
+ "s-cache": "Caching",
+ "cache": "हर file को `ETag` और `Last-Modified` मिलता है। जब browser `If-None-Match` / `If-Modified-Since` के साथ दोबारा माँगे और file नहीं बदली, तो जवाब body के बिना `304 Not Modified` होता है। जिन files के नाम में content hash होता है (Vite और webpack `assets/` में यही बनाते हैं), उन्हें एक साल के लिए cache करें:",
+ "s-security": "Security",
+ "security.i1": "`..` segment `403` से मना होता है, इसलिए `/../../etc/passwd` कभी folder से बाहर नहीं जा सकता। Folder के बाहर point करने वाले symlinks भी मना हैं।",
+ "security.i2": "Path में NUL bytes `400` से मना होते हैं।",
+ "security.i3": "Dot-files default रूप से छिपी होती हैं।",
+ "security.i4": "सिर्फ़ `root` के अंदर की files भेजी जा सकती हैं। `root` को अपने project folder पर point न करें; अलग `public` folder इस्तेमाल करें।"
+}

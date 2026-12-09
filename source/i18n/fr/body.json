@@ -1,0 +1,22 @@
+{
+ "title": "Corps de requête : express::json() et limites de taille",
+ "nav": "Corps (json, limites)",
+ "summary": "express::json() (comme express.json()), bodyLimit() pour une route, le réglage \"body limit\" global au serveur et parseBytes(). Comment arrivent les corps JSON, de formulaire et bruts dans Express++.",
+ "intro": "Dans Express, un corps est invisible tant qu'un middleware d'analyse ne l'a pas lu : `express.json()`, `express.urlencoded()`, `express.text()`. Drogon lit et analyse déjà les corps **avant** que votre code ne s'exécute, donc dans Express++ :",
+ "where.r0c0": "Type de corps",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` fonctionne sans middleware",
+ "where.r2c0": "formulaire HTML (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "texte, XML, CSV, octets bruts",
+ "where.r4c0": "upload de fichiers (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "Alors pourquoi `express::json()` ? Il ajoute les **vérifications** qu'attendent les utilisateurs d'Express : un JSON invalide reçoit un `400` propre au lieu d'un corps null, un corps trop gros reçoit `413`, et avec `strict` seuls les objets et les tableaux sont acceptés.",
+ "json.d1": "Vérifie les corps de requête JSON. Les requêtes avec un autre type de contenu passent sans modification. JSON invalide → `400 {\"error\": \"Invalid JSON: ...\"}`. Plus grand que `limit` → `413 {\"error\": \"Payload Too Large\"}`. Avec `strict`, un corps comme `\"hello\"` ou `42` → 400.",
+ "bodyLimit.d1": "Rejette avec `413` les corps plus grands que `limit` pour une route ou un routeur. Utilisez-le pour garder la plupart des routes petites tandis qu'une route accepte davantage.",
+ "bodyLimitSetting.d1": "Le maximum **global au serveur**. Drogon refuse tout ce qui est plus grand avant que votre code ne s'exécute (1 Mo par défaut). `express::json({.limit})` et `bodyLimit()` ne peuvent que rendre la limite **plus petite** que celle-ci : augmentez donc d'abord ce réglage si vous acceptez de gros uploads.",
+ "parseBytes.d1": "Transforme une taille lisible en octets : `\"512\"` → 512, `\"100kb\"` → 102400, `\"1.5mb\"`, `\"2gb\"`. Les unités sont en base 1024, insensibles à la casse, et `k` / `m` / `g` fonctionnent aussi. Lève `std::invalid_argument` pour une valeur incohérente. Comme le paquet `bytes` dans Node.",
+ "s-forms": "Formulaires HTML",
+ "forms": "Un `<form method=\"post\">` HTML normal envoie `application/x-www-form-urlencoded`. Drogon l'analyse dans la même map que la query string, lisez donc les champs avec [req.query()](page:req#query) :"
+}

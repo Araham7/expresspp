@@ -1,0 +1,16 @@
+{
+ "title": "Cookies и подписанные cookies: express::cookieParser()",
+ "nav": "Cookies (cookie-parser)",
+ "summary": "Чтение cookies, подписанные (защищённые от подделки) cookies, ротация секретов и функции cookieSign / cookieUnsign. Подписи побайтово совместимы с cookie-parser из Node.",
+ "intro": "Обычным cookies в Express++ не нужен middleware: [req.cookie()](page:req#cookie) и [res.cookie()](page:res#cookie) работают сразу. `cookieParser` нужен для **подписанных** cookies: значений с подписью HMAC-SHA256, чтобы пользователь не мог поменять в браузере `uid=42` на `uid=1`. Формат тот же, что у `cookie-parser` / `cookie-signature` в Node, поэтому приложение на Node и приложение на Express++ с одним секретом могут читать cookies друг друга.",
+ "notSecret": "Подписанный cookie **не зашифрован**: пользователь может прочитать значение, но не изменить его. Не храните в cookies секреты. Для сессий входа используйте cookie `httpOnly` со случайным id сессии или [JWT](page:jwt).",
+ "cookieParser.d1": "Проверяет подписанные cookies в каждом запросе и включает `res.cookie(..., {.sign = true})`. После этого действительные подписанные cookies доступны в [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies) и удаляются из `req.cookies()` (как в Express). Храните секрет в `.env`.",
+ "rotation.d1": "Со списком новые cookies подписываются **первым** секретом, а принимаются cookies, подписанные **любым** из них. Чтобы сменить секрет, не разлогинив всех: поставьте новый первым, держите старый, пока старые cookies не истекут, затем удалите его.",
+ "cookieSign.d1": "Функции подписи сами по себе (в Node: `sign` и `unsign` из `cookie-signature`). `cookieSign(\"42\", s)` возвращает `\"42.<signature>\"`. `cookieUnsign` возвращает значение или `std::nullopt`, если подпись не совпадает. Сравнение выполняется за постоянное время. Используйте для подписанных значений в URL (ссылки отписки) или между сервисами.",
+ "s-format": "Что передаётся по сети",
+ "format": "Подписанный cookie хранится как `s:` + значение + `.` + HMAC-SHA256 в base64 (без дополнения `=`), закодированное для URL. Например `uid=s%3A42.Qx3f...`. Cookie, который начинается с `s:`, но имеет неверную подпись, тоже удаляется из `req.cookies()`, поэтому код никогда по ошибке не прочитает подделанное значение.",
+ "s-table": "Краткое сравнение",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (необязательный)"
+}

@@ -1,0 +1,304 @@
+title: Aggregation and formulas
+nav: Aggregation & formulas
+summary: The chainable aggregation builder (match, group with avg / sum / count ..., sort, project, lookup, unwind, populate), time buckets for charts, formula strings instead of $expr, raw pipelines, and explain() to check indexes.
+group: nevla
+repo: nevla
+check: main
+using: nevla
+nodelabel: Node.js · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+Aggregation answers questions about many documents at once: "average temperature per device per hour", "revenue per customer this month". MongoDB does it with a **pipeline** of stages. Nevla gives you a builder with short accumulators (`avg("value")`), automatic casting in `match()`, time buckets for charts, and **formula strings** so you write `"price * qty"` instead of `{$multiply: ["$price", "$qty"]}`.
+
+:: compare first
+```js
+const rows = await Reading.aggregate([
+  { $match: { device: new mongoose.Types.ObjectId(id), at: { $gte: new Date("2026-11-17") } } },
+  { $group: { _id: "$device", avgValue: { $avg: "$value" }, maxValue: { $max: "$value" }, count: { $sum: 1 } } },
+  { $sort: { avgValue: -1 } },
+  { $limit: 5 },
+]);
+```
+```cpp
+std::vector<Value> rows = Reading.aggregate()
+                              .match({{"device", "665f1a2b3c4d5e6f70819203"}, {"at", {{"$gte", "2026-11-17"}}}})
+                              .group("device", {avg("value"), max("value"), count()})
+                              .sort("-avgValue")
+                              .limit(5)
+                              .exec();
+```
+
+:: note casting
+In Mongoose, `aggregate()` does **not** cast: you must write `new ObjectId(id)` and `new Date(...)` yourself, a classic source of "my match returns nothing" bugs. Nevla's `match()` casts with the schema as long as the documents still have the schema's shape (before `group`, `project`, `addFields`, `replaceRoot` or a raw stage).
+
+:: h2 s-stages
+Stages
+
+:: api match | .match(filter)
+```sig
+Aggregate &match(const Value &filter)    // object or formula string
+```
+Filters documents (`$match`). Put it first so MongoDB can use an index. Accepts a [formula](#formulas): `.match("temp > 30 && room == 'lab'")`.
+```js
+Order.aggregate().match({ status: "paid", amount: { $gte: 100 } });
+```
+```cpp
+auto rows = Order.aggregate().match("status == 'paid' && amount >= 100").exec();
+```
+
+:: api group | .group(by, accumulators)
+```sig
+Aggregate &group(const std::string &by, std::vector<Accumulator> accumulators = {})
+```
+Groups documents (`$group`). `by` is `""` (everything in one group), one field (`"device"`), or several separated by spaces (`"device type"` → `_id: {device, type}`). Each accumulator adds an output field named after the operation and the field: `avg("value")` → `avgValue`, `count()` → `count`. Rename with `.as("name")`.
+```js
+Order.aggregate().group({ _id: "$customer", revenue: { $sum: "$amount" }, orders: { $sum: 1 } });
+```
+```cpp
+auto rows = Order.aggregate().group("customer", {sum("amount").as("revenue"), count().as("orders")}).exec();
+```
+
+:: api accumulators | sum avg min max first last push addToSet count stdDevPop accumulator
+```sig
+Accumulator sum(const std::string &field);     Accumulator avg(const std::string &field);
+Accumulator min(const std::string &field);     Accumulator max(const std::string &field);
+Accumulator first(const std::string &field);   Accumulator last(const std::string &field);
+Accumulator push(const std::string &field);    Accumulator addToSet(const std::string &field);
+Accumulator count();                           Accumulator stdDevPop(const std::string &field);
+Accumulator accumulator(const std::string &op, Value expr, std::string name);   // anything else
+Accumulator &as(std::string outputName);
+```
+The field may be a path (`"value"`, `"reading.temp"`) or a formula (`sum("price * qty").as("revenue")`; a formula needs `.as()`). `first` / `last` depend on the order, so `sort()` before grouping.
+```js
+await Order.aggregate([{ $group: { _id: null, total: { $sum: { $multiply: ["$price", "$qty"] } }, tags: { $addToSet: "$tag" } } }]);
+```
+```cpp
+auto rows = Order.aggregate()
+                .group("", {sum("price * qty").as("total"), addToSet("tag").as("tags"), stdDevPop("amount")})
+                .exec();
+```
+
+:: api sort | .sort(spec) / .limit(n) / .skip(n) / .sample(n) / .count(as)
+```sig
+Aggregate &sort(const Value &spec);   Aggregate &limit(int64_t n);   Aggregate &skip(int64_t n);
+Aggregate &sample(int64_t n);         // n random documents
+Aggregate &count(const std::string &as = "count");   // one document {count: n}
+```
+```js
+Product.aggregate().sort({ price: -1 }).limit(3);
+Product.aggregate().sample(5);
+```
+```cpp
+auto top3 = Product.aggregate().sort("-price").limit(3).exec();
+auto random5 = Product.aggregate().sample(5).exec();
+auto n = Product.aggregate().match("stock == 0").count("outOfStock").first();
+```
+
+:: api project | .project(spec) / .addFields(fields) / .addField(name, formula)
+```sig
+Aggregate &project(const Value &spec);                 // "name email -_id" or an object
+Aggregate &addFields(const Value &fields);
+Aggregate &addField(const std::string &name, const std::string &formula);
+```
+Shape the output. `addField` takes a formula, which is usually far easier to read than the expression object.
+```js
+Order.aggregate().addFields({ total: { $multiply: ["$price", "$qty", { $subtract: [1, "$discount"] }] } })
+  .project({ customer: 1, total: 1, _id: 0 });
+```
+```cpp
+auto rows = Order.aggregate()
+                .addField("total", "price * qty * (1 - discount)")
+                .project("customer total -_id")
+                .exec();
+```
+
+:: api unwind | .unwind(path, keepEmpty) / .replaceRoot(path)
+```sig
+Aggregate &unwind(const std::string &path, bool keepEmpty = false);   // "tags" or "$tags"
+Aggregate &replaceRoot(const std::string &path);                       // "$doc" or "doc"
+```
+`unwind` makes one document per array item (to group by tags, for example). `keepEmpty` keeps documents whose array is empty or missing. `replaceRoot` promotes a nested object to the top.
+```js
+Post.aggregate().unwind("$tags").group({ _id: "$tags", n: { $sum: 1 } });
+```
+```cpp
+auto tagCounts = Post.aggregate().unwind("tags").group("tags", {count()}).sort("-count").exec();
+```
+
+:: api lookup | .lookup(from, localField, foreignField, as) / .populate(path)
+```sig
+Aggregate &lookup(const std::string &from, const std::string &localField,
+                  const std::string &foreignField, const std::string &as);
+Aggregate &populate(const std::string &path);
+Aggregate &populate(const PopulateOptions &options);
+```
+Join another collection. `from` may be a model name (`"Author"`) or a collection name. `populate` uses the schema's `ref` / `virtualPopulate` instead, so you write less; it must come before `group` / `project`, and array references keep their order.
+```js
+Book.aggregate().lookup({ from: "authors", localField: "author", foreignField: "_id", as: "author" });
+```
+```cpp
+auto a = Book.aggregate().lookup("Author", "author", "_id", "author").unwind("author").exec();
+auto b = Book.aggregate().populate("author").match("year >= 2020").exec();
+```
+
+:: api stage | .stage(raw) / .options(o)
+```sig
+Aggregate &stage(const Value &rawStage);
+Aggregate &options(AggregateOptions o);
+struct AggregateOptions { bool allowDiskUse = false; int64_t maxTimeMS = 0; Value collation; Value hint; };
+```
+Any stage the builder has no method for (`$facet`, `$bucket`, `$setWindowFields` ...), and pipeline options. `allowDiskUse` lets big sorts and groups spill to disk.
+```js
+Order.aggregate([{ $facet: { paid: [{ $match: { status: "paid" } }], all: [{ $count: "n" }] } }]).allowDiskUse(true);
+```
+```cpp
+auto r = Order.aggregate()
+             .stage({{"$facet", {{"paid", Value::array({{{"$match", {{"status", "paid"}}}}})},
+                                 {"all", Value::array({{{"$count", "n"}}})}}}})
+             .options({.allowDiskUse = true})
+             .exec();
+```
+
+:: h2 s-run
+Running
+
+:: api exec | .exec() / .exec<T>() / .first() / .execAsync()
+```sig
+std::vector<Value> exec() const;
+template <class T> std::vector<T> exec() const;    // into NEVLA_STRUCT structs ("_id" -> member "id")
+std::optional<Value> first() const;                // adds $limit 1
+Async<std::vector<Value>> execAsync() const;
+```
+Results are plain `Value`s (aggregation output has no schema). `exec<T>()` fills your own struct, so the compiler checks the field names you use afterwards.
+```js
+const rows = await Order.aggregate([{ $group: { _id: "$customer", revenue: { $sum: "$amount" } } }]);
+```
+```cpp check=file
+#include <nevla/nevla.hpp>
+using namespace nevla;
+struct Revenue {
+    std::string id;     // the group key (_id)
+    double revenue = 0;
+};
+NEVLA_STRUCT(Revenue, id, revenue)
+
+int main() {
+    Model Order = model("Order", Schema({{"customer", String()}, {"amount", Number()}}));
+    std::vector<Revenue> rows = Order.aggregate().group("customer", {sum("amount").as("revenue")}).exec<Revenue>();
+    for (const auto &r : rows) std::cout << r.id << ": " << r.revenue << "\n";
+}
+```
+
+:: api raw | Model.aggregate(pipeline)
+```sig
+std::vector<Value> aggregate(const Value &pipeline) const     // raw stages; $match stages are cast too
+```
+Pass a whole pipeline as an array, written like the MongoDB documentation. Useful when you copy a pipeline from Compass or the docs.
+```js
+await Order.aggregate([{ $match: { status: "paid" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]);
+```
+```cpp
+auto rows = Order.aggregate(Value::array({
+    {{"$match", {{"status", "paid"}}}},
+    {{"$group", {{"_id", nullptr}, {"total", {{"$sum", "$amount"}}}}}},
+}));
+```
+
+:: api explain | .pipeline() / .toShell() / .explain() / .plan()
+```sig
+Value pipeline() const;        std::string toJson(int indent = 2) const;
+std::string toShell() const;   // db.orders.aggregate([...]) for mongosh
+Value explain() const;         // MongoDB's query plan
+std::string plan() const;      // "IXSCAN(device_1_at_-1)" or "COLLSCAN"
+```
+See exactly what will be sent, paste it into `mongosh`, and check whether an index is used. `COLLSCAN` means MongoDB reads the whole collection: add an index for the fields in your first `match`.
+```js
+const plan = await Reading.aggregate([{ $match: { device: "d1" } }]).explain();
+```
+```cpp check=none
+auto q = Reading.aggregate().match({{"device", "d1"}}).sort("-at").limit(10);
+std::cout << q.toShell() << "\n";
+std::cout << q.plan() << "\n";      // COLLSCAN -> schema.index({{"device", 1}, {"at", -1}})
+```
+
+:: h2 s-buckets
+Time buckets for charts
+
+:: api bucketByTime | .bucketByTime(dateField, every, accumulators, options)
+```sig
+Aggregate &bucketByTime(const std::string &dateField, const std::string &every,
+                        std::vector<Accumulator> accumulators = {}, BucketOptions o = {});
+struct BucketOptions {
+    std::string by;          // also split by these fields: "device" or "device room"
+    std::string timezone;    // "Asia/Kolkata": days start at local midnight
+    bool fillGaps = false;   // empty buckets (count / sum = 0) so the chart has no holes
+};
+```
+One row per time slot: the classic data for a line chart. `every` is `"30s"`, `"15m"`, `"1h"`, `"6h"`, `"1d"`, `"1w"`, `"1M"` (month), `"1q"` or `"1y"`. Rows are `{time, [by fields], accumulators...}` sorted by time. In Mongoose this is a `$dateTrunc` + `$group` + `$densify` pipeline you write by hand.
+```js
+await Reading.aggregate([
+  { $match: { at: { $gte: since } } },
+  { $group: { _id: { device: "$device", time: { $dateTrunc: { date: "$at", unit: "hour", timezone: "Asia/Kolkata" } } },
+              avgValue: { $avg: "$value" }, count: { $sum: 1 } } },
+  { $sort: { "_id.time": 1 } },
+]);
+```
+```cpp
+auto rows = Reading.aggregate()
+                .match("at >= date('2026-11-18')")
+                .bucketByTime("at", "1h", {avg("value"), count()},
+                              {.by = "device", .timezone = "Asia/Kolkata", .fillGaps = true})
+                .exec();
+```
+
+:: h2 s-reports
+One-line reports
+
+:: p reports
+For the most common questions you do not even need the builder: `countBy`, `sumBy`, `avgBy`, `stats` and `latestPerGroup` on the model. See [Models](page:nevla-model#reports).
+
+:: h2 formulas
+Formula strings
+
+:: p formulaIntro
+A formula is a small expression language that Nevla turns into MongoDB syntax. Use it in filters (`find`, `match`, `updateMany`, `deleteMany`, reports), in `addField` and in accumulators.
+
+:: table formulaLang
+| Part | Write |
+|---|---|
+| values | `12` `3.5` `1e3` `'text'` `"text"` `true` `false` `null` `[1, 2, 3]` `date('2026-11-17')` `now()` |
+| fields | `price` `address.city` `items.0.qty` (`$price` works too) |
+| math | `+ - * / %` and unary `-`; `concat(a, b, ...)` for strings |
+| compare | `== != < <= > >=` (`=` also means `==`), `x in [..]`, `x not in [..]` |
+| logic | `&& \|\| !` or the words `and` `or` `not` |
+| math functions | `abs ceil floor round(x, places) trunc sqrt pow(x, y) exp ln log10 log(x, base)` |
+| list functions | `min(a, b, ...) max(...) sum(...) avg(...) size(array)` |
+| text functions | `concat lower upper trim len substr(s, start, count)` |
+| conditions | `if(cond, a, b) ifNull(a, b) exists(field)` |
+| dates | `year month day hour minute second dayOfWeek (date, 'Asia/Kolkata')`, `dateDiff(start, end, 'day')` |
+| conversion | `toInt toDouble toString toDate toBool` |
+
+:: api expr | expr(formula) / formulaFilter(formula)
+```sig
+Value expr(std::string_view formula);            // -> aggregation expression
+Value formulaFilter(std::string_view formula);   // -> query filter
+class FormulaError : public Error { size_t column; };
+```
+The two translators, if you want to see or reuse the result. `formulaFilter` keeps simple `field op constant` parts as normal (index-friendly) conditions and uses `$expr` only where needed. A mistake throws `FormulaError` with the column and a caret under the problem.
+```js
+// the Mongo syntax you would write by hand:
+const total = { $multiply: ["$price", "$qty", { $subtract: [1, "$discount"] }] };
+const filter = { temp: { $gt: 30 }, room: "lab" };
+const fieldVsField = { $expr: { $gt: ["$used", "$limit"] } };
+```
+```cpp
+std::cout << expr("price * qty * (1 - discount)").toJson() << "\n";
+std::cout << formulaFilter("temp > 30 && room == 'lab'").toJson() << "\n";
+std::cout << formulaFilter("used > limit").toJson() << "\n";
+try {
+    formulaFilter("temp >> 30");
+} catch (const FormulaError &e) {
+    std::cout << e.what() << " (column " << e.column << ")\n";
+}
+```

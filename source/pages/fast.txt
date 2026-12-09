@@ -1,0 +1,226 @@
+title: Fast routes
+nav: Fast routes
+summary: app.fastGet() and friends answer a route before any middleware runs, at nearly pure Drogon speed. When to use them, what you give up, and every FastReq / FastRes method.
+group: core
+repo: expresspp
+check: fast
+
+:: p intro
+A normal Express++ route walks through the middleware chain: logger, cors, helmet, json, auth ... That is what makes Express convenient, and it costs a little time for every layer. A **fast route** is looked up first, in a hash table, and answered straight away. Use it for the few endpoints that get the most traffic: health checks, sensor data ingestion, a hot public JSON endpoint.
+
+:: table perf num
+These numbers come from [the benchmark](page:performance) (requests per second, 2 CPU cores, higher is better):
+| Endpoint | pure Drogon | Express++ normal route | Express++ fast route |
+|---|---|---|---|
+| plain text | 162k | 98k | 154k |
+| JSON | 73k | 65k | 92k |
+| `/users/:id` | 50k | 44k | 51k |
+
+:: warn skip
+**No middleware runs for a fast route**: no helmet, cors, logger, json(), auth, rateLimit, cookieParser. If the endpoint needs one of them, either do that check inside the handler or keep it a normal route. Node has nothing like this; the closest is putting a route **before** `app.use(...)` lines in Express.
+
+:: h2 s-add
+Adding fast routes
+
+:: api fastGet | app.fastGet / fastPost / fastPut / fastPatch / fastDelete / fast
+```sig
+template <class F> App &fastGet(const std::string &path, F handler)
+template <class F> App &fastPost(const std::string &path, F handler)
+template <class F> App &fastPut(const std::string &path, F handler)
+template <class F> App &fastPatch(const std::string &path, F handler)
+template <class F> App &fastDelete(const std::string &path, F handler)
+template <class F> App &fast(const std::string &method, const std::string &path, F handler)
+// handler: void(express::FastReq, express::FastRes)  or  express::Task<>(express::FastReq, express::FastRes)
+```
+Registers a fast route. Paths are either exact (`"/health"`) or have `:params` (`"/sensors/:id"`). Optional params, regex constraints, `*` and `std::regex` are not allowed here (that would make the lookup slow again) and throw `std::invalid_argument` when you register them. A `HEAD` request uses the `GET` route.
+- Fast routes are only on the `App`, not on a `Router`.
+- The handler may be a coroutine (`-> express::Task<>`) to `co_await` a database query.
+```js
+// Express: the closest thing is a route registered before the middleware
+app.get("/health", (req, res) => res.send("ok"));
+app.use(helmet());
+app.use(express.json());
+```
+```cpp check=app
+app.fastGet("/health", [](express::FastReq, express::FastRes res) { res.send("ok"); });
+
+app.fastPost("/sensors/:id", [](express::FastReq req, express::FastRes res) {
+    const express::Json &body = req.json();
+    if (!body.isMember("value")) throw express::HttpError(400, "value is required");
+    res.status(201).json(express::obj("sensor", req.param("id"), "value", body["value"]));
+});
+
+app.fastGet("/stats", [](express::FastReq, express::FastRes res) -> express::Task<> {
+    int64_t n = co_await Reading.countDocumentsAsync();
+    res.json(express::obj("readings", n));
+});
+
+app.use(express::helmet());      // does NOT run for the three routes above
+```
+
+:: h2 s-req
+FastReq
+
+:: p reqIntro
+A small, cheap request object. Same method names as [Req](page:req), only the most common ones.
+
+:: api req-method | req.method() / req.path()
+```sig
+std::string method() const
+const std::string &path() const
+```
+The HTTP method and the path (without query string).
+```js
+console.log(req.method, req.path);
+```
+```cpp
+std::cout << req.method() << " " << req.path() << "\n";
+```
+
+:: api req-param | req.param(name, def = "")
+```sig
+std::string param(const std::string &name, const std::string &def = "") const
+```
+A `:param` from the path, URL-decoded.
+```js
+req.params.id
+```
+```cpp
+std::string id = req.param("id");
+```
+
+:: api req-query | req.query(name, def = "")
+```sig
+std::string query(const std::string &name, const std::string &def = "") const
+```
+A query string (or urlencoded form) value with a default.
+```js
+const limit = req.query.limit ?? "10";
+```
+```cpp
+std::string limit = req.query("limit", "10");
+```
+
+:: api req-header | req.header(name)
+```sig
+const std::string &header(const std::string &name) const
+```
+A request header (case-insensitive name), `""` if missing. Use it to check an API key yourself, since no auth middleware runs.
+```js
+if (req.get("x-api-key") !== process.env.INGEST_KEY) return res.sendStatus(401);
+```
+```cpp
+if (req.header("x-api-key") != express::env::get("INGEST_KEY")) return res.sendStatus(401);
+```
+
+:: api req-body | req.body() / req.json()
+```sig
+std::string body() const
+const express::Json &json() const      // null if the body is not JSON
+```
+The raw body, or the body parsed as JSON (a null value when it is not JSON). There is no `express::json()` check here, so test it yourself.
+```js
+if (typeof req.body !== "object") return res.status(400).json({ error: "JSON expected" });
+```
+```cpp
+if (!req.json().isObject()) return res.status(400).json(express::obj("error", "JSON expected"));
+```
+
+:: api req-raw | req.raw()
+```sig
+const drogon::HttpRequestPtr &raw() const
+```
+The underlying Drogon request, for everything else (cookies, peer address ...).
+```js
+req.socket.remoteAddress
+```
+```cpp
+std::string ip = req.raw()->peerAddr().toIp();
+```
+
+:: h2 s-res
+FastRes
+
+:: p resIntro
+The response. It works like [Res](page:res): set status and headers, then send once. It can be sent from any thread.
+
+:: api res-status | res.status(code) / res.set(name, value) / res.type(type)
+```sig
+FastRes &status(int code)
+FastRes &set(const std::string &name, const std::string &value)
+FastRes &type(const std::string &t)   // "json" | "text" | "html" | any MIME type
+```
+Prepare the response. All three return `res` for chaining.
+```js
+res.status(202).set("X-Queue", "ingest").type("text");
+```
+```cpp
+res.status(202).set("X-Queue", "ingest").type("text").send("queued");
+```
+
+:: api res-json | res.json(value) / res.send(text)
+```sig
+void json(const express::Json &v)
+void send(std::string body)       // text/html unless type() was set
+```
+Send JSON or text, the same as on `Res`.
+```js
+res.json({ ok: true });
+```
+```cpp
+res.json(express::obj("ok", true));
+```
+
+:: api res-sendStatus | res.sendStatus(code) / res.end()
+```sig
+void sendStatus(int code)
+void end()
+```
+Send just a status (with its standard text), or end with the current status and no body.
+```js
+res.sendStatus(204);
+```
+```cpp
+res.sendStatus(204);
+```
+
+:: api res-sendRaw | res.sendRaw(response)
+```sig
+void sendRaw(const drogon::HttpResponsePtr &resp)
+```
+Send a response you built with Drogon.
+```js
+res.writeHead(200).end("raw");
+```
+```cpp
+auto r = drogon::HttpResponse::newHttpResponse();
+r->setBody("raw");
+res.sendRaw(r);
+```
+
+:: api res-sent | res.statusCode() / res.sent() / res.fail(err)
+```sig
+int statusCode() const
+bool sent() const
+void fail(std::exception_ptr err)
+```
+`statusCode()` and `sent()` work like on `Res`. `fail(err)` turns an exception into an error response yourself (an `HttpError` keeps its status, anything else is 500), which is what happens automatically when the handler throws.
+```js
+if (!res.headersSent) res.status(500).end();
+```
+```cpp
+try {
+    throw std::runtime_error("sensor offline");
+} catch (...) {
+    res.fail(std::current_exception());
+}
+```
+
+:: h2 s-rules
+Rules and safety nets
+
+:: list rules
+- Throwing `express::HttpError(400, "...")` answers `400 {"error": "..."}`. Any other exception answers 500 (the message is hidden when `NODE_ENV=production`).
+- A `FastRes` that is dropped without sending answers `500 {"error": "No response"}`, so a request never hangs forever.
+- Fast routes are checked **before** normal routes. If a fast route and a normal route have the same path, the fast one wins.
+- Measure before you switch: most endpoints are slow because of the database, not the router. See [Performance](page:performance).

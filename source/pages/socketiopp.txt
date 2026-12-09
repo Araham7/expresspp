@@ -1,0 +1,333 @@
+title: socketiopp: real-time with Socket.IO
+nav: socketiopp (socket.io)
+summary: A Socket.IO v5 server in C++ that the official socket.io-client (browser, React, React Native, Node, Python) connects to directly. Events, acknowledgements, rooms, broadcasting, namespaces, auth middleware and per-socket data, each next to its socket.io version.
+group: packages
+repo: socketiopp
+check: socket
+nodelabel: Node.js · socket.io
+cpplabel: C++ · socketiopp
+
+:: p intro
+`socketiopp` speaks the real Socket.IO protocol (v5 / Engine.IO v4) over WebSocket. You keep your existing frontend code with `socket.io-client`; only the server changes. It runs inside the same process as your Express++ app, on the same port.
+
+:: note websocketOnly
+Only the WebSocket transport is supported (not HTTP long-polling), so connect with `transports: ["websocket"]` on the client. All modern browsers and apps support WebSocket. Binary packets are not supported yet; send JSON (or base64 text).
+
+:: compare first
+```js
+const { Server } = require("socket.io");
+const io = new Server(httpServer);
+io.on("connection", (socket) => {
+  socket.emit("welcome", { id: socket.id });
+  socket.on("chat", (msg) => socket.broadcast.emit("chat", msg));
+});
+```
+```cpp check=main
+socketio::Server io;
+io.on("connection", [](socketio::Socket socket) {
+    socket.emit("welcome", socketio::obj("id", socket.id()));
+    socket.on("chat", [socket](const socketio::Json &msg) { socket.broadcast().emit("chat", msg); });
+});
+io.attach();               // then app.listen(3000) as usual
+```
+```js label=@client
+// browser / React
+import { io } from "socket.io-client";
+const socket = io("http://localhost:3000", { transports: ["websocket"], auth: { token } });
+socket.on("welcome", (d) => console.log("my id", d.id));
+socket.emit("chat", { text: "hi" });
+```
+
+:: code cmake
+```cmake
+find_package(socketiopp CONFIG REQUIRED)
+target_link_libraries(server PRIVATE socketiopp::socketiopp)
+```
+
+:: h2 s-server
+The server
+
+:: api Server | socketio::Server(options) / io.attach()
+```sig
+explicit Server(ServerOptions o = {});
+void attach();                 // register with Drogon: call before app.listen() / drogon::app().run()
+void close();                  // disconnect everybody
+size_t engineCount() const;    // open WebSocket connections
+const ServerOptions &options() const;
+
+struct ServerOptions {
+    std::string path = "/socket.io/";
+    long pingIntervalMs = 25000, pingTimeoutMs = 20000;
+    size_t maxPayload = 1000000;            // bytes per message
+    std::vector<std::string> allowOrigins;  // empty = any Origin
+};
+```
+Create one server, add handlers, call `attach()` before the HTTP server starts. With Express++ it shares the port: `app.listen(3000)` serves both HTTP and Socket.IO.
+- Set `allowOrigins` in production (like socket.io's `cors.origin`): other websites cannot connect then.
+```js
+const io = new Server(server, { path: "/socket.io/", pingInterval: 25000, maxHttpBufferSize: 1e6,
+                                cors: { origin: ["https://shop.example.com"] } });
+```
+```cpp check=main
+express::App app;
+socketio::Server io({.path = "/socket.io/", .pingIntervalMs = 25000, .maxPayload = 1000000,
+                     .allowOrigins = {"https://shop.example.com"}});
+io.on("connection", [](socketio::Socket s) { s.emit("hello", "world"); });
+io.attach();
+app.listen(3000);
+```
+
+:: api ioOn | io.on("connection", fn)
+```sig
+Namespace &on(const std::string &event, std::function<void(Socket)> fn);   // "connection" or "connect"
+```
+Runs for every new client. Register the client's event handlers inside it.
+```js
+io.on("connection", (socket) => console.log("connected", socket.id));
+```
+```cpp check=main
+socketio::Server io;
+io.on("connection", [](socketio::Socket s) { std::cout << "connected " << s.id() << "\n"; });
+```
+
+:: api use | io.use(fn) / next.fail(message, data)
+```sig
+Namespace &use(std::function<void(Socket, Next)> mw);
+void Next::operator()() const;
+void Next::fail(const std::string &message, const Json &data = Json()) const;
+```
+Middleware that runs before `connection`: the place for authentication. Call `next()` to accept, `next.fail("reason")` to refuse; the client then gets a `connect_error` with that message. The handshake (auth, query, headers, address) is available.
+```js
+io.use((socket, next) => {
+  try {
+    socket.data.user = jwt.verify(socket.handshake.auth.token, secret);
+    next();
+  } catch {
+    next(new Error("unauthorized"));
+  }
+});
+```
+```cpp check=main
+socketio::Server io;
+io.use([](socketio::Socket s, socketio::Next next) {
+    try {
+        express::Json user = express::jwt::verify(s.handshake().auth["token"].asString(), secret);
+        s.data()["user"] = user;
+        next();
+    } catch (const std::exception &) {
+        next.fail("unauthorized");
+    }
+});
+```
+
+:: h2 s-socket
+A socket (one client)
+
+:: api socketInfo | socket.id() / handshake() / data() / rooms() / connected() / nsp()
+```sig
+const std::string &id() const;
+const Handshake &handshake() const;   // {auth, query, headers, address, url, issued}
+socketio::Json &data() const;         // your own per-socket data
+std::set<std::string> rooms() const;  // includes its own id
+bool connected() const;  std::string nsp() const;
+```
+Information about the client. `data()` is where you keep things like the logged-in user for later events (socket.io's `socket.data`).
+```js
+socket.id; socket.handshake.auth.token; socket.handshake.query.room; socket.handshake.address;
+socket.data.user = user; socket.rooms;
+```
+```cpp
+std::string token = socket.handshake().auth["token"].asString();
+std::string room = socket.handshake().query["room"].asString();
+std::string ip = socket.handshake().address;
+socket.data()["joinedAt"] = 1732000000;
+for (const auto &r : socket.rooms()) std::cout << r << "\n";
+```
+
+:: api on | socket.on(event, fn)
+```sig
+template <class F> const Socket &on(const std::string &event, F fn) const;
+// fn: void()  |  void(const Json &data)  |  void(const Json &data, Ack ack)  |  any of them returning socketio::Task<>
+const Socket &onArgs(const std::string &event, std::function<void(const Json &args, Ack ack)> fn) const;
+const Socket &onAny(std::function<void(const std::string &event, const Json &args)> fn) const;
+const Socket &off(const std::string &event) const;
+```
+Handle an event from this client. `data` is the first argument the client sent (null if none); use `onArgs` to get all arguments as an array. `"disconnect"` is called with the reason when the client leaves. Handlers run on the connection's IO thread; make them coroutines (`-> socketio::Task<>`) to `co_await` a database or HTTP call.
+```js
+socket.on("chat", (msg) => console.log(msg.text));
+socket.on("move", (x, y) => {});
+socket.onAny((event, ...args) => console.log(event, args));
+socket.on("disconnect", (reason) => console.log("left:", reason));
+```
+```cpp
+socket.on("chat", [](const socketio::Json &msg) { std::cout << msg["text"].asString() << "\n"; });
+socket.onArgs("move", [](const socketio::Json &args, socketio::Ack) { std::cout << args[0] << "," << args[1] << "\n"; });
+socket.onAny([](const std::string &event, const socketio::Json &args) { std::cout << event << "\n"; });
+socket.on("disconnect", [](const socketio::Json &reason) { std::cout << "left: " << reason.asString() << "\n"; });
+socket.on("save", [](const socketio::Json &doc) -> socketio::Task<> {
+    co_await Post.createAsync(nevla::Value::parse(socketio::Json(doc).toStyledString()));
+});
+```
+
+:: api ack | Acknowledgements: Ack
+```sig
+class Ack {
+    template <class... A> void operator()(A &&...args) const;   // reply once
+    explicit operator bool() const;                              // did the client ask for a reply?
+};
+```
+When the client emits with a callback (`socket.emit("sum", [1, 2], (r) => ...)`), your handler gets an `Ack`; call it with the reply. Calling it twice does nothing.
+```js
+// client: socket.emit("sum", [1, 2], (result) => console.log(result));   // 3
+socket.on("sum", (nums, ack) => ack(nums[0] + nums[1]));
+```
+```cpp
+socket.on("sum", [](const socketio::Json &nums, socketio::Ack ack) {
+    if (ack) ack(nums[0].asInt() + nums[1].asInt());
+});
+```
+
+:: api emit | socket.emit(event, args...) / emitWithAck(...)
+```sig
+template <class... A> void emit(const std::string &event, A &&...args) const;
+void emitWithAck(const std::string &event, const Json &data,
+                 std::function<void(const Json &replyArgs, bool timedOut)> cb, long timeoutMs = 10000) const;
+```
+Send an event to this one client, with any number of arguments (strings, numbers, `bool`, JSON). `emitWithAck` waits for the client's callback reply (or times out).
+```js
+socket.emit("score", 42, { level: 3 });
+const reply = await socket.timeout(5000).emitWithAck("ping", { t: Date.now() });
+```
+```cpp
+socket.emit("score", 42, socketio::obj("level", 3));
+socket.emitWithAck("ping", socketio::obj("t", 1), [](const socketio::Json &reply, bool timedOut) {
+    if (!timedOut) std::cout << "pong " << reply << "\n";
+}, 5000);
+```
+
+:: api disconnect | socket.disconnect(close)
+```sig
+void disconnect(bool close = false) const
+```
+Disconnect this client from the namespace; `close = true` also closes the WebSocket.
+```js
+socket.disconnect(true);
+```
+```cpp
+socket.disconnect(true);
+```
+
+:: h2 s-rooms
+Rooms and broadcasting
+
+:: api join | socket.join(room) / socket.leave(room)
+```sig
+void join(const std::string &room) const;
+void leave(const std::string &room) const;
+```
+Rooms are named groups of sockets: a chat room, a device's dashboard, all sockets of one user (`"user:" + id`). A socket can be in many rooms. Rooms are left automatically on disconnect.
+```js
+socket.join(`room-${socket.handshake.query.room}`);
+socket.leave("lobby");
+```
+```cpp
+socket.join("room-" + socket.handshake().query["room"].asString());
+socket.leave("lobby");
+```
+
+:: api broadcast | socket.to(room) / socket.broadcast() / io.to(room) / io.except(room) / io.emit
+```sig
+Broadcast Socket::to(const std::string &room) const;    // room, without this socket
+Broadcast Socket::broadcast() const;                    // everyone in the namespace except this socket
+Broadcast Namespace::to(const std::string &room) const; // room, everyone
+Broadcast Namespace::except(const std::string &room) const;
+template <class... A> void Namespace::emit(const std::string &event, A &&...args) const;   // everyone
+// Broadcast: .to(room) .in(room) .except(room) .emit(event, args...)
+```
+Send to many sockets at once. Chain `to` / `except` to combine rooms. `io.emit` (from anywhere, for example after a database change or from an HTTP route) reaches every connected client.
+```js
+socket.to("lobby").emit("chat", msg);            // lobby, not me
+socket.broadcast.emit("joined", socket.id);      // everyone but me
+io.to("room-1").to("room-2").except("muted").emit("news", data);
+io.emit("maintenance", { in: 5 });
+```
+```cpp
+socketio::Server io;
+io.on("connection", [&io](socketio::Socket socket) {
+    socket.on("chat", [socket](const socketio::Json &msg) { socket.to("lobby").emit("chat", msg); });
+    socket.broadcast().emit("joined", socket.id());
+});
+io.to("room-1").to("room-2").except("muted").emit("news", socketio::obj("title", "Hi"));
+io.emit("maintenance", socketio::obj("in", 5));
+```
+
+:: api fetch | sockets() / socketsJoin / socketsLeave / disconnectSockets / size()
+```sig
+std::vector<Socket> Broadcast::sockets() const;        // fetchSockets()
+void Broadcast::socketsJoin(const std::string &room) const;
+void Broadcast::socketsLeave(const std::string &room) const;
+void Broadcast::disconnectSockets() const;
+size_t size() const;
+```
+Act on a whole group: who is online in a room, move everyone into another room, kick a room.
+```js
+const sockets = await io.in("room-1").fetchSockets();
+io.in("room-1").socketsJoin("archive");
+io.in("banned").disconnectSockets(true);
+```
+```cpp
+socketio::Server io;
+std::vector<socketio::Socket> online = io.in("room-1").sockets();
+io.in("room-1").socketsJoin("archive");
+io.in("banned").disconnectSockets();
+size_t n = io.to("room-1").size();
+```
+
+:: h2 s-nsp
+Namespaces
+
+:: api of | io.of(name)
+```sig
+Namespace of(const std::string &name);   // "/admin"
+```
+Separate channels on one connection, each with its own middleware, handlers and rooms. The client connects with `io("http://host/admin")`.
+```js
+const admin = io.of("/admin");
+admin.use(requireAdmin);
+admin.on("connection", (socket) => socket.emit("stats", getStats()));
+```
+```cpp check=main
+socketio::Server io;
+auto admin = io.of("/admin");
+admin.use([](socketio::Socket s, socketio::Next next) {
+    if (s.handshake().auth["role"].asString() != "admin") return next.fail("forbidden");
+    next();
+});
+admin.on("connection", [](socketio::Socket s) { s.emit("stats", socketio::obj("users", 42)); });
+```
+
+:: h2 s-http
+Emitting from HTTP routes
+
+:: p fromHttp
+Keep the `Server` reachable (a global, or captured by reference) and emit from any route, job or change stream. It is safe from any thread.
+
+```js
+app.post("/orders", async (req, res) => {
+  const order = await Order.create(req.body);
+  io.to(`user:${order.user}`).emit("order:new", order);
+  res.status(201).json(order);
+});
+```
+```cpp check=main
+express::App app;
+socketio::Server io;
+io.on("connection", [](socketio::Socket s) { s.join("user:" + s.handshake().query["user"].asString()); });
+app.post("/orders", [&io](express::Req req, express::Res res) {
+    express::Json order = req.json();
+    io.to("user:" + order["user"].asString()).emit("order:new", order);
+    res.status(201).json(order);
+});
+io.attach();
+app.listen(3000);
+```

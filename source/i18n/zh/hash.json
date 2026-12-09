@@ -1,0 +1,21 @@
+{
+ "title": "密码哈希：express::hash",
+ "nav": "密码（argon2 / bcrypt）",
+ "summary": "用 argon2id（当今最佳实践）安全存储密码，验证 Node 应用遗留的 bcrypt 哈希，并在登录时升级它们。异步版本永远不会阻塞服务器。",
+ "intro": "永远不要存储密码本身，也不要存它的普通 `sha256`：这些几秒钟就能被破解。密码哈希函数是 **故意** 设计得很慢的，并会添加随机盐。`express::hash` 默认使用 **argon2id**（libsodium），也能理解 **bcrypt**。哈希是标准字符串，与 Node 的 `argon2` 和 `bcrypt` / `bcryptjs` 包写出的完全相同，所以现有 Node 应用的用户可以用旧密码登录 C++ 应用。",
+ "async": "按设计，哈希大约需要 50 到 100 ms。在请求处理函数中始终用 `co_await` 配合 `...Async` 版本：它们在工作线程池上运行，让 IO 线程继续处理其他请求。阻塞版本用于脚本、测试和命令行工具。",
+ "s-async": "在处理函数中（异步）",
+ "makeAsync.d1": "在工作线程池上用 argon2id 哈希密码。结果形如 `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>`：算法、参数和盐都包含在内，所以你只需要存储这一个字符串。",
+ "verifyAsync.d1": "密码与存储的哈希匹配时为 `true`。适用于 argon2id、argon2i **和** bcrypt 哈希。损坏或未知的哈希返回 `false`（不抛异常）。比较是常量时间的。",
+ "bcryptAsync.d1": "生成 **bcrypt** 哈希（`$2b$10$...`）。只用于与需要 bcrypt 的系统兼容；新代码请使用 `makeAsync`（argon2id）。bcrypt 只看密码的前 72 个字节。",
+ "s-sync": "阻塞版本（脚本和测试）",
+ "make.d1": "与上面相同，但会阻塞调用线程。在 `main()`、种子脚本、CLI 工具或单元测试中可以使用。",
+ "s-upgrade": "参数与升级旧哈希",
+ "options.d1": "默认值遵循当前的推荐。更多内存和更多迭代让破解更难，但也让每次登录更慢。在你的服务器上测量：每次哈希以 50 到 250 ms 为目标。修改参数后旧哈希依然可用，因为每个哈希都保存了自己的参数。",
+ "needsRehash.d1": "对于 bcrypt 哈希以及参数弱于 `o` 的 argon2 哈希，`needsRehash` 为 `true`。用户登录时你知道明文密码，这正是用新哈希替换旧哈希的时机：用户在不知不觉中迁移到 argon2id。",
+ "s-tips": "良好实践",
+ "tips.i1": "对“未知邮箱”和“密码错误”给出相同的错误（`Wrong email or password`），这样攻击者无法得知哪些邮箱已注册。",
+ "tips.i2": "用 [rateLimit](page:rate-limit#skipSuccessful) 保护登录路由。",
+ "tips.i3": "在 [schema](page:nevla-schema) 中把密码字段标记为 `select(false)`，这样它永远不会意外发送给客户端，只在登录时用 `.select(\"+password\")` 请求它。",
+ "tips.i4": "注册时用 [validate](page:validate) 检查密码长度（`v::string().min(8).max(128)`）：非常长的输入会让哈希变慢。"
+}

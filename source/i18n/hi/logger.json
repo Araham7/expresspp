@@ -1,0 +1,21 @@
+{
+ "title": "Request logging: express::logger()",
+ "nav": "Logger (morgan)",
+ "summary": "हर request की एक line method, URL, status और समय के साथ, morgan package जैसी। तैयार formats, tokens से अपना format, requests skip करना और lines अपने log में भेजना।",
+ "intro": "`morgan(\"dev\")` बन जाता है `express::logger(\"dev\")`। Line तब लिखी जाती है जब response **भेजा** जाता है, इसलिए status और समय असली होते हैं, coroutines और दूसरे threads से भेजे गए responses के लिए भी।",
+ "logger.d1": "इसे **सबसे पहले** जोड़ें, ताकि यह हर request देखे, उन्हें भी जिन्हें बाद का middleware मना कर दे।",
+ "s-formats": "तैयार formats",
+ "formats.r0c0": "नाम",
+ "formats.r0c1": "Output",
+ "formats.r1c1": "`GET /users/42 200 1.234 ms - 57` (terminal में रंगीन status: हरा 2xx, cyan 3xx, पीला 4xx, लाल 5xx)",
+ "formats.r4c1": "Apache common log format",
+ "formats.r5c1": "Apache combined log format (common + referrer + user agent): जो Nginx लिखता है और log tools समझते हैं",
+ "s-custom": "अपना format",
+ "tokens.d1": "जो text token नहीं है वह वैसे ही copy होता है। `:req[x-request-id]` एक request header print करता है (न हो तो `-`)। `:res[content-length]` body का size bytes में है। `:url` में query string शामिल है। `:remote-addr` [req.ip()](page:req#ip) इस्तेमाल करता है, इसलिए \"trust proxy\" मानता है।",
+ "tokens.n1": "बाकी `:res[...]` headers `-` print करते हैं। Function tokens (`morgan.token(...)`) नहीं हैं; कुछ खास चाहिए तो `onFinish` (नीचे) इस्तेमाल करें।",
+ "s-options": "Options",
+ "skip.d1": "किसी request को log से बाहर रखने के लिए `true` लौटाएँ। `info` में आखिरी `status`, `bytes` और `ms` होते हैं। आम इस्तेमाल: सिर्फ़ errors log करना, या health checks छिपाना।",
+ "sink.d1": "हर line कहाँ जाए। Default terminal (stdout) है। अपने sink के साथ `dev` के रंग बंद हो जाते हैं, ताकि files साफ़ रहें। Sink IO threads से call होता है, इसलिए उसे thread-safe बनाएँ (example mutex इस्तेमाल करता है)।",
+ "s-own": "Requests खुद नापना",
+ "own": "Logger [res.onFinish()](page:res#onFinish) पर बना है। Metrics के लिए इसे सीधे इस्तेमाल करें (Prometheus counters, धीमी request के alerts)।"
+}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr" data-lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Типизированные модели: ваши собственные структуры · Express++</title>
+<meta name="description" content="Связывайте собственные структуры C++ с документами через NEVLA_STRUCT и используйте TypedModel&lt;T&gt;, чтобы имена полей и типы значений в запросах и обновлениях проверял компилятор. Ответ C++ на TypeScri">
+<meta property="og:title" content="Типизированные модели: ваши собственные структуры · Express++">
+<meta property="og:description" content="Связывайте собственные структуры C++ с документами через NEVLA_STRUCT и используйте TypedModel&lt;T&gt;, чтобы имена полей и типы значений в запросах и обновлениях проверял компилятор. Ответ C++ на TypeScri">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/nevla-typed.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/nevla-typed.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/nevla-typed.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/nevla-typed.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/nevla-typed.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/nevla-typed.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/nevla-typed.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/nevla-typed.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/nevla-typed.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/nevla-typed.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/nevla-typed.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/nevla-typed.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/nevla-typed.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержимому</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Меню</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Поиск</label>
+    <input id="q" type="search" placeholder="Поиск по документации  ( / )" autocomplete="off" data-empty="Ничего не найдено">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Язык</label>
+  <select id="lang" class="lang"><option value="../en/nevla-typed.html" lang="en">English</option><option value="../hinglish/nevla-typed.html" lang="hi-Latn">Hinglish</option><option value="../hi/nevla-typed.html" lang="hi">हिन्दी</option><option value="../bn/nevla-typed.html" lang="bn">বাংলা</option><option value="../zh/nevla-typed.html" lang="zh-Hans">中文 (简体)</option><option value="../es/nevla-typed.html" lang="es">Español</option><option value="../ar/nevla-typed.html" lang="ar">العربية</option><option value="../fr/nevla-typed.html" lang="fr">Français</option><option value="../pt/nevla-typed.html" lang="pt-BR">Português</option><option value="../ru/nevla-typed.html" selected lang="ru">Русский</option><option value="../ja/nevla-typed.html" lang="ja">日本語</option><option value="../id/nevla-typed.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Светлая / тёмная тема" title="Светлая / тёмная тема"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Документация"><p class="nav-group">Обучение</p><ul><li><a href="index.html">Главная</a></li><li><a href="getting-started.html">Быстрый старт</a></li><li><a href="cpp-for-js.html">C++ для JS-разработчиков</a></li><li><a href="tutorial.html">Учебник: REST API</a></li><li><a href="concepts.html">Как это работает</a></li><li><a href="project-structure.html">Структура проекта</a></li><li><a href="testing.html">Тесты</a></li><li><a href="deployment.html">Развёртывание</a></li><li><a href="migrate.html">Шпаргалка по миграции</a></li></ul><p class="nav-group">Инструменты</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Ядро Express++</p><ul><li><a href="app.html">Приложение (app)</a></li><li><a href="routing.html">Маршрутизация (Router)</a></li><li><a href="req.html">Запрос (req)</a></li><li><a href="res.html">Ответ (res)</a></li><li><a href="errors.html">Ошибки</a></li><li><a href="fast.html">Быстрые маршруты</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Тело (json, лимиты)</a></li><li><a href="static.html">Статические файлы</a></li><li><a href="logger.html">Логгер (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Ограничение частоты</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Загрузка файлов (multer)</a></li><li><a href="validate.html">Валидация (joi / zod)</a></li><li><a href="views.html">Шаблоны (views)</a></li></ul><p class="nav-group">Безопасность и утилиты</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Пароли (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (пул потоков)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Обзор Nevla</a></li><li><a href="nevla-schema.html">Схемы и поля</a></li><li><a href="nevla-model.html">Модели (CRUD)</a></li><li><a href="nevla-query.html">Запросы</a></li><li><a href="nevla-document.html">Документы</a></li><li><a href="nevla-aggregate.html">Агрегация и формулы</a></li><li><a href="nevla-typed.html" aria-current="page">Типизированные модели (struct)</a></li><li><a href="nevla-advanced.html">Дополнительно</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Другие пакеты</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram-бот</a></li></ul><p class="nav-group">Ещё</p><ul><li><a href="performance.html">Производительность</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Типизированные модели: ваши собственные структуры</h1><p class="lead">Связывайте собственные структуры C++ с документами через NEVLA_STRUCT и используйте TypedModel&lt;T&gt;, чтобы имена полей и типы значений в запросах и обновлениях проверял компилятор. Ответ C++ на TypeScript + Mongoose.</p>
+    
+    <p><code>Value</code> и <code>Document</code> гибкие, как обычные объекты JavaScript, и так же легко ими ошибиться: опечатка <code>&quot;emial&quot;</code> спокойно компилируется и молча ничего не находит. С <strong>типизированными моделями</strong> вы работаете с собственными структурами. Поле с опечаткой или строка там, где нужно число, становятся <strong>ошибкой компиляции</strong>. В мире Node нечто похожее дают TypeScript и типизированные модели Mongoose; в C++ это встроено.</p>
+<h2 id="s-struct"><a class="anchor" href="#s-struct" aria-hidden="true">#</a>NEVLA_STRUCT: подключение структуры</h2>
+<section class="api" id="NEVLA_STRUCT"><h3 class="api-title"><a class="anchor" href="#NEVLA_STRUCT" aria-hidden="true">#</a><code>NEVLA_STRUCT(Type, members...)</code></h3><pre class="sig" dir="ltr"><code><span class="tf">NEVLA_STRUCT</span>(Type, member1, member2, ...)     <span class="tc">// after the struct, in the same namespace</span>
+Value <span class="tf">toValue</span>(<span class="tk">const</span> T &amp;in);                  <span class="tc">// struct -&gt; Value</span>
+T Value::as&lt;T&gt;() <span class="tk">const</span>;  T Document::as&lt;T&gt;() <span class="tk">const</span>;   <span class="tc">// Value / Document -&gt; struct</span></code></pre><p>Сообщает Nevla, какие члены читать и записывать. Член с именем <code>id</code> соответствует <code>_id</code> в MongoDB (и опускается, если пуст, чтобы база создала его сама). Работают <code>std::string</code>, числа, <code>bool</code>, <code>Date</code>, <code>ObjectId</code>, <code>std::vector</code>, <code>std::optional</code> (отсутствует / null ↔ <code>std::nullopt</code>), <code>std::map&lt;std::string, T&gt;</code> и другие структуры NEVLA_STRUCT (вложенные).</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>TypeScript · mongoose</span></div><pre><code>interface Address { city: string; pin: number }
+interface Student { _id?: string; name: string; roll: number; subjects: string[]; hostel?: string; address: Address }
+<span class="tk">const</span> doc = <span class="tk">await</span> StudentModel.<span class="tf">create</span>(s);
+<span class="tk">const</span> back = doc.<span class="tf">toObject</span>() as Student;</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+
+<span class="tk">struct</span> Address {
+    <span class="tk">std</span>::string city;
+    <span class="tk">int</span> pin = <span class="tn">0</span>;
+};
+<span class="tf">NEVLA_STRUCT</span>(Address, city, pin)
+
+<span class="tk">struct</span> Student {
+    <span class="tk">std</span>::string id;                      <span class="tc">// &lt;-&gt; &quot;_id&quot;</span>
+    <span class="tk">std</span>::string name;
+    <span class="tk">int</span> roll = <span class="tn">0</span>;
+    <span class="tk">std</span>::vector&lt;<span class="tk">std</span>::string&gt; subjects;
+    <span class="tk">std</span>::optional&lt;<span class="tk">std</span>::string&gt; hostel;   <span class="tc">// missing -&gt; std::nullopt</span>
+    <span class="tk">std</span>::map&lt;<span class="tk">std</span>::string, <span class="tk">int</span>&gt; marks;
+    Address address;                     <span class="tc">// nested struct</span>
+    Date admitted;
+};
+<span class="tf">NEVLA_STRUCT</span>(Student, id, name, roll, subjects, hostel, marks, address, admitted)
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    <span class="tf">connect</span>(<span class="ts">&quot;memory://school&quot;</span>);
+    Model StudentModel = <span class="tf">model</span>(<span class="ts">&quot;Student&quot;</span>, <span class="tf">Schema</span>({{<span class="ts">&quot;name&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>()}}, {.strict = <span class="tk">false</span>}));
+    Student s{.name = <span class="ts">&quot;Asha&quot;</span>, .roll = <span class="tn">7</span>, .subjects = {<span class="ts">&quot;Maths&quot;</span>, <span class="ts">&quot;Physics&quot;</span>}, .address = {<span class="ts">&quot;Durgapur&quot;</span>, <span class="tn">713209</span>}};
+    Document doc = StudentModel.<span class="tf">create</span>(<span class="tf">toValue</span>(s));   <span class="tc">// struct -&gt; validated document</span>
+    Student back = doc.as&lt;Student&gt;();                  <span class="tc">// document -&gt; struct (id filled in)</span>
+    <span class="tk">std</span>::cout &lt;&lt; back.id &lt;&lt; <span class="ts">&quot; &quot;</span> &lt;&lt; back.address.city &lt;&lt; <span class="ts">&quot;\n&quot;</span>;
+}</code></pre></figure></div></section>
+<section class="api" id="custom"><h3 class="api-title"><a class="anchor" href="#custom" aria-hidden="true">#</a><code>Your own types: to_value / from_value</code></h3><pre class="sig" dir="ltr"><code><span class="tk">void</span> <span class="tf">to_value</span>(nevla::Value &amp;out, <span class="tk">const</span> T &amp;in);
+<span class="tk">void</span> <span class="tf">from_value</span>(<span class="tk">const</span> nevla::Value &amp;in, T &amp;out);</code></pre><p>Для типа, который NEVLA_STRUCT описать не может (enum, класс с закрытыми членами), напишите эти две функции в пространстве имён типа. Nevla найдёт их автоматически, в том числе внутри vector, optional и других структур.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>TypeScript · mongoose</span></div><pre><code><span class="tc">// TypeScript: a custom getter/setter or a transform in toJSON</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+
+<span class="tk">enum</span> <span class="tk">class</span> Role { User, Admin };
+<span class="tk">inline</span> <span class="tk">void</span> <span class="tf">to_value</span>(nevla::Value &amp;out, <span class="tk">const</span> Role &amp;r) { out = r == Role::Admin ? <span class="ts">&quot;admin&quot;</span> : <span class="ts">&quot;user&quot;</span>; }
+<span class="tk">inline</span> <span class="tk">void</span> <span class="tf">from_value</span>(<span class="tk">const</span> nevla::Value &amp;in, Role &amp;r) { r = in.<span class="tf">str</span>() == <span class="ts">&quot;admin&quot;</span> ? Role::Admin : Role::User; }
+
+<span class="tk">struct</span> Account {
+    <span class="tk">std</span>::string id, email;
+    Role role = Role::User;
+};
+<span class="tf">NEVLA_STRUCT</span>(Account, id, email, role)</code></pre></figure></div></section>
+<h2 id="s-typedmodel"><a class="anchor" href="#s-typedmodel" aria-hidden="true">#</a>TypedModel&lt;T&gt;</h2>
+<section class="api" id="TypedModel"><h3 class="api-title"><a class="anchor" href="#TypedModel" aria-hidden="true">#</a><code>TypedModel&lt;T&gt;(name, options)</code></h3><pre class="sig" dir="ltr"><code><span class="tk">explicit</span> <span class="tf">TypedModel</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;name, SchemaOptions options = {}, <span class="tk">const</span> <span class="tk">std</span>::string &amp;collection = <span class="ts">&quot;&quot;</span>);
+<span class="tf">TypedModel</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;name, <span class="tk">const</span> Schema &amp;schema, <span class="tk">const</span> <span class="tk">std</span>::string &amp;collection = <span class="ts">&quot;&quot;</span>);
+<span class="tk">explicit</span> <span class="tf">TypedModel</span>(Model m);
+<span class="tk">template</span> &lt;<span class="tk">class</span> T&gt; Schema <span class="tf">schemaOf</span>(SchemaOptions options = {});
+<span class="tk">const</span> Model &amp;<span class="tf">model</span>() <span class="tk">const</span>;      <span class="tc">// the untyped model, for everything else</span></code></pre><p>Модель, которая принимает и возвращает вашу структуру. Без схемы она <strong>генерируется из структуры</strong> (<code>std::string</code> → <code>String()</code>, <code>int</code> → <code>Int()</code>, <code>double</code> → <code>Number()</code> ...). Чтобы добавить правила валидации, начните с <code>schemaOf&lt;T&gt;()</code> и добавьте поля с правилами. <code>model()</code> даёт обычную <a href="nevla-model.html">Model</a> для агрегации, <code>fromQuery</code>, плагинов и так далее.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>TypeScript · mongoose</span></div><pre><code><span class="tk">const</span> Device = mongoose.model&lt;IDevice&gt;(<span class="ts">&quot;Device&quot;</span>, deviceSchema);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+
+<span class="tk">struct</span> Device {
+    <span class="tk">std</span>::string id, name, room;
+    <span class="tk">double</span> temp = <span class="tn">0</span>;
+    <span class="tk">bool</span> online = <span class="tk">false</span>;
+    <span class="tk">std</span>::vector&lt;<span class="tk">std</span>::string&gt; tags;
+    <span class="tk">std</span>::optional&lt;<span class="tk">std</span>::string&gt; note;
+};
+<span class="tf">NEVLA_STRUCT</span>(Device, id, name, room, temp, online, tags, note)
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    TypedModel&lt;Device&gt; <span class="tf">Devices</span>(<span class="ts">&quot;Device&quot;</span>);                    <span class="tc">// schema generated from the struct</span>
+
+    Schema s = schemaOf&lt;Device&gt;({.timestamps = <span class="tk">true</span>});       <span class="tc">// or: generated schema + your rules</span>
+    s.<span class="tf">add</span>(<span class="ts">&quot;name&quot;</span>, <span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">trim</span>());
+    s.<span class="tf">add</span>(<span class="ts">&quot;room&quot;</span>, <span class="tf">String</span>().<span class="tf">enumOf</span>({<span class="ts">&quot;lab&quot;</span>, <span class="ts">&quot;hall&quot;</span>, <span class="ts">&quot;roof&quot;</span>}));
+    TypedModel&lt;Device&gt; <span class="tf">Checked</span>(<span class="ts">&quot;CheckedDevice&quot;</span>, s);
+    Model untyped = Checked.<span class="tf">model</span>();
+}</code></pre></figure></div></section>
+<section class="api" id="crud"><h3 class="api-title"><a class="anchor" href="#crud" aria-hidden="true">#</a><code>create / insertMany / findOne / findById / save / deleteById / deleteMany / count</code></h3><pre class="sig" dir="ltr"><code>T <span class="tf">create</span>(<span class="tk">const</span> T &amp;obj) <span class="tk">const</span>;
+<span class="tk">std</span>::vector&lt;T&gt; <span class="tf">insertMany</span>(<span class="tk">const</span> <span class="tk">std</span>::vector&lt;T&gt; &amp;objs) <span class="tk">const</span>;
+<span class="tk">std</span>::optional&lt;T&gt; <span class="tf">findOne</span>(<span class="tk">const</span> Value &amp;filter = Value::<span class="tf">object</span>()) <span class="tk">const</span>;
+<span class="tk">std</span>::optional&lt;T&gt; <span class="tf">findById</span>(<span class="tk">const</span> Value &amp;id) <span class="tk">const</span>;
+T <span class="tf">save</span>(<span class="tk">const</span> T &amp;obj) <span class="tk">const</span>;               <span class="tc">// insert if id is empty, otherwise update</span>
+<span class="tk">bool</span> <span class="tf">deleteById</span>(<span class="tk">const</span> Value &amp;id) <span class="tk">const</span>;
+<span class="tk">int64_t</span> <span class="tf">deleteMany</span>(<span class="tk">const</span> Value &amp;filter) <span class="tk">const</span>;
+<span class="tk">int64_t</span> <span class="tf">count</span>(<span class="tk">const</span> Value &amp;filter = Value::<span class="tf">object</span>()) <span class="tk">const</span>;</code></pre><p>Повседневные операции: на входе структура и на выходе структура. <code>save</code> вставляет структуру без <code>id</code> и обновляет структуру, у которой он есть.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>TypeScript · mongoose</span></div><pre><code><span class="tk">const</span> d = <span class="tk">await</span> Device.<span class="tf">create</span>({ name: <span class="ts">&quot;temp-1&quot;</span>, room: <span class="ts">&quot;lab&quot;</span>, temp: <span class="tn">24.5</span> });
+<span class="tk">const</span> one = <span class="tk">await</span> Device.<span class="tf">findById</span>(d.id).lean&lt;IDevice&gt;();
+<span class="tk">await</span> Device.<span class="tf">deleteOne</span>({ _id: d.id });</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+<span class="tk">struct</span> Device {
+    <span class="tk">std</span>::string id, name, room;
+    <span class="tk">double</span> temp = <span class="tn">0</span>;
+};
+<span class="tf">NEVLA_STRUCT</span>(Device, id, name, room, temp)
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    <span class="tf">connect</span>(<span class="ts">&quot;memory://iot&quot;</span>);
+    TypedModel&lt;Device&gt; <span class="tf">Devices</span>(<span class="ts">&quot;Device&quot;</span>);
+    Device d = Devices.<span class="tf">create</span>({.name = <span class="ts">&quot;temp-1&quot;</span>, .room = <span class="ts">&quot;lab&quot;</span>, .temp = <span class="tn">24.5</span>});
+    <span class="tk">std</span>::optional&lt;Device&gt; one = Devices.<span class="tf">findById</span>(d.id);
+    d.temp = <span class="tn">25.0</span>;
+    Devices.<span class="tf">save</span>(d);
+    <span class="tk">int64_t</span> n = Devices.<span class="tf">count</span>();
+    Devices.<span class="tf">deleteById</span>(d.id);
+}</code></pre></figure></div></section>
+<h2 id="s-query"><a class="anchor" href="#s-query" aria-hidden="true">#</a>Типизированные запросы</h2>
+<section class="api" id="where"><h3 class="api-title"><a class="anchor" href="#where" aria-hidden="true">#</a><code>find().where(&amp;T::member).gte(x) ...</code></h3><pre class="sig" dir="ltr"><code>TypedQuery&lt;T&gt; <span class="tf">find</span>(<span class="tk">const</span> Value &amp;filter = Value::<span class="tf">object</span>()) <span class="tk">const</span>;
+FieldCond&lt;T, M&gt; <span class="tf">where</span>(M T::*member);
+FieldCond&lt;T, N&gt; <span class="tf">where</span>(M T::*outer, N M::*inner);      <span class="tc">// nested: where(&amp;User::address, &amp;Address::city)</span>
+TypedQuery&lt;T&gt; &amp;<span class="tf">where</span>(<span class="tk">const</span> Value &amp;conditions);        <span class="tc">// object or formula string</span>
+<span class="tc">// conditions: equals ne gt gte lt lte in nin exists contains regex</span>
+TypedQuery&lt;T&gt; &amp;<span class="tf">sort</span>(M T::*member, <span class="tk">int</span> direction = <span class="tn">1</span>);
+TypedQuery&lt;T&gt; &amp;<span class="tf">sort</span>(<span class="tk">const</span> Value &amp;spec);
+TypedQuery&lt;T&gt; &amp;<span class="tf">limit</span>(<span class="tk">int64_t</span> n);  TypedQuery&lt;T&gt; &amp;<span class="tf">skip</span>(<span class="tk">int64_t</span> n);
+<span class="tk">std</span>::vector&lt;T&gt; <span class="tf">exec</span>();  <span class="tk">std</span>::optional&lt;T&gt; <span class="tf">first</span>();  <span class="tk">int64_t</span> <span class="tf">count</span>();
+Async&lt;<span class="tk">std</span>::vector&lt;T&gt;&gt; <span class="tf">execAsync</span>() <span class="tk">const</span>;
+Query &amp;<span class="tf">raw</span>();     <span class="tc">// the untyped query (populate, select ...)</span></code></pre><p>Условия указывают поле <strong>указателем на член</strong> (<code>&amp;Device::temp</code>) и принимают значение типа этого члена. На одно поле можно навесить несколько условий цепочкой, затем перейти к следующему полю новым <code>where</code>. <code>contains</code> проверяет, что член-массив содержит элемент.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>TypeScript · mongoose</span></div><pre><code><span class="tk">const</span> hot = <span class="tk">await</span> Device.<span class="tf">find</span>()
+  .<span class="tf">where</span>(<span class="ts">&quot;temp&quot;</span>).<span class="tf">gte</span>(<span class="tn">30</span>).<span class="tf">lt</span>(<span class="tn">60</span>)
+  .<span class="tf">where</span>(<span class="ts">&quot;room&quot;</span>).<span class="tk">in</span>([<span class="ts">&quot;lab&quot;</span>, <span class="ts">&quot;hall&quot;</span>])
+  .<span class="tf">sort</span>({ temp: -<span class="tn">1</span> }).<span class="tf">limit</span>(<span class="tn">10</span>);
+<span class="tc">// typo &quot;tmep&quot; -&gt; no error, just no results</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+<span class="tk">struct</span> Device {
+    <span class="tk">std</span>::string id, name, room;
+    <span class="tk">double</span> temp = <span class="tn">0</span>;
+    <span class="tk">bool</span> online = <span class="tk">false</span>;
+    <span class="tk">std</span>::vector&lt;<span class="tk">std</span>::string&gt; tags;
+};
+<span class="tf">NEVLA_STRUCT</span>(Device, id, name, room, temp, online, tags)
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    TypedModel&lt;Device&gt; <span class="tf">Devices</span>(<span class="ts">&quot;Device&quot;</span>);
+    <span class="tk">std</span>::vector&lt;Device&gt; hot = Devices.<span class="tf">find</span>()
+                                  .<span class="tf">where</span>(&amp;Device::temp).<span class="tf">gte</span>(<span class="tn">30</span>).<span class="tf">lt</span>(<span class="tn">60</span>)
+                                  .<span class="tf">where</span>(&amp;Device::room).<span class="tf">in</span>({<span class="ts">&quot;lab&quot;</span>, <span class="ts">&quot;hall&quot;</span>})
+                                  .<span class="tf">where</span>(&amp;Device::tags).<span class="tf">contains</span>(<span class="ts">&quot;calibrated&quot;</span>)
+                                  .<span class="tf">sort</span>(&amp;Device::temp, -<span class="tn">1</span>)
+                                  .<span class="tf">limit</span>(<span class="tn">10</span>)
+                                  .<span class="tf">exec</span>();
+    <span class="tk">int64_t</span> online = Devices.<span class="tf">find</span>().<span class="tf">where</span>(&amp;Device::online).<span class="tf">equals</span>(<span class="tk">true</span>).<span class="tf">count</span>();
+    <span class="tk">std</span>::optional&lt;Device&gt; first = Devices.<span class="tf">find</span>(<span class="ts">&quot;temp &gt; 40&quot;</span>).<span class="tf">first</span>();
+}</code></pre></figure></div></section>
+<p>Что ловит компилятор:</p><div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Результат</th></tr></thead><tbody><tr><td><code>.where(&amp;Device::tmep)</code></td><td>ошибка компиляции: нет члена с именем <code>tmep</code></td></tr><tr><td><code>.where(&amp;Device::temp).gte(&quot;hot&quot;)</code></td><td>ошибка компиляции: <code>temp</code> имеет тип <code>double</code></td></tr><tr><td><code>.update(id).inc(&amp;Device::name, 1)</code></td><td>ошибка компиляции: <code>$inc</code> нужно число</td></tr><tr><td><code>.update(id).push(&amp;Device::temp, 1.0)</code></td><td>ошибка компиляции: <code>temp</code> не является vector</td></tr></tbody></table></div>
+<h2 id="s-update"><a class="anchor" href="#s-update" aria-hidden="true">#</a>Типизированные обновления</h2>
+<section class="api" id="update"><h3 class="api-title"><a class="anchor" href="#update" aria-hidden="true">#</a><code>update(id) / updateMany(filter) + set / inc / unset / push / pull + exec</code></h3><pre class="sig" dir="ltr"><code>TypedUpdate&lt;T&gt; <span class="tf">update</span>(<span class="tk">const</span> Value &amp;id) <span class="tk">const</span>;
+TypedUpdate&lt;T&gt; <span class="tf">updateMany</span>(<span class="tk">const</span> Value &amp;filter) <span class="tk">const</span>;
+TypedUpdate &amp;<span class="tf">set</span>(M T::*member, <span class="tk">const</span> M &amp;value);
+TypedUpdate &amp;<span class="tf">inc</span>(M T::*member, M by = <span class="tn">1</span>);          <span class="tc">// numbers only</span>
+TypedUpdate &amp;<span class="tf">unset</span>(M T::*member);
+TypedUpdate &amp;<span class="tf">push</span>(<span class="tk">std</span>::vector&lt;E&gt; T::*member, <span class="tk">const</span> E &amp;item);
+TypedUpdate &amp;<span class="tf">pull</span>(<span class="tk">std</span>::vector&lt;E&gt; T::*member, <span class="tk">const</span> E &amp;item);
+UpdateResult <span class="tf">exec</span>(UpdateOptions o = {});
+<span class="tk">static</span> <span class="tk">std</span>::string <span class="tf">path</span>(M T::*member);             <span class="tc">// &quot;temp&quot; (the MongoDB field name)</span></code></pre><p>Обновления без загрузки документа, проверяемые компилятором.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>TypeScript · mongoose</span></div><pre><code><span class="tk">await</span> Device.<span class="tf">updateOne</span>({ _id: id }, { $set: { temp: <span class="tn">26</span> }, $push: { tags: <span class="ts">&quot;calibrated&quot;</span> } });
+<span class="tk">await</span> Device.<span class="tf">updateMany</span>({ room: <span class="ts">&quot;lab&quot;</span> }, { $inc: { visits: <span class="tn">1</span> } });</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+<span class="tk">struct</span> Device {
+    <span class="tk">std</span>::string id, room;
+    <span class="tk">double</span> temp = <span class="tn">0</span>;
+    <span class="tk">int</span> visits = <span class="tn">0</span>;
+    <span class="tk">std</span>::vector&lt;<span class="tk">std</span>::string&gt; tags;
+};
+<span class="tf">NEVLA_STRUCT</span>(Device, id, room, temp, visits, tags)
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    TypedModel&lt;Device&gt; <span class="tf">Devices</span>(<span class="ts">&quot;Device&quot;</span>);
+    <span class="tk">std</span>::string id = <span class="ts">&quot;665f1a2b3c4d5e6f70819203&quot;</span>;
+    Devices.<span class="tf">update</span>(id).<span class="tf">set</span>(&amp;Device::temp, <span class="tn">26.0</span>).<span class="tf">push</span>(&amp;Device::tags, <span class="ts">&quot;calibrated&quot;</span>).<span class="tf">exec</span>();
+    Devices.<span class="tf">updateMany</span>({{<span class="ts">&quot;room&quot;</span>, <span class="ts">&quot;lab&quot;</span>}}).<span class="tf">inc</span>(&amp;Device::visits, <span class="tn">1</span>).<span class="tf">exec</span>();
+    <span class="tk">std</span>::string field = TypedModel&lt;Device&gt;::<span class="tf">path</span>(&amp;Device::temp);   <span class="tc">// &quot;temp&quot;</span>
+}</code></pre></figure></div></section>
+<section class="api" id="aggregate"><h3 class="api-title"><a class="anchor" href="#aggregate" aria-hidden="true">#</a><code>Devices.aggregate() / exec&lt;T&gt;()</code></h3><pre class="sig" dir="ltr"><code>Aggregate <span class="tf">aggregate</span>() <span class="tk">const</span>;
+<span class="tk">template</span> &lt;<span class="tk">class</span> R&gt; <span class="tk">std</span>::vector&lt;R&gt; Aggregate::<span class="tf">exec</span>() <span class="tk">const</span>;</code></pre><p>Агрегации возвращают простые значения, но результат можно прочитать в другую структуру NEVLA_STRUCT через <code>exec&lt;R&gt;()</code>. Ключ группы <code>_id</code> попадает в член с именем <code>id</code>.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>TypeScript · mongoose</span></div><pre><code><span class="tk">const</span> rows = <span class="tk">await</span> Device.aggregate&lt;{ _id: string; avgTemp: number }&gt;([{ $group: { _id: <span class="ts">&quot;$room&quot;</span>, avgTemp: { $avg: <span class="ts">&quot;$temp&quot;</span> } } }]);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Nevla</span></div><pre><code>#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">using</span> <span class="tk">namespace</span> nevla;
+<span class="tk">struct</span> Device {
+    <span class="tk">std</span>::string id, room;
+    <span class="tk">double</span> temp = <span class="tn">0</span>;
+};
+<span class="tf">NEVLA_STRUCT</span>(Device, id, room, temp)
+<span class="tk">struct</span> RoomTemp {
+    <span class="tk">std</span>::string id;     <span class="tc">// the room (group key)</span>
+    <span class="tk">double</span> avgTemp = <span class="tn">0</span>;
+};
+<span class="tf">NEVLA_STRUCT</span>(RoomTemp, id, avgTemp)
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    TypedModel&lt;Device&gt; <span class="tf">Devices</span>(<span class="ts">&quot;Device&quot;</span>);
+    <span class="tk">std</span>::vector&lt;RoomTemp&gt; rows = Devices.<span class="tf">aggregate</span>().<span class="tf">group</span>(<span class="ts">&quot;room&quot;</span>, {<span class="tf">avg</span>(<span class="ts">&quot;temp&quot;</span>)}).exec&lt;RoomTemp&gt;();
+}</code></pre></figure></div></section>
+    <p class="repo-link"><a href="https://github.com/Araham7/nevla" rel="noopener">Исходный код: github.com/Araham7/nevla</a></p>
+    <div class="prevnext"><a class="pn prev" href="nevla-aggregate.html"><span>Назад</span>Агрегация и формулы</a><a class="pn next" href="nevla-advanced.html"><span>Далее</span>Дополнительно</a></div>
+  </main>
+  <nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li><a href="#s-struct">NEVLA_STRUCT: подключение структуры</a></li><li class=sub><a href="#NEVLA_STRUCT">NEVLA_STRUCT(Type, members...)</a></li><li class=sub><a href="#custom">Your own types: to_value / from_value</a></li><li><a href="#s-typedmodel">TypedModel&lt;T&gt;</a></li><li class=sub><a href="#TypedModel">TypedModel&lt;T&gt;(name, options)</a></li><li class=sub><a href="#crud">create / insertMany / findOne / findById / save / deleteById / deleteMany / count</a></li><li><a href="#s-query">Типизированные запросы</a></li><li class=sub><a href="#where">find().where(&amp;T::member).gte(x) ...</a></li><li><a href="#s-update">Типизированные обновления</a></li><li class=sub><a href="#update">update(id) / updateMany(filter) + set / inc / unset / push / pull + exec</a></li><li class=sub><a href="#aggregate">Devices.aggregate() / exec&lt;T&gt;()</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/nevla-typed.html" lang="en">English</a> · <a href="../hinglish/nevla-typed.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/nevla-typed.html" lang="hi">हिन्दी</a> · <a href="../bn/nevla-typed.html" lang="bn">বাংলা</a> · <a href="../zh/nevla-typed.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/nevla-typed.html" lang="es">Español</a> · <a href="../ar/nevla-typed.html" lang="ar">العربية</a> · <a href="../fr/nevla-typed.html" lang="fr">Français</a> · <a href="../pt/nevla-typed.html" lang="pt-BR">Português</a> · <a href="../ru/nevla-typed.html" lang="ru">Русский</a> · <a href="../ja/nevla-typed.html" lang="ja">日本語</a> · <a href="../id/nevla-typed.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Эти пакеты вдохновлены Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon и node-telegram-bot-api. Это независимые проекты, не связанные с ними.</p>
+  <p>Автор: Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Копировать" data-copied="Скопировано"></script>
+</body>
+</html>

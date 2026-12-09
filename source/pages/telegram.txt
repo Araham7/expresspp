@@ -1,0 +1,587 @@
+title: cpp-telegram-bot-api: Telegram bots
+nav: Telegram bot
+summary: Write Telegram bots in C++ the way node-telegram-bot-api does it: polling or webhooks, on("message"), onText with regex, replies, keyboards and buttons, photos and files, chat administration, and promises you can wait for, chain or co_await.
+group: packages
+repo: cpp-telegram-bot-api
+check: bot
+nodelabel: Node.js · node-telegram-bot-api
+cpplabel: C++ · cpp-telegram-bot-api
+
+:: p intro
+Create a bot with **@BotFather** in Telegram and you get a token like `123456:ABC-DEF...`. Keep it in `.env`. The bot class is `telegram::TelegramBot`; method names and parameters follow the official Bot API and `node-telegram-bot-api` exactly. Messages arrive as JSON (`telegram::Message` is a `Json::Value`), so `msg["chat"]["id"]` and `msg["text"]` work like in JavaScript.
+
+:: compare first
+```js
+const TelegramBot = require("node-telegram-bot-api");
+const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true });
+
+bot.onText(/\/echo (.+)/, (msg, match) => bot.sendMessage(msg.chat.id, match[1]));
+bot.on("message", (msg) => bot.sendMessage(msg.chat.id, "Received your message"));
+bot.on("polling_error", (e) => console.error(e.message));
+```
+```cpp check=file
+#include <telegram/telegram.hpp>
+#include <express/env.hpp>
+#include <iostream>
+
+int main() {
+    express::env::load();
+    telegram::TelegramBot bot(express::env::require("TELEGRAM_TOKEN"), {.polling = true});
+
+    bot.onText(std::regex(R"(/echo (.+))"), [&](const telegram::Message &msg, const std::smatch &m) {
+        bot.sendMessage(msg["chat"]["id"], m[1].str());
+    });
+    bot.on("message", [&](const telegram::Message &msg) {
+        bot.sendMessage(msg["chat"]["id"], "Received your message");
+    });
+    bot.on("polling_error", [](const telegram::Error &e) { std::cerr << e.what() << "\n"; });
+    bot.wait();   // keep running until Ctrl+C
+}
+```
+
+:: code cmake
+```cmake
+find_package(cpp-telegram-bot-api CONFIG REQUIRED)
+target_link_libraries(bot PRIVATE cpp-telegram-bot-api::cpp-telegram-bot-api)
+```
+
+:: h2 s-bot
+The bot
+
+:: api TelegramBot | telegram::TelegramBot(token, options)
+```sig
+explicit TelegramBot(std::string token, Options options = {});
+
+struct Options {
+    bool polling = false;
+    PollingOptions pollingOptions;      // {.interval = 300, .timeout = 10, .autoStart = true, .allowedUpdates}
+    std::string baseApiUrl = "https://api.telegram.org";   // a local Bot API server, or a fake one in tests
+    long requestTimeoutMs = 30000;
+    bool onlyFirstMatch = false;        // onText: stop after the first matching regex
+    bool filepath = true;               // allow uploading local files by path
+};
+```
+With `polling = true` the bot starts asking Telegram for new messages right away (long polling). For a server with a public https URL, use a [webhook](#webhook) instead. Handlers run **one after another on the bot's own handler thread**, like Node's single thread, so they never run at the same time.
+```js
+const bot = new TelegramBot(token, { polling: { interval: 300, params: { timeout: 10 } } });
+```
+```cpp
+telegram::TelegramBot polling("TOKEN", {.polling = true, .pollingOptions = {.interval = 300, .timeout = 10}});
+```
+
+:: api polling | startPolling / stopPolling / isPolling / wait / stop
+```sig
+void startPolling();  void stopPolling();  bool isPolling() const;
+void wait();          // block until stop() / Ctrl+C
+void stop();          // stopPolling() + wake up wait()
+```
+Control polling yourself (with `.autoStart = false`), and keep a small bot program alive with `wait()`.
+```js
+await bot.startPolling(); await bot.stopPolling(); bot.isPolling();
+```
+```cpp
+bot.startPolling();
+std::cout << bot.isPolling() << "\n";
+bot.stopPolling();
+```
+
+:: h2 s-events
+Events
+
+:: api on | bot.on(event, fn) / once / removeListener / removeAllListeners
+```sig
+ListenerId on(const std::string &event, std::function<void(const Json &)> fn);
+ListenerId once(const std::string &event, std::function<void(const Json &)> fn);
+ListenerId on(const std::string &event, std::function<void(const Error &)> fn);   // error events
+bool removeListener(ListenerId id);
+void removeAllListeners(const std::string &event = "");
+```
+Update events: `"message"`, `"edited_message"`, `"channel_post"`, `"callback_query"`, `"inline_query"`, `"poll_answer"`, `"my_chat_member"`, `"chat_join_request"` ... Message-type events: `"text"`, `"photo"`, `"document"`, `"voice"`, `"location"`, `"contact"`, `"sticker"`, `"new_chat_members"` ... (every field Telegram puts in a message). Error events: `"polling_error"`, `"webhook_error"`, `"error"`.
+```js
+bot.on("photo", (msg) => bot.sendMessage(msg.chat.id, "Nice photo!"));
+bot.on("location", (msg) => console.log(msg.location.latitude));
+const id = bot.on("message", handler); bot.removeListener("message", handler);
+```
+```cpp
+bot.on("photo", [&](const telegram::Message &msg) { bot.sendMessage(msg["chat"]["id"], "Nice photo!"); });
+bot.on("location", [](const telegram::Message &msg) { std::cout << msg["location"]["latitude"].asDouble() << "\n"; });
+auto id = bot.on("message", [](const telegram::Message &) {});
+bot.removeListener(id);
+```
+
+:: api onText | bot.onText(regex, fn) / removeTextListener
+```sig
+ListenerId onText(std::regex re, std::function<void(const Message &, const std::smatch &)> fn);
+bool removeTextListener(ListenerId id);
+```
+Runs when a text message matches the regex; `match[1]` is the first group. The standard way to write commands.
+```js
+bot.onText(/\/start/, (msg) => bot.sendMessage(msg.chat.id, `Hello ${msg.from.first_name}!`));
+bot.onText(/\/price (\w+)/, (msg, m) => bot.sendMessage(msg.chat.id, `Price of ${m[1]}: ₹499`));
+```
+```cpp
+bot.onText(std::regex("^/start"), [&](const telegram::Message &msg, const std::smatch &) {
+    bot.sendMessage(msg["chat"]["id"], "Hello " + msg["from"]["first_name"].asString() + "!");
+});
+bot.onText(std::regex(R"(/price (\w+))"), [&](const telegram::Message &msg, const std::smatch &m) {
+    bot.sendMessage(msg["chat"]["id"], "Price of " + m[1].str() + ": ₹499");
+});
+```
+
+:: api onReply | bot.onReplyToMessage(chatId, messageId, fn)
+```sig
+ListenerId onReplyToMessage(const ChatId &chatId, int64_t messageId, std::function<void(const Message &)> fn);
+bool removeReplyListener(ListenerId id);
+```
+Waits for the user's reply to one specific message: simple conversations ("What is your name?" → answer). Combine with `forceReply()` so the app opens the reply box.
+```js
+const sent = await bot.sendMessage(chatId, "What is your name?", { reply_markup: { force_reply: true } });
+bot.onReplyToMessage(chatId, sent.message_id, (reply) => bot.sendMessage(chatId, `Hi ${reply.text}`));
+```
+```cpp
+int64_t chatId = 12345;
+telegram::Json sent = bot.sendMessage(chatId, "What is your name?", telegram::obj("reply_markup", telegram::forceReply())).get();
+bot.onReplyToMessage(chatId, sent["message_id"].asInt64(), [&bot, chatId](const telegram::Message &reply) {
+    bot.sendMessage(chatId, "Hi " + reply["text"].asString());
+});
+```
+
+:: h2 s-promise
+Results: Promise
+
+:: api Promise | telegram::Promise<T>: fire-and-forget, .get(), .then(), co_await
+```sig
+T get();                                                           // wait (handlers, main(); never on a Drogon IO thread)
+void then(std::function<void(T)> ok, std::function<void(const Error &)> fail = nullptr);
+bool await_ready(); bool await_suspend(std::coroutine_handle<>); T await_resume();   // co_await
+```
+Every API method starts **immediately** and returns a `Promise`, like a JavaScript promise. Use it in four ways: ignore it (fire and forget), `.get()` to wait for the result (safe inside bot handlers), `.then(ok, fail)` for callbacks, or `co_await` inside an Express++ coroutine. A failed promise that nobody looked at prints a warning, like Node's "unhandled promise rejection".
+```js
+bot.sendMessage(chatId, "hi");                                   // fire and forget
+const sent = await bot.sendMessage(chatId, "hi");                // wait
+bot.sendMessage(chatId, "hi").then((m) => {}).catch((e) => {});  // callbacks
+```
+```cpp
+int64_t chatId = 12345;
+bot.sendMessage(chatId, "hi");
+telegram::Json sent = bot.sendMessage(chatId, "hi").get();
+bot.sendMessage(chatId, "hi").then([](telegram::Json m) { std::cout << m["message_id"] << "\n"; },
+                                   [](const telegram::Error &e) { std::cerr << e.description() << "\n"; });
+```
+
+:: api Error | telegram::Error
+```sig
+const std::string &code() const;         // "ETELEGRAM" | "EFATAL" | "EPARSE"
+int errorCode() const;                   // Telegram's error_code: 400, 403, 429 ...
+const std::string &description() const;
+int retryAfter() const;                  // seconds, for 429 Too Many Requests
+const Json &body() const;
+```
+`ETELEGRAM`: Telegram refused (bad chat id, the user blocked the bot = 403, too many messages = 429 with `retryAfter`). `EFATAL`: network problem or timeout. `EPARSE`: the answer was not JSON. The same codes as node-telegram-bot-api.
+```js
+bot.sendMessage(id, "x").catch((e) => { if (e.response?.body?.error_code === 403) removeSubscriber(id); });
+```
+```cpp
+try {
+    bot.sendMessage(12345, "x").get();
+} catch (const telegram::Error &e) {
+    if (e.errorCode() == 403) std::cout << "user blocked the bot\n";
+    if (e.errorCode() == 429) std::cout << "slow down for " << e.retryAfter() << " s\n";
+}
+```
+
+:: h2 s-send
+Sending messages
+
+:: api sendMessage | bot.sendMessage(chatId, text, options)
+```sig
+Promise<Json> sendMessage(const ChatId &chatId, const std::string &text, Json options = Json());
+// ChatId: a number, msg["chat"]["id"], or "@channelusername"
+```
+Sends text. Options are the Bot API fields: `parse_mode` (`"HTML"` / `"MarkdownV2"`), `reply_markup` (keyboards), `reply_parameters`, `disable_notification`, `link_preview_options` ... Build them with `telegram::obj(...)`.
+```js
+bot.sendMessage(chatId, "<b>Order</b> confirmed ✅", { parse_mode: "HTML", disable_notification: true });
+bot.sendMessage("@mychannel", "New post!");
+```
+```cpp
+int64_t chatId = 12345;
+bot.sendMessage(chatId, "<b>Order</b> confirmed ✅", telegram::obj("parse_mode", "HTML", "disable_notification", true));
+bot.sendMessage("@mychannel", "New post!");
+```
+
+:: api forward | forwardMessage / copyMessage / deleteMessage
+```sig
+Promise<Json> forwardMessage(const ChatId &chatId, const ChatId &fromChatId, int64_t messageId, Json options = Json());
+Promise<Json> copyMessage(const ChatId &chatId, const ChatId &fromChatId, int64_t messageId, Json options = Json());
+Promise<Json> deleteMessage(const ChatId &chatId, int64_t messageId);
+```
+Forward (with "Forwarded from"), copy (without it) or delete a message.
+```js
+bot.forwardMessage(adminId, msg.chat.id, msg.message_id);
+bot.copyMessage(channelId, msg.chat.id, msg.message_id);
+bot.deleteMessage(msg.chat.id, msg.message_id);
+```
+```cpp
+bot.on("message", [&](const telegram::Message &msg) {
+    int64_t adminId = 999;
+    bot.forwardMessage(adminId, msg["chat"]["id"], msg["message_id"].asInt64());
+    bot.copyMessage("@archive", msg["chat"]["id"], msg["message_id"].asInt64());
+});
+```
+
+:: api edit | editMessageText / editMessageCaption / editMessageReplyMarkup
+```sig
+Promise<Json> editMessageText(const std::string &text, Json options);     // options: chat_id + message_id
+Promise<Json> editMessageCaption(const std::string &caption, Json options);
+Promise<Json> editMessageReplyMarkup(Json replyMarkup, Json options);
+```
+Change a message you sent: live progress ("Processing... 40%"), or update the buttons after a click.
+```js
+bot.editMessageText("Done ✅", { chat_id: chatId, message_id: sent.message_id });
+```
+```cpp
+int64_t chatId = 12345;
+telegram::Json sent = bot.sendMessage(chatId, "Processing...").get();
+bot.editMessageText("Done ✅", telegram::obj("chat_id", chatId, "message_id", sent["message_id"]));
+```
+
+:: api sendChatAction | sendChatAction(chatId, action) / sendDice / sendPoll / stopPoll
+```sig
+Promise<Json> sendChatAction(const ChatId &chatId, const std::string &action, Json options = Json());
+Promise<Json> sendDice(const ChatId &chatId, Json options = Json());
+Promise<Json> sendPoll(const ChatId &chatId, const std::string &question, const std::vector<std::string> &pollOptions,
+                       Json options = Json());
+Promise<Json> stopPoll(const ChatId &chatId, int64_t messageId, Json options = Json());
+```
+"typing..." indicators (`"typing"`, `"upload_photo"`, `"upload_document"`, `"record_voice"` ...), a dice, and polls.
+```js
+bot.sendChatAction(chatId, "typing");
+bot.sendPoll(chatId, "Lunch?", ["Pizza", "Biryani", "Dosa"], { is_anonymous: false });
+```
+```cpp
+int64_t chatId = 12345;
+bot.sendChatAction(chatId, "typing");
+bot.sendDice(chatId);
+bot.sendPoll(chatId, "Lunch?", {"Pizza", "Biryani", "Dosa"}, telegram::obj("is_anonymous", false));
+```
+
+:: api location | sendLocation / sendVenue / sendContact
+```sig
+Promise<Json> sendLocation(const ChatId &chatId, double latitude, double longitude, Json options = Json());
+Promise<Json> sendVenue(const ChatId &chatId, double latitude, double longitude, const std::string &title,
+                        const std::string &address, Json options = Json());
+Promise<Json> sendContact(const ChatId &chatId, const std::string &phoneNumber, const std::string &firstName,
+                          Json options = Json());
+```
+```js
+bot.sendLocation(chatId, 23.5204, 87.3119);
+bot.sendVenue(chatId, 23.5204, 87.3119, "CMERI", "Durgapur");
+bot.sendContact(chatId, "+911234567890", "Support");
+```
+```cpp
+int64_t chatId = 12345;
+bot.sendLocation(chatId, 23.5204, 87.3119);
+bot.sendVenue(chatId, 23.5204, 87.3119, "CMERI", "Durgapur");
+bot.sendContact(chatId, "+911234567890", "Support");
+```
+
+:: h2 s-files
+Photos and files
+
+:: api sendPhoto | sendPhoto / sendDocument / sendAudio / sendVideo / sendAnimation / sendVoice / sendVideoNote / sendSticker
+```sig
+Promise<Json> sendPhoto(const ChatId &chatId, const InputFile &photo, Json options = Json());
+// same shape: sendDocument, sendAudio, sendVideo, sendAnimation, sendVoice, sendVideoNote, sendSticker
+struct InputFile {
+    InputFile(std::string pathOrIdOrUrl);
+    static InputFile fromBuffer(std::string bytes, std::string filename, std::string contentType = "application/octet-stream");
+};
+```
+An `InputFile` is a local path (uploaded), a `file_id` Telegram already has (re-sent without uploading), an `http(s)` URL (Telegram downloads it), or bytes from memory (`fromBuffer`, for a report you just generated). `caption` and `parse_mode` go into the options.
+```js
+bot.sendPhoto(chatId, "photos/cat.jpg", { caption: "My cat" });
+bot.sendPhoto(chatId, "https://example.com/cat.jpg");
+bot.sendDocument(chatId, Buffer.from(csv), {}, { filename: "report.csv", contentType: "text/csv" });
+```
+```cpp
+int64_t chatId = 12345;
+std::string csv = "name,score\nAsha,98\n";
+bot.sendPhoto(chatId, "photos/cat.jpg", telegram::obj("caption", "My cat"));
+bot.sendPhoto(chatId, "https://example.com/cat.jpg");
+bot.sendDocument(chatId, telegram::InputFile::fromBuffer(csv, "report.csv", "text/csv"));
+bot.sendVoice(chatId, "audio/hello.ogg");
+```
+
+:: api sendMediaGroup | sendMediaGroup(chatId, media)
+```sig
+Promise<Json> sendMediaGroup(const ChatId &chatId, Json media, Json options = Json());
+```
+An album of 2 to 10 photos / videos, given as an array of InputMedia objects (`type`, `media` = file_id or URL, `caption`).
+```js
+bot.sendMediaGroup(chatId, [{ type: "photo", media: url1 }, { type: "photo", media: url2, caption: "Two" }]);
+```
+```cpp
+bot.sendMediaGroup(12345, telegram::arr(telegram::obj("type", "photo", "media", "https://example.com/1.jpg"),
+                                        telegram::obj("type", "photo", "media", "https://example.com/2.jpg", "caption", "Two")));
+```
+
+:: api download | getFile / getFileLink / downloadFile
+```sig
+Promise<Json> getFile(const std::string &fileId);
+Promise<std::string> getFileLink(const std::string &fileId);
+Promise<std::string> downloadFile(const std::string &fileId, const std::string &downloadDir);   // the saved path
+```
+Get files users send to the bot. Photos come in several sizes; the last one is the biggest.
+```js
+bot.on("photo", async (msg) => {
+  const fileId = msg.photo[msg.photo.length - 1].file_id;
+  const path = await bot.downloadFile(fileId, "./downloads");
+});
+```
+```cpp
+bot.on("photo", [&](const telegram::Message &msg) {
+    const telegram::Json &sizes = msg["photo"];
+    std::string fileId = sizes[sizes.size() - 1]["file_id"].asString();
+    std::string path = bot.downloadFile(fileId, "downloads").get();
+    bot.sendMessage(msg["chat"]["id"], "Saved as " + path);
+});
+```
+
+:: h2 s-keyboards
+Keyboards and buttons
+
+:: api inlineKeyboard | telegram::inlineKeyboard / button / urlButton
+```sig
+Json inlineKeyboard(const std::vector<std::vector<Json>> &rows);
+Json button(const std::string &text, const std::string &callbackData);
+Json urlButton(const std::string &text, const std::string &url);
+```
+Buttons under a message. A click sends a `callback_query` event with the button's `callbackData`; answer it with [answerCallbackQuery](#answerCallbackQuery).
+```js
+bot.sendMessage(chatId, "Confirm order?", {
+  reply_markup: { inline_keyboard: [[{ text: "Yes ✅", callback_data: "yes" }, { text: "No ❌", callback_data: "no" }],
+                                    [{ text: "Website", url: "https://example.com" }]] },
+});
+```
+```cpp
+bot.sendMessage(12345, "Confirm order?", telegram::obj("reply_markup", telegram::inlineKeyboard({
+    {telegram::button("Yes ✅", "yes"), telegram::button("No ❌", "no")},
+    {telegram::urlButton("Website", "https://example.com")},
+})));
+```
+
+:: api answerCallbackQuery | bot.answerCallbackQuery(id, text, options)
+```sig
+Promise<Json> answerCallbackQuery(const std::string &callbackQueryId, const std::string &text = "", Json options = Json());
+```
+Every button click must be answered (otherwise the button shows a loading clock). `text` appears as a small toast; `{"show_alert": true}` as a pop-up.
+```js
+bot.on("callback_query", (q) => {
+  bot.answerCallbackQuery(q.id, { text: q.data === "yes" ? "Ordered!" : "Cancelled" });
+});
+```
+```cpp
+bot.on("callback_query", [&](const telegram::Json &q) {
+    bot.answerCallbackQuery(q["id"].asString(), q["data"].asString() == "yes" ? "Ordered!" : "Cancelled");
+});
+```
+
+:: api keyboard | telegram::keyboard / removeKeyboard / forceReply
+```sig
+Json keyboard(const std::vector<std::vector<std::string>> &rows, bool resize = true, bool oneTime = false);
+Json removeKeyboard();
+Json forceReply(const std::string &placeholder = "");
+```
+A reply keyboard replaces the phone's keyboard with big buttons; pressing one sends its text as a normal message.
+```js
+bot.sendMessage(chatId, "Choose:", { reply_markup: { keyboard: [["Menu", "Cart"], ["Help"]], resize_keyboard: true } });
+bot.sendMessage(chatId, "Ok", { reply_markup: { remove_keyboard: true } });
+```
+```cpp
+bot.sendMessage(12345, "Choose:", telegram::obj("reply_markup", telegram::keyboard({{"Menu", "Cart"}, {"Help"}})));
+bot.sendMessage(12345, "Ok", telegram::obj("reply_markup", telegram::removeKeyboard()));
+```
+
+:: api inline | answerInlineQuery(id, results, options)
+```sig
+Promise<Json> answerInlineQuery(const std::string &inlineQueryId, Json results, Json options = Json());
+```
+Inline mode: users type `@yourbot something` in any chat and pick a result. Turn inline mode on in @BotFather first.
+```js
+bot.on("inline_query", (q) => bot.answerInlineQuery(q.id, [{ type: "article", id: "1", title: "Hello",
+  input_message_content: { message_text: "Hello!" } }]));
+```
+```cpp
+bot.on("inline_query", [&](const telegram::Json &q) {
+    bot.answerInlineQuery(q["id"].asString(), telegram::arr(telegram::obj(
+        "type", "article", "id", "1", "title", "Hello",
+        "input_message_content", telegram::obj("message_text", "Hello!"))));
+});
+```
+
+:: h2 s-chats
+Chats and groups
+
+:: api chatInfo | getChat / getChatMember / getChatMemberCount / getChatAdministrators
+```sig
+Promise<Json> getChat(const ChatId &chatId);
+Promise<Json> getChatMember(const ChatId &chatId, int64_t userId);
+Promise<Json> getChatMemberCount(const ChatId &chatId);
+Promise<Json> getChatAdministrators(const ChatId &chatId);
+```
+Information about a chat and its members, for example to check that a user is an admin before running a command.
+```js
+const m = await bot.getChatMember(chatId, userId);
+if (!["creator", "administrator"].includes(m.status)) return;
+```
+```cpp
+bot.onText(std::regex("^/ban"), [&](const telegram::Message &msg, const std::smatch &) {
+    telegram::Json me = bot.getChatMember(msg["chat"]["id"], msg["from"]["id"].asInt64()).get();
+    std::string st = me["status"].asString();
+    if (st != "creator" && st != "administrator") return;
+    std::cout << bot.getChatMemberCount(msg["chat"]["id"]).get() << " members\n";
+});
+```
+
+:: api moderate | banChatMember / unbanChatMember / restrictChatMember / pinChatMessage / unpinChatMessage / leaveChat
+```sig
+Promise<Json> banChatMember(const ChatId &chatId, int64_t userId, Json options = Json());
+Promise<Json> unbanChatMember(const ChatId &chatId, int64_t userId, Json options = Json());
+Promise<Json> restrictChatMember(const ChatId &chatId, int64_t userId, Json permissions, Json options = Json());
+Promise<Json> pinChatMessage(const ChatId &chatId, int64_t messageId, Json options = Json());
+Promise<Json> unpinChatMessage(const ChatId &chatId, Json options = Json());
+Promise<Json> leaveChat(const ChatId &chatId);
+```
+Group moderation. The bot must be an admin with the matching rights.
+```js
+bot.banChatMember(chatId, userId);
+bot.restrictChatMember(chatId, userId, { can_send_messages: false }, { until_date: Math.floor(Date.now() / 1000) + 3600 });
+bot.pinChatMessage(chatId, messageId);
+```
+```cpp
+int64_t chatId = -100123, userId = 42, messageId = 7;
+bot.banChatMember(chatId, userId);
+bot.restrictChatMember(chatId, userId, telegram::obj("can_send_messages", false), telegram::obj("until_date", 1735689600));
+bot.pinChatMessage(chatId, messageId);
+bot.unpinChatMessage(chatId);
+```
+
+:: api chatSettings | setChatTitle / setChatDescription / exportChatInviteLink
+```sig
+Promise<Json> setChatTitle(const ChatId &chatId, const std::string &title);
+Promise<Json> setChatDescription(const ChatId &chatId, const std::string &description);
+Promise<Json> exportChatInviteLink(const ChatId &chatId);
+```
+```js
+bot.setChatTitle(chatId, "IoT Lab"); const link = await bot.exportChatInviteLink(chatId);
+```
+```cpp
+bot.setChatTitle(-100123, "IoT Lab");
+std::string link = bot.exportChatInviteLink(-100123).get().asString();
+```
+
+:: h2 s-bot-settings
+Bot settings
+
+:: api commands | setMyCommands / getMyCommands / deleteMyCommands / getMe
+```sig
+Promise<Json> setMyCommands(Json commands, Json options = Json());
+Promise<Json> getMyCommands(Json options = Json());
+Promise<Json> deleteMyCommands(Json options = Json());
+Promise<Json> getMe();
+```
+`setMyCommands` fills the "/" menu in the chat. `getMe` returns the bot's own account (a good start-up check that the token works).
+```js
+await bot.setMyCommands([{ command: "start", description: "Start" }, { command: "help", description: "Help" }]);
+const me = await bot.getMe();
+```
+```cpp
+bot.setMyCommands(telegram::arr(telegram::obj("command", "start", "description", "Start"),
+                                telegram::obj("command", "help", "description", "Help")));
+telegram::Json me = bot.getMe().get();
+std::cout << "running as @" << me["username"].asString() << "\n";
+```
+
+:: api call | bot.call(method, params) / callWithFiles / getUpdates / logOut / close
+```sig
+Promise<Json> call(const std::string &method, Json params = Json());
+Promise<Json> callWithFiles(const std::string &method, Json params, std::vector<std::pair<std::string, InputFile>> files);
+Promise<Json> getUpdates(Json options = Json());
+Promise<Json> logOut();  Promise<Json> close();
+```
+Any Bot API method, including ones added by Telegram after this library was written: give the method name and its parameters. All the helper methods above are shortcuts for `call`.
+```js
+bot._request("setMessageReaction", { form: { chat_id, message_id, reaction: JSON.stringify([{ type: "emoji", emoji: "👍" }]) } });
+```
+```cpp
+bot.call("setMessageReaction", telegram::obj("chat_id", 12345, "message_id", 7,
+         "reaction", telegram::arr(telegram::obj("type", "emoji", "emoji", "👍"))));
+```
+
+:: h2 webhook
+Webhooks with Express++
+
+:: api webhookApi | telegram::webhook(bot, secret) / setWebHook / deleteWebHook / getWebHookInfo / processUpdate
+```sig
+#include <telegram/express.hpp>
+express::Middleware telegram::webhook(TelegramBot &bot, std::string secretToken = "");
+Promise<Json> setWebHook(const std::string &url, Json options = Json());   // secret_token, max_connections ...
+Promise<Json> deleteWebHook(Json options = Json());
+Promise<Json> getWebHookInfo();
+void processUpdate(const Update &update);
+```
+On a server with a public https address, Telegram can **push** updates to a URL instead of the bot polling. `telegram::webhook()` is an Express++ route handler: it checks the secret header (401 if wrong), answers 200 at once, and hands the update to the bot's handler thread. Use a hard-to-guess path too.
+```js
+const bot = new TelegramBot(token);
+bot.setWebHook(`https://example.com/telegram/${secretPath}`, { secret_token: secret });
+app.post(`/telegram/${secretPath}`, express.json(), (req, res) => {
+  bot.processUpdate(req.body);
+  res.sendStatus(200);
+});
+```
+```cpp check=file
+#include <express/express.hpp>
+#include <telegram/express.hpp>
+
+int main() {
+    express::env::load();
+    express::App app;
+    telegram::TelegramBot bot(express::env::require("TELEGRAM_TOKEN"));   // no polling
+    std::string path = express::env::require("TELEGRAM_PATH"), secret = express::env::require("TELEGRAM_SECRET");
+
+    bot.on("message", [&](const telegram::Message &msg) { bot.sendMessage(msg["chat"]["id"], "pong"); });
+
+    app.use(express::json());
+    app.post("/telegram/" + path, telegram::webhook(bot, secret));
+    bot.setWebHook("https://example.com/telegram/" + path, telegram::obj("secret_token", secret));
+    app.listen(3000);
+}
+```
+
+:: api fromHandlers | Sending from Express++ routes (co_await)
+```sig
+auto sent = co_await bot.sendMessage(chatId, text);
+```
+Inside an Express++ coroutine, `co_await` the promise. Never `.get()` on an IO thread.
+```js
+app.post("/notify", async (req, res) => {
+  await bot.sendMessage(adminChatId, `New order #${req.body.id}`);
+  res.sendStatus(204);
+});
+```
+```cpp check=file
+#include <express/express.hpp>
+#include <telegram/telegram.hpp>
+
+int main() {
+    express::App app;
+    telegram::TelegramBot bot("TOKEN");
+    int64_t adminChatId = 12345;
+    app.post("/notify", [&bot, adminChatId](express::Req req, express::Res res) -> express::Task<> {
+        std::string text = "New order #" + req.json()["id"].asString();
+        co_await bot.sendMessage(adminChatId, text);
+        res.sendStatus(204);
+    });
+    app.listen(3000);
+}
+```

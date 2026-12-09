@@ -1,0 +1,287 @@
+title: axiospp: HTTP requests like axios
+nav: axiospp (axios)
+summary: Call other APIs from C++ the axios way: get / post / put / patch / delete, instances with baseURL and headers, query params, JSON, forms, file uploads, timeouts, interceptors and axios-style errors. Works with co_await in a server and with .get() in plain programs.
+group: packages
+repo: axiospp
+check: main
+nodelabel: Node.js · axios
+cpplabel: C++ · axiospp
+
+:: p intro
+`axiospp` is axios for C++, built on Drogon's asynchronous HTTP client. Inside an Express++ handler you `co_await` a request: the IO thread keeps serving while the other server answers, and your code continues on the same thread afterwards. In a normal program (a script, a test, a bullmqpp worker) you call `.get()` to wait for the answer.
+
+:: compare first
+```js
+const axios = require("axios");
+const r = await axios.get("https://api.github.com/users/Araham7", { params: { t: 1 }, timeout: 5000 });
+console.log(r.status, r.data.login);
+const created = await axios.post("https://httpbin.org/post", { name: "Asha" });
+```
+```cpp
+#include <axios/axios.hpp>
+auto r = axios::get("https://api.github.com/users/Araham7", {.params = {{"t", "1"}}, .timeout = 5000}).get();
+std::cout << r.status << " " << r.data["login"].asString() << "\n";
+auto created = axios::post("https://httpbin.org/post", axios::obj("name", "Asha")).get();
+```
+
+:: code cmake
+```cmake
+find_package(axiospp CONFIG REQUIRED)
+target_link_libraries(server PRIVATE axiospp::axiospp)
+```
+
+:: h2 s-requests
+Making requests
+
+:: api get | axios::get / del / head / options (url, config)
+```sig
+Call get(std::string url, Config c = {});
+Call del(std::string url, Config c = {});       // DELETE ("delete" is a C++ keyword)
+Call head(std::string url, Config c = {});
+Call options(std::string url, Config c = {});
+```
+Requests without a body. Each returns a `Call`: `co_await` it in a coroutine, or `.get()` it in normal code.
+```js
+const r = await axios.get("https://api.example.com/users", { params: { page: 2 } });
+await axios.delete(`https://api.example.com/users/${id}`);
+```
+```cpp
+auto r = axios::get("https://api.example.com/users", {.params = {{"page", "2"}}}).get();
+axios::del("https://api.example.com/users/7").get();
+```
+
+:: api post | axios::post / put / patch (url, body, config)
+```sig
+Call post(std::string url, Body body = {}, Config c = {});
+Call put(std::string url, Body body = {}, Config c = {});
+Call patch(std::string url, Body body = {}, Config c = {});
+Call request(std::string method, std::string url, Body body = {}, Config c = {});
+```
+Requests with a body. The body decides the `Content-Type`:
+- a JSON value (`axios::obj(...)`, `axios::arr(...)`, any `Json::Value`) → `application/json`
+- `axios::Form{...}` → `application/x-www-form-urlencoded`
+- `axios::Multipart{...}` → `multipart/form-data` with files
+- `axios::Raw{.body, .contentType}` → anything else
+```js
+await axios.post("/api/users", { name: "Asha", tags: ["a", "b"] });
+await axios.put("/api/users/7", { name: "Asha K" });
+await axios.patch("/api/users/7", { age: 22 });
+await axios.request({ method: "PURGE", url: "/cache" });
+```
+```cpp
+axios::post("http://localhost:3000/api/users", axios::obj("name", "Asha", "tags", axios::arr("a", "b"))).get();
+axios::put("http://localhost:3000/api/users/7", axios::obj("name", "Asha K")).get();
+axios::patch("http://localhost:3000/api/users/7", axios::obj("age", 22)).get();
+axios::request("PURGE", "http://localhost:3000/cache").get();
+```
+
+:: api co_await | co_await in an Express++ handler
+```sig
+bool await_ready(); void await_suspend(std::coroutine_handle<>); Response await_resume();
+```
+Inside a coroutine handler simply `co_await` the call. The request does not block the IO thread, and an error (network or non-2xx) is thrown at the `co_await`, so an uncaught one becomes an error response.
+- GCC 13 crashes on brace lists **inside** a `co_await` expression (`co_await axios::get(url, {.params = {{...}}})`). Build the `Config` on its own line first, as here, or use GCC 14+ / Clang. [More about this](page:nevla-express#gcc13).
+```js
+app.get("/weather/:city", async (req, res) => {
+  const r = await axios.get("https://api.example.com/weather", { params: { q: req.params.city } });
+  res.json({ city: req.params.city, temp: r.data.temp });
+});
+```
+```cpp check=coro
+axios::Config cfg{.params = {{"q", req.param("city")}}};      // built first: see the GCC 13 note
+auto r = co_await axios::get("https://api.example.com/weather", cfg);
+res.json(express::obj("city", req.param("city"), "temp", r.data["temp"]));
+```
+
+:: api then | call.then(ok, fail)
+```sig
+void then(std::function<void(Response)> ok, std::function<void(const Error &)> fail = nullptr)
+```
+Callback style, like `axios.get(...).then(...).catch(...)`. The callbacks run on axiospp's own network thread, so keep them short and thread-safe.
+```js
+axios.get(url).then((r) => console.log(r.status)).catch((e) => console.error(e.message));
+```
+```cpp
+axios::get("https://example.com").then([](axios::Response r) { std::cout << r.status << "\n"; },
+                                       [](const axios::Error &e) { std::cerr << e.what() << "\n"; });
+```
+
+:: warn getOnLoop
+Never call `.get()` inside a Drogon / Express++ handler: it would block the IO thread that has to deliver the answer. In handlers always `co_await`.
+
+:: h2 s-config
+Config
+
+:: api Config | axios::Config
+```sig
+struct Config {
+    std::string baseURL;
+    Pairs headers;                       // {{"Authorization", "Bearer x"}, ...}
+    Pairs params;                        // added to the query string (URL-encoded)
+    double timeout = 0;                  // ms, 0 = none
+    std::optional<BasicAuth> auth;       // {.username, .password}
+    int maxRedirects = 5;
+    std::string responseType = "json";   // "json": parse when it looks like JSON | "text": never parse
+    std::function<bool(int)> validateStatus;   // which statuses count as success (default 200..299)
+};
+```
+The same options as axios (C++ order for designated initializers). Settings in a call override the instance defaults; `headers` and `params` are merged.
+```js
+await axios.get("/data", {
+  baseURL: "https://api.example.com",
+  headers: { "X-Key": "abc" },
+  params: { q: "iot" },
+  timeout: 3000,
+  auth: { username: "u", password: "p" },
+  maxRedirects: 0,
+  responseType: "text",
+  validateStatus: (s) => s < 500,
+});
+```
+```cpp
+auto r = axios::get("/data", {
+    .baseURL = "https://api.example.com",
+    .headers = {{"X-Key", "abc"}},
+    .params = {{"q", "iot"}},
+    .timeout = 3000,
+    .auth = axios::BasicAuth{"u", "p"},
+    .maxRedirects = 0,
+    .responseType = "text",
+    .validateStatus = [](int s) { return s < 500; },
+}).get();
+```
+
+:: api Response | axios::Response
+```sig
+struct Response {
+    int status;  std::string statusText;
+    std::map<std::string, std::string> headers;   // lower-case names
+    Json data;           // parsed JSON (null if the body is not JSON)
+    std::string text;    // the raw body
+    double ms;           // how long it took
+    std::string url;     // final URL after redirects
+    std::string header(const std::string &name) const;
+};
+```
+`data` is a `Json::Value` (the same type as [express::Json](page:json)), so you read it with `["field"].asString()` and friends. `text` always has the raw body, also for HTML, CSV or binary answers.
+```js
+r.status; r.statusText; r.headers["content-type"]; r.data;
+```
+```cpp
+auto r = axios::get("https://api.github.com/users/Araham7").get();
+std::cout << r.status << " " << r.statusText << " " << r.header("content-type") << " " << r.ms << " ms\n";
+std::string login = r.data["login"].asString();
+```
+
+:: h2 s-instances
+Instances
+
+:: api create | axios::create(defaults)
+```sig
+Instance create(Config defaults = {});
+Call Instance::get / del / head / options / post / put / patch / request (...);
+Config &Instance::defaults();
+```
+A client with its own base URL, headers and timeout, for one external API. Create it once and reuse it everywhere.
+```js
+const github = axios.create({ baseURL: "https://api.github.com", headers: { Accept: "application/vnd.github+json" }, timeout: 5000 });
+const me = await github.get("/users/Araham7");
+github.defaults.headers.common.Authorization = `Bearer ${token}`;
+```
+```cpp
+auto github = axios::create({.baseURL = "https://api.github.com",
+                             .headers = {{"Accept", "application/vnd.github+json"}},
+                             .timeout = 5000});
+auto me = github.get("/users/Araham7").get();
+github.defaults().headers.push_back({"Authorization", "Bearer token"});
+```
+
+:: api interceptors | instance.onRequest(fn) / onResponse(fn)
+```sig
+Instance &onRequest(std::function<void(Request &)> fn);
+Instance &onResponse(std::function<void(Response &)> fn);
+struct Request { std::string method, url; Pairs headers, params; Body body; Config config; };
+```
+Interceptors run in the order you add them. A request interceptor may change the request (add a token, log it); a response interceptor may change or check the response. Throwing stops the request / fails the response.
+```js
+api.interceptors.request.use((cfg) => { cfg.headers.Authorization = `Bearer ${getToken()}`; return cfg; });
+api.interceptors.response.use((r) => { console.log(r.config.url, r.status); return r; });
+```
+```cpp
+auto api = axios::create({.baseURL = "https://api.example.com"});
+api.onRequest([](axios::Request &r) { r.headers.push_back({"Authorization", "Bearer token"}); });
+api.onResponse([](axios::Response &r) { std::cout << r.url << " " << r.status << "\n"; });
+```
+
+:: h2 s-bodies
+Forms and file uploads
+
+:: api Form | axios::Form / axios::Multipart / axios::File / axios::Raw
+```sig
+struct Form { Pairs fields; };                                 // urlencoded
+struct File { std::string path; std::string field = "file"; std::string filename; };
+struct Multipart { Pairs fields; std::vector<File> files; };   // multipart/form-data
+struct Raw { std::string body; std::string contentType = "text/plain"; };
+```
+Send an HTML-style form, upload files from disk (read when the request is sent), or send any raw body.
+```js
+await axios.post("/login", new URLSearchParams({ user: "asha", pass: "x" }));
+const form = new FormData();
+form.append("title", "Report");
+form.append("doc", fs.createReadStream("report.pdf"), "report.pdf");
+await axios.post("/upload", form);
+await axios.post("/xml", "<a/>", { headers: { "Content-Type": "application/xml" } });
+```
+```cpp
+axios::post("http://localhost:3000/login", axios::Form{{{"user", "asha"}, {"pass", "x"}}}).get();
+axios::post("http://localhost:3000/upload",
+            axios::Multipart{.fields = {{"title", "Report"}}, .files = {{.path = "report.pdf", .field = "doc"}}}).get();
+axios::post("http://localhost:3000/xml", axios::Raw{"<a/>", "application/xml"}).get();
+```
+
+:: h2 s-errors
+Errors
+
+:: api Error | axios::Error
+```sig
+class Error : public std::runtime_error {
+    const std::string &code() const;    // "ERR_BAD_REQUEST" | "ERR_BAD_RESPONSE" | "ECONNABORTED" | ...
+    const Response *response() const;   // the response for HTTP errors, nullptr for network errors
+    int status() const;                 // HTTP status or 0
+};
+```
+Like axios, a status outside 2xx (or outside your `validateStatus`) and every network problem throws. Codes: `ERR_BAD_REQUEST` (4xx), `ERR_BAD_RESPONSE` (5xx), `ECONNABORTED` (timeout), `ECONNREFUSED`, `ENOTFOUND`, `ERR_NETWORK`, `ERR_FR_TOO_MANY_REDIRECTS`.
+```js
+try {
+  await axios.get(url, { timeout: 2000 });
+} catch (e) {
+  if (e.response) console.log("HTTP", e.response.status, e.response.data);
+  else console.log("network", e.code);
+}
+```
+```cpp
+try {
+    axios::get("https://api.example.com/missing", {.timeout = 2000}).get();
+} catch (const axios::Error &e) {
+    if (e.response()) std::cout << "HTTP " << e.status() << " " << e.response()->text << "\n";
+    else std::cout << "network " << e.code() << ": " << e.what() << "\n";
+}
+```
+
+:: h2 s-helpers
+Helpers
+
+:: api helpers | axios::obj / arr / parseJson / stringify / encodeURIComponent
+```sig
+template <class... A> Json obj(A &&...kv);   template <class... A> Json arr(A &&...items);
+Json parseJson(const std::string &text);    std::string stringify(const Json &v);
+std::string encodeURIComponent(const std::string &s);
+```
+The same JSON helpers as [express::obj / arr](page:json) (safe inside `co_await` on GCC 13), plus URL encoding for building URLs by hand.
+```js
+encodeURIComponent("a b&c");   // "a%20b%26c"
+```
+```cpp
+std::string q = axios::encodeURIComponent("a b&c");   // "a%20b%26c"
+axios::Json body = axios::obj("q", q, "ids", axios::arr(1, 2, 3));
+```

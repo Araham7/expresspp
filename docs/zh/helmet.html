@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" dir="ltr" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安全头：express::helmet() · Express++</title>
+<meta name="description" content="一行代码添加与 helmet 包（7/8 版）相同的安全头：Content-Security-Policy、HSTS、X-Frame-Options 等。解释每个选项和每个头。">
+<meta property="og:title" content="安全头：express::helmet() · Express++">
+<meta property="og:description" content="一行代码添加与 helmet 包（7/8 版）相同的安全头：Content-Security-Policy、HSTS、X-Frame-Options 等。解释每个选项和每个头。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/helmet.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/helmet.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/helmet.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/helmet.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/helmet.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/helmet.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/helmet.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/helmet.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/helmet.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/helmet.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/helmet.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/helmet.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/helmet.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">菜单</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">搜索</label>
+    <input id="q" type="search" placeholder="搜索文档  ( / )" autocomplete="off" data-empty="没有找到结果">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">语言</label>
+  <select id="lang" class="lang"><option value="../en/helmet.html" lang="en">English</option><option value="../hinglish/helmet.html" lang="hi-Latn">Hinglish</option><option value="../hi/helmet.html" lang="hi">हिन्दी</option><option value="../bn/helmet.html" lang="bn">বাংলা</option><option value="../zh/helmet.html" selected lang="zh-Hans">中文 (简体)</option><option value="../es/helmet.html" lang="es">Español</option><option value="../ar/helmet.html" lang="ar">العربية</option><option value="../fr/helmet.html" lang="fr">Français</option><option value="../pt/helmet.html" lang="pt-BR">Português</option><option value="../ru/helmet.html" lang="ru">Русский</option><option value="../ja/helmet.html" lang="ja">日本語</option><option value="../id/helmet.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="浅色 / 深色" title="浅色 / 深色"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="文档"><p class="nav-group">学习</p><ul><li><a href="index.html">首页</a></li><li><a href="getting-started.html">快速开始</a></li><li><a href="cpp-for-js.html">面向 JS 开发者的 C++</a></li><li><a href="tutorial.html">教程：REST API</a></li><li><a href="concepts.html">工作原理</a></li><li><a href="project-structure.html">项目结构</a></li><li><a href="testing.html">测试</a></li><li><a href="deployment.html">部署</a></li><li><a href="migrate.html">迁移速查表</a></li></ul><p class="nav-group">工具</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ 核心</p><ul><li><a href="app.html">应用（app）</a></li><li><a href="routing.html">路由（Router）</a></li><li><a href="req.html">请求（req）</a></li><li><a href="res.html">响应（res）</a></li><li><a href="errors.html">错误</a></li><li><a href="fast.html">快速路由</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">中间件</p><ul><li><a href="body.html">请求体（json、限制）</a></li><li><a href="static.html">静态文件</a></li><li><a href="logger.html">日志（morgan）</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html" aria-current="page">Helmet</a></li><li><a href="rate-limit.html">限流</a></li><li><a href="cookie-parser.html">Cookies（cookie-parser）</a></li><li><a href="upload.html">上传（multer）</a></li><li><a href="validate.html">校验（joi / zod）</a></li><li><a href="views.html">模板（views）</a></li></ul><p class="nav-group">安全与工具</p><ul><li><a href="env.html">Env（.env、process.env）</a></li><li><a href="jwt.html">JWT（jsonwebtoken）</a></li><li><a href="hash.html">密码（argon2 / bcrypt）</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（工作线程池）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla 概览</a></li><li><a href="nevla-schema.html">Schema 和字段</a></li><li><a href="nevla-model.html">模型（CRUD）</a></li><li><a href="nevla-query.html">查询</a></li><li><a href="nevla-document.html">文档</a></li><li><a href="nevla-aggregate.html">聚合和公式</a></li><li><a href="nevla-typed.html">类型化模型（结构体）</a></li><li><a href="nevla-advanced.html">进阶</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">更多包</p><ul><li><a href="axiospp.html">axiospp（axios）</a></li><li><a href="nodemailerpp.html">nodemailerpp（nodemailer）</a></li><li><a href="socketiopp.html">socketiopp（socket.io）</a></li><li><a href="bullmqpp.html">bullmqpp（bullmq）</a></li><li><a href="telegram.html">Telegram 机器人</a></li></ul><p class="nav-group">更多</p><ul><li><a href="performance.html">性能</a></li><li><a href="faq.html">常见问题</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">安全头：express::helmet()</h1><p class="lead">一行代码添加与 helmet 包（7/8 版）相同的安全头：Content-Security-Policy、HSTS、X-Frame-Options 等。解释每个选项和每个头。</p>
+    
+    <p>浏览器有很多保护机制需要服务器通过响应头开启：不要运行其他网站的脚本、不要在其他网站的框架中显示此页面、始终使用 https ... <code>helmet()</code> 在每个响应上发送一组安全的头。</p>
+<section class="api" id="helmet"><h3 class="api-title"><a class="anchor" href="#helmet" aria-hidden="true">#</a><code>express::helmet(options)</code></h3><pre class="sig" dir="ltr"><code>Middleware <span class="tf">helmet</span>(HelmetOptions o = {})</code></pre><p>在每个响应中添加下面的默认头。把它放在顶部，logger 之后。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> helmet = <span class="tk">require</span>(<span class="ts">&quot;helmet&quot;</span>);
+app.<span class="tf">use</span>(<span class="tf">helmet</span>());</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>());</code></pre></figure></div></section>
+<div class="table-wrap"><table><thead><tr><th>头</th><th>默认值</th><th>作用</th></tr></thead><tbody><tr><td><code>Content-Security-Policy</code></td><td><code>default-src &#x27;self&#x27;; ...</code></td><td>页面可以加载哪些脚本、样式、图片、字体</td></tr><tr><td><code>Cross-Origin-Opener-Policy</code></td><td><code>same-origin</code></td><td>把窗口与其他网站的弹窗隔离</td></tr><tr><td><code>Cross-Origin-Resource-Policy</code></td><td><code>same-origin</code></td><td>其他网站不能嵌入你的文件</td></tr><tr><td><code>Origin-Agent-Cluster</code></td><td><code>?1</code></td><td>要求浏览器隔离此源</td></tr><tr><td><code>Referrer-Policy</code></td><td><code>no-referrer</code></td><td>不要把页面 URL 发给其他网站</td></tr><tr><td><code>Strict-Transport-Security</code></td><td><code>max-age=31536000; includeSubDomains</code></td><td>浏览器在一年内只使用 https</td></tr><tr><td><code>X-Content-Type-Options</code></td><td><code>nosniff</code></td><td>不要猜测文件类型</td></tr><tr><td><code>X-DNS-Prefetch-Control</code></td><td><code>off</code></td><td>禁止 DNS 预取</td></tr><tr><td><code>X-Download-Options</code></td><td><code>noopen</code></td><td>旧版 Internet Explorer 的保护</td></tr><tr><td><code>X-Frame-Options</code></td><td><code>SAMEORIGIN</code></td><td>其他网站不能嵌入框架（点击劫持）</td></tr><tr><td><code>X-Permitted-Cross-Domain-Policies</code></td><td><code>none</code></td><td>阻止旧的 Flash / PDF 跨域文件</td></tr><tr><td><code>X-XSS-Protection</code></td><td><code>0</code></td><td>关闭旧的、有缺陷的 XSS 过滤器</td></tr></tbody></table></div>
+<section class="api" id="options"><h3 class="api-title"><a class="anchor" href="#options" aria-hidden="true">#</a><code>HelmetOptions</code></h3><pre class="sig" dir="ltr"><code><span class="tk">struct</span> HelmetOptions {
+    <span class="tk">std</span>::string contentSecurityPolicy = <span class="ts">&quot;default-src &#x27;self&#x27;;base-uri &#x27;self&#x27;;...&quot;</span>;  <span class="tc">// &quot;&quot; = off</span>
+    <span class="tk">bool</span> cspReportOnly = <span class="tk">false</span>;
+    <span class="tk">std</span>::string crossOriginEmbedderPolicy;           <span class="tc">// &quot;&quot; = off; &quot;require-corp&quot;</span>
+    <span class="tk">std</span>::string crossOriginOpenerPolicy = <span class="ts">&quot;same-origin&quot;</span>;
+    <span class="tk">std</span>::string crossOriginResourcePolicy = <span class="ts">&quot;same-origin&quot;</span>;
+    <span class="tk">bool</span> originAgentCluster = <span class="tk">true</span>;
+    <span class="tk">std</span>::string referrerPolicy = <span class="ts">&quot;no-referrer&quot;</span>;
+    <span class="tk">bool</span> hsts = <span class="tk">true</span>;
+    <span class="tk">int</span> hstsMaxAge = <span class="tn">31536000</span>;
+    <span class="tk">bool</span> hstsIncludeSubDomains = <span class="tk">true</span>;
+    <span class="tk">bool</span> hstsPreload = <span class="tk">false</span>;
+    <span class="tk">bool</span> noSniff = <span class="tk">true</span>;
+    <span class="tk">bool</span> dnsPrefetchControl = <span class="tk">false</span>;                 <span class="tc">// false -&gt; &quot;off&quot;</span>
+    <span class="tk">bool</span> ieNoOpen = <span class="tk">true</span>;
+    <span class="tk">std</span>::string frameguard = <span class="ts">&quot;SAMEORIGIN&quot;</span>;           <span class="tc">// &quot;DENY&quot; | &quot;&quot; (off)</span>
+    <span class="tk">std</span>::string permittedCrossDomainPolicies = <span class="ts">&quot;none&quot;</span>;
+    <span class="tk">bool</span> xssFilter = <span class="tk">true</span>;                           <span class="tc">// sends &quot;X-XSS-Protection: 0&quot;</span>
+};</code></pre><p>修改任意头，或用 <code>&quot;&quot;</code> / <code>false</code> 关闭。记住 C++ 规则：你设置的字段必须按此顺序书写。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">helmet</span>({
+  contentSecurityPolicy: <span class="tk">false</span>,
+  hsts: <span class="tk">false</span>,
+  frameguard: { action: <span class="ts">&quot;deny&quot;</span> },
+}));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>({.contentSecurityPolicy = <span class="ts">&quot;&quot;</span>, .hsts = <span class="tk">false</span>, .frameguard = <span class="ts">&quot;DENY&quot;</span>}));</code></pre></figure></div></section>
+<h2 id="s-csp"><a class="anchor" href="#s-csp" aria-hidden="true">#</a>实际使用 Content-Security-Policy</h2>
+<p>默认策略只允许你自己的源。加载 Google Fonts、从 CDN 获取图片或调用其他域名 API 的页面需要更宽的策略。把整个策略写成一个字符串（指令之间用 <code>;</code> 分隔）：</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">helmet</span>({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>],
+      imgSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;data:&quot;</span>, <span class="ts">&quot;https://cdn.example.com&quot;</span>],
+      styleSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://fonts.googleapis.com&quot;</span>],
+      fontSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://fonts.gstatic.com&quot;</span>],
+      connectSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://api.example.com&quot;</span>],
+    },
+  },
+}));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>({
+    .contentSecurityPolicy = <span class="ts">&quot;default-src &#x27;self&#x27;;&quot;</span>
+                             <span class="ts">&quot;img-src &#x27;self&#x27; data: https://cdn.example.com;&quot;</span>
+                             <span class="ts">&quot;style-src &#x27;self&#x27; https://fonts.googleapis.com;&quot;</span>
+                             <span class="ts">&quot;font-src &#x27;self&#x27; https://fonts.gstatic.com;&quot;</span>
+                             <span class="ts">&quot;connect-src &#x27;self&#x27; https://api.example.com&quot;</span>,
+}));</code></pre></figure></div>
+<aside class="note tip"><p class="note-label">提示</p><p>不确定策略是否正确？设置 <code>.cspReportOnly = true</code>：浏览器只在控制台中 <strong>报告</strong> 违规（头为 <code>Content-Security-Policy-Report-Only</code>），不阻止任何内容。修复警告后再关闭它。</p></aside>
+<h2 id="s-notes"><a class="anchor" href="#s-notes" aria-hidden="true">#</a>值得了解的事</h2>
+<ul><li>只返回 JSON 的 API 不需要 CSP，但其他头仍有帮助。<code>helmet()</code> 开销很小：只是复制几个预先准备好的头。</li><li>HSTS 只在 https 上有意义。不要从你也用来访问 <code>localhost</code> 上其他 https 网站的开发机器发送它。</li><li><code>X-Powered-By</code>：在 Node 中 helmet 会移除 Express 的这个头。Drogon 改为发送 <code>Server: drogon/...</code>；用 <code>app.disable(&quot;x-powered-by&quot;)</code> 移除它。</li><li><a href="fast.html">快速路由</a> 跳过所有中间件，所以不会有 helmet 头。</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">源代码: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="cors.html"><span>上一页</span>CORS</a><a class="pn next" href="rate-limit.html"><span>下一页</span>限流</a></div>
+  </main>
+  <nav class="toc" aria-label="本页内容"><p>本页内容</p><ul><li class=sub><a href="#helmet">express::helmet(options)</a></li><li class=sub><a href="#options">HelmetOptions</a></li><li><a href="#s-csp">实际使用 Content-Security-Policy</a></li><li><a href="#s-notes">值得了解的事</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/helmet.html" lang="en">English</a> · <a href="../hinglish/helmet.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/helmet.html" lang="hi">हिन्दी</a> · <a href="../bn/helmet.html" lang="bn">বাংলা</a> · <a href="../zh/helmet.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/helmet.html" lang="es">Español</a> · <a href="../ar/helmet.html" lang="ar">العربية</a> · <a href="../fr/helmet.html" lang="fr">Français</a> · <a href="../pt/helmet.html" lang="pt-BR">Português</a> · <a href="../ru/helmet.html" lang="ru">Русский</a> · <a href="../ja/helmet.html" lang="ja">日本語</a> · <a href="../id/helmet.html" lang="id">Bahasa Indonesia</a></p>
+  <p>这些软件包受到 Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon 和 node-telegram-bot-api 的启发。它们是独立项目，与这些项目没有关联。</p>
+  <p>作者：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="复制" data-copied="已复制"></script>
+</body>
+</html>

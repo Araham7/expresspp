@@ -1,0 +1,304 @@
+title: Nevla queries
+nav: Queries
+summary: Filters (objects, MongoDB operators and formula strings), the where() builder, sort, limit, skip, select, populate with options, lean vs documents, counting, distinct, cursors, pagination and query tuning (hint, collation, maxTimeMS).
+group: nevla
+repo: nevla
+check: main
+using: nevla
+nodelabel: Node.js · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+`User.find(...)` and `User.findOne(...)` return a query object. Nothing is sent to MongoDB until you call a finishing method (`exec`, `lean`, `count` ...). You chain options in between, exactly like Mongoose. Filters are cast with the schema: `{{"age", "21"}}` searches for the number 21, `{{"_id", "665f..."}}` for an ObjectId.
+
+:: h2 s-filters
+Three ways to write a filter
+
+:: api filter-object | 1. An object with MongoDB operators
+```sig
+User.find({{"age", {{"$gte", 18}}}, {"role", Value{{"$in", Value::array({"admin", "editor"})}}}})
+```
+The classic MongoDB filter, written with nested braces. Every operator works: `$eq $ne $gt $gte $lt $lte $in $nin $exists $regex $and $or $nor $not $elemMatch $size $all $mod $expr $text`.
+```js
+await User.find({ age: { $gte: 18 }, role: { $in: ["admin", "editor"] }, "address.city": "Durgapur" });
+```
+```cpp
+auto list = User.find({{"age", {{"$gte", 18}}},
+                       {"role", {{"$in", Value::array({"admin", "editor"})}}},
+                       {"address.city", "Durgapur"}}).exec();
+```
+
+:: api filter-formula | 2. A formula string
+```sig
+User.find("age >= 18 && role in ['admin', 'editor'] && address.city == 'Durgapur'")
+```
+Write conditions like C++ or JavaScript. Simple `field op value` parts become a normal filter (indexes and schema casting still work); field-to-field comparisons become `$expr`. Formulas work wherever a filter is accepted: `find`, `findOne`, `countDocuments`, `updateMany`, `deleteMany`, reports. Full syntax: [Formulas](page:nevla-aggregate#formulas).
+```js
+await User.find({ $expr: { $gt: ["$used", "$limit"] } });     // field compared with field
+```
+```cpp
+auto list = User.find("age >= 18 && role in ['admin', 'editor'] && address.city == 'Durgapur'").exec();
+auto over = User.find("used > limit").exec();                    // -> {$expr: {$gt: ["$used", "$limit"]}}
+```
+
+:: api where | 3. The where() builder
+```sig
+Q &where(std::string path);  Q &where(const std::string &path, Value value);  Q &where(const Value &conditions);
+Q &equals(Value v);  Q &gt(Value v);  Q &gte(Value v);  Q &lt(Value v);  Q &lte(Value v);  Q &ne(Value v);
+Q &in(std::vector<Value> v);  Q &nin(std::vector<Value> v);  Q &all(std::vector<Value> v);
+Q &size(int64_t n);  Q &mod(int64_t divisor, int64_t remainder);  Q &exists(bool yes = true);
+Q &elemMatch(Value conditions);  Q &regex(std::string pattern, std::string options = "");
+Q &or_(std::vector<Value> c);  Q &and_(std::vector<Value> c);  Q &nor(std::vector<Value> c);
+Q &text(std::string search);   // needs a text index
+```
+Build the filter step by step: `where("age")` picks a field, the next calls add conditions to it. `or_` / `and_` have an underscore because `or` and `and` are C++ keywords. Calling an operator without `where()` first throws.
+```js
+await User.find()
+  .where("age").gte(18).lte(60)
+  .where("role").in(["admin", "editor"])
+  .where("email").regex(/@example\.com$/i)
+  .or([{ vip: true }, { credits: { $gt: 100 } }]);
+```
+```cpp
+auto list = User.find()
+                .where("age").gte(18).lte(60)
+                .where("role").in({"admin", "editor"})
+                .where("email").regex("@example\\.com$", "i")
+                .or_({{{"vip", true}}, {{"credits", {{"$gt", 100}}}}})
+                .exec();
+```
+
+:: h2 s-options
+Shaping the result
+
+:: api sort | .sort(spec)
+```sig
+Q &sort(const Value &spec)    // "-createdAt name"  or  {{"createdAt", -1}, {"name", 1}}
+```
+A string with field names (a `-` in front means descending) or an object with `1` / `-1`.
+```js
+await Post.find().sort("-createdAt title");
+await Post.find().sort({ createdAt: -1, title: 1 });
+```
+```cpp
+auto a = Post.find().sort("-createdAt title").exec();
+auto b = Post.find().sort({{"createdAt", -1}, {"title", 1}}).exec();
+```
+
+:: api limit | .limit(n) / .skip(n)
+```sig
+Q &limit(int64_t n);  Q &skip(int64_t n);
+```
+At most `n` results / skip the first `n`. For page-by-page lists use [paginate()](#paginate), which also counts the total.
+```js
+await Post.find().sort("-createdAt").skip(20).limit(10);
+```
+```cpp
+auto page3 = Post.find().sort("-createdAt").skip(20).limit(10).exec();
+```
+
+:: api select | .select(fields)
+```sig
+Q &select(const std::string &fields)   // "name email"  |  "-password -__v"  |  "+password"
+```
+Which fields to return. Only names → just those (plus `_id`). Names with `-` → everything except those. `+field` additionally fetches a field marked `select(false)` in the schema. Smaller results are faster.
+```js
+await User.find().select("name email");
+await User.find().select("-__v");
+await User.findOne({ email }).select("+password");
+```
+```cpp
+auto names = User.find().select("name email").lean();
+auto noVersion = User.find().select("-__v").lean();
+auto withHash = User.findOne({{"email", "a@x.in"}}).select("+password").exec();
+```
+
+:: api populate | .populate(path) / .populate(PopulateOptions)
+```sig
+Q &populate(const std::string &path);
+Q &populate(PopulateOptions options);
+
+struct PopulateOptions {
+    std::string path;
+    std::string select;                       // fields of the populated docs
+    Value match;                              // extra filter for them
+    Value sort;                               // order (arrays / virtual populate)
+    int64_t limit = 0;                        // per document, 0 = all
+    std::vector<PopulateOptions> populate;    // nested populate
+    std::string model;                        // override the field's ref
+};
+```
+Replaces ids with the documents they point to (fields with `.ref("Model")`, arrays of them, and [virtual populate](page:nevla-schema#virtualPopulate)). Nevla loads all referenced documents of all results in **one** query per path, not one per document.
+```js
+await Post.find().populate("author");
+await Post.find().populate({
+  path: "comments", select: "text author", match: { hidden: false },
+  options: { sort: { createdAt: -1 }, limit: 5 },
+  populate: { path: "author", select: "name" },
+});
+```
+```cpp
+auto posts = Post.find().populate("author").exec();
+PopulateOptions author;
+author.path = "author";
+author.select = "name";
+auto withComments = Post.find()
+                        .populate({.path = "comments", .select = "text author", .match = {{"hidden", false}},
+                                   .sort = "-createdAt", .limit = 5, .populate = {author}})
+                        .exec();
+```
+
+:: h2 s-finish
+Running the query
+
+:: api exec | .exec() / .lean()
+```sig
+std::vector<Document> exec();     // Query
+std::vector<Value> lean();
+std::optional<Document> exec();   // QueryOne
+std::optional<Value> lean();
+Document orFail();                // QueryOne: NotFoundError if nothing matches
+```
+`exec()` gives full **documents**: you can change and `save()` them, read virtuals, call methods. `lean()` gives plain `Value`s: much faster and lighter, perfect for read-only API responses. The same choice as Mongoose's `.lean()`.
+```js
+const docs = await User.find({ active: true });           // documents
+const rows = await User.find({ active: true }).lean();    // plain objects
+const one = await User.findById(id).orFail();
+```
+```cpp
+std::vector<Document> docs = User.find({{"active", true}}).exec();
+std::vector<Value> rows = User.find({{"active", true}}).lean();
+Document one = User.findById("665f1a2b3c4d5e6f70819203").orFail();
+```
+
+:: api async | .execAsync() / .leanAsync() / .countAsync()
+```sig
+Async<std::vector<Document>> execAsync() const;   Async<std::vector<Value>> leanAsync() const;
+Async<int64_t> countAsync() const;                // Query
+Async<std::optional<Document>> execAsync() const; Async<std::optional<Value>> leanAsync() const;   // QueryOne
+```
+The same, for `co_await` in coroutines (Express++ handlers). The query runs on Nevla's thread pool, your IO thread stays free. Details: [Nevla with Express++](page:nevla-express).
+```js
+const users = await User.find({ active: true }).lean();
+```
+```cpp check=coro
+auto users = co_await User.find(nevla::obj("active", true)).leanAsync();
+res.json(express::obj("count", users.size()));
+```
+
+:: api count | .count() / .countDocuments() / .distinct(field)
+```sig
+int64_t count();  int64_t countDocuments();  std::vector<Value> distinct(const std::string &field);
+```
+Count the matches of the built query (skip / limit are ignored for counting), or get the distinct values of a field among them.
+```js
+await User.find({ role: "admin" }).countDocuments();
+await User.find({ active: true }).distinct("city");
+```
+```cpp
+int64_t admins = User.find({{"role", "admin"}}).count();
+std::vector<Value> cities = User.find({{"active", true}}).distinct("city");
+```
+
+:: h2 s-big
+Large results
+
+:: api paginate | .paginate(page, perPage) / Page
+```sig
+Page paginate(int64_t page, int64_t perPage)    // page starts at 1
+
+struct Page {
+    std::vector<Document> docs;
+    int64_t total, page, perPage, pages;
+    bool hasNext, hasPrev;
+    Value toJSON() const;   // {docs, total, page, perPage, pages, hasNext, hasPrev}
+};
+```
+One page of results plus everything a pager in the UI needs. `toJSON()` is ready to send as the API response.
+```js
+// with the mongoose-paginate-v2 plugin
+const page = await User.paginate({ active: true }, { page: 2, limit: 20, sort: "-createdAt" });
+```
+```cpp
+Page p = User.find({{"active", true}}).sort("-createdAt").paginate(2, 20);
+std::cout << p.total << " users, page " << p.page << " of " << p.pages << "\n";
+std::string body = p.toJSON().toJson();
+```
+
+:: api cursor | .cursor() / .forEach(fn)
+```sig
+Cursor cursor();                                       // c.next() -> std::optional<Document>, c.nextLean()
+void forEach(const std::function<void(Document &)> &fn);
+Q &batchSize(int64_t n);
+```
+Walk through a huge result **without** loading it all into memory: documents arrive from the server in batches. Use it for exports, migrations and reports over millions of documents.
+```js
+for await (const doc of User.find().cursor()) {
+  await processUser(doc);
+}
+```
+```cpp
+Cursor c = User.find().batchSize(500).cursor();
+for (auto d = c.next(); d; d = c.next()) std::cout << d->id() << "\n";
+
+User.find({{"active", false}}).forEach([](Document &d) { d.set("archived", true).save(); });
+```
+
+:: h2 s-tuning
+Tuning
+
+:: api hint | .hint(index) / .maxTimeMS(ms) / .collation(c) / .comment(text)
+```sig
+Q &hint(Value index);          // {{"email", 1}} or "email_1": force an index
+Q &maxTimeMS(int64_t ms);      // the server stops the query after this
+Q &collation(Value c);         // {{"locale", "en"}, {"strength", 2}}: case-insensitive
+Q &comment(std::string c);     // shows up in the MongoDB profiler / logs
+const Value &filter() const;   // the filter built so far
+```
+For performance work. `maxTimeMS` protects the server from runaway queries; a case-insensitive collation lets `"asha"` match `"Asha"` (and can use a matching index).
+```js
+await User.find({ name: "asha" }).collation({ locale: "en", strength: 2 }).maxTimeMS(2000).hint({ name: 1 });
+```
+```cpp
+auto list = User.find({{"name", "asha"}})
+                .collation({{"locale", "en"}, {"strength", 2}})
+                .maxTimeMS(2000)
+                .hint({{"name", 1}})
+                .comment("search box")
+                .exec();
+```
+
+:: h2 s-updates
+Update operators (for updateOne / updateMany / findOneAndUpdate)
+
+:: table updateOps
+| Operator | Example (C++) | Effect |
+|---|---|---|
+| `$set` | `{{"$set", {{"name", "Asha"}}}}` | set fields (a plain object means `$set`) |
+| `$unset` | `{{"$unset", {{"nickname", ""}}}}` | remove fields |
+| `$inc` | `{{"$inc", {{"views", 1}}}}` | add to a number (negative to subtract) |
+| `$mul` / `$min` / `$max` | `{{"$max", {{"best", 98}}}}` | multiply / keep the smaller / larger |
+| `$push` | `{{"$push", {{"tags", "new"}}}}` | append to an array |
+| `$push` + `$each` + `$slice` | `{{"$push", {{"last", {{"$each", Value::array({x})}, {"$slice", -10}}}}}}` | append and keep the last 10 |
+| `$addToSet` | `{{"$addToSet", {{"tags", "cpp"}}}}` | append only if not there yet |
+| `$pull` | `{{"$pull", {{"tags", "old"}}}}` | remove matching items |
+| `$` (positional) | `{{"$set", {{"items.$.qty", 3}}}}` | the array item the filter matched |
+| `$setOnInsert` | with `.upsert = true` | only when a new document is created |
+| `$currentDate` | `{{"$currentDate", {{"seenAt", true}}}}` | set to the server's time |
+
+:: h2 s-table
+Mongoose → Nevla
+
+:: table cmp
+| Mongoose | Nevla |
+|---|---|
+| `await Model.find(f)` | `Model.find(f).exec()` / `co_await Model.find(f).execAsync()` |
+| `.lean()` | `.lean()` |
+| `.where("a").gte(1)` | `.where("a").gte(1)` |
+| `.or([...])` / `.and([...])` | `.or_({...})` / `.and_({...})` |
+| `.sort("-a")` / `.limit(n)` / `.skip(n)` | same |
+| `.select("-password")` | same |
+| `.populate({ path, select, options: { sort, limit } })` | `.populate({.path, .select, .sort, .limit})` |
+| `.orFail()` | `.orFail()` |
+| `.cursor()` + `for await` | `.cursor()` + `next()` |
+| `{ $expr: { $gt: ["$a", "$b"] } }` | `"a > b"` |

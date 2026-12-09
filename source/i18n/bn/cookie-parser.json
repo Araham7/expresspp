@@ -1,0 +1,16 @@
+{
+ "title": "Cookies ও signed cookies: express::cookieParser()",
+ "nav": "Cookies (cookie-parser)",
+ "summary": "Cookies পড়া, signed (কারসাজি-প্রতিরোধী) cookies, secret rotation এবং cookieSign / cookieUnsign helpers। Signatures Node-এর cookie-parser-এর সাথে byte-for-byte compatible।",
+ "intro": "Express++-এ সাধারণ cookies-এর জন্য কোনো middleware লাগে না: [req.cookie()](page:req#cookie) ও [res.cookie()](page:res#cookie) সঙ্গে সঙ্গে কাজ করে। `cookieParser` লাগে **signed** cookies-এর জন্য: HMAC-SHA256 signature সহ values, যাতে user browser-এ `uid=42`-কে `uid=1` বানাতে না পারে। Format Node-এর `cookie-parser` / `cookie-signature`-এর মতোই, তাই একই secret সহ Node app ও Express++ app একে অপরের cookies পড়তে পারে।",
+ "notSecret": "Signed cookie **encrypted নয়**: user value পড়তে পারে, শুধু বদলাতে পারে না। Cookies-এ secrets রাখবেন না। Login sessions-এর জন্য random session id বা [JWT](page:jwt) সহ `httpOnly` cookie ব্যবহার করুন।",
+ "cookieParser.d1": "প্রতিটি request-এ signed cookies verify করে এবং `res.cookie(..., {.sign = true})` চালু করে। এরপর valid signed cookies [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies)-এ থাকে, এবং `req.cookies()` থেকে সরানো হয় (Express-এর মতো)। Secret `.env`-এ রাখুন।",
+ "rotation.d1": "List থাকলে নতুন cookies **প্রথম** secret দিয়ে sign হয় এবং **যেকোনো** secret দিয়ে signed cookies গৃহীত হয়। সবাইকে logout না করে secret বদলাতে: নতুনটা আগে রাখুন, পুরোনোটা রাখুন যতক্ষণ না পুরোনো cookies expire হয়, তারপর সরান।",
+ "cookieSign.d1": "Signing functions আলাদাভাবে (Node: `cookie-signature`-এর `sign` ও `unsign`)। `cookieSign(\"42\", s)` ফেরত দেয় `\"42.<signature>\"`। `cookieUnsign` value ফেরত দেয়, বা signature না মিললে `std::nullopt`। তুলনা constant-time। এগুলো URLs-এ signed values (unsubscribe links) বা services-এর মধ্যে ব্যবহার করুন।",
+ "s-format": "Wire-এ কী যায়",
+ "format": "Signed cookie এভাবে store হয়: `s:` + value + `.` + base64 HMAC-SHA256 (`=` padding ছাড়া), URL-encoded। যেমন `uid=s%3A42.Qx3f...`। যে cookie `s:` দিয়ে শুরু কিন্তু signature ভুল, সেটি `req.cookies()` থেকেও সরানো হয়, যাতে code ভুল করে বদলানো value না পড়ে।",
+ "s-table": "দ্রুত তুলনা",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (optional)"
+}

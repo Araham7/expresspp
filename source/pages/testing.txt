@@ -1,0 +1,140 @@
+title: Testing your API
+nav: Testing
+summary: End-to-end tests that start the real app on a test port with an in-memory database and call it over HTTP with axiospp (like jest + supertest), unit tests for validators and models, and running everything with ctest in CI.
+group: learn
+repo: expresspp-starter
+check: file
+
+:: p intro
+The most useful tests for an API call it the way clients do: over HTTP. In Node you would use `jest` + `supertest` and `mongodb-memory-server`. In Express++ you start the same app on a test port, point Nevla to `memory://` (no MongoDB needed), and send requests with [axiospp](page:axiospp). Plain `ctest` runs it; no test framework is required, but you can use GoogleTest or Catch2 if you like.
+
+:: h2 s-e2e
+An end-to-end test
+
+:: compare e2e
+```js
+// users.test.js (jest + supertest)
+const request = require("supertest");
+const app = require("../app");
+
+test("register and log in", async () => {
+  const reg = await request(app).post("/api/v1/auth/register").send({ name: "Asha", email: "a@x.in", password: "longpassword" });
+  expect(reg.status).toBe(201);
+  const bad = await request(app).post("/api/v1/auth/login").send({ email: "a@x.in", password: "wrong" });
+  expect(bad.status).toBe(401);
+});
+```
+```cpp
+// tests/api.test.cc
+#include <axios/axios.hpp>
+#include <express/express.hpp>
+#include <express/nevla.hpp>
+#include <iostream>
+#include <thread>
+
+static int failed = 0;
+#define CHECK(cond, name) (cond ? std::cout << "  ✓ " << name << "\n" : (failed++, std::cout << "  ✗ " << name << "\n"))
+
+static int statusOf(axios::Call call) {      // axios throws for 4xx / 5xx: get the status either way
+    try {
+        return call.get().status;
+    } catch (const axios::Error &e) {
+        return e.status();
+    }
+}
+
+void buildApp(express::App &app);             // the same function the real server uses
+
+int main() {
+    express::App app;
+    express::nv::use(app, "memory://test");    // fresh in-memory database for every run
+    buildApp(app);
+
+    std::thread([] {
+        while (!drogon::app().isRunning()) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        auto api = axios::create({.baseURL = "http://127.0.0.1:3999/api/v1", .timeout = 5000});
+
+        auto reg = api.post("/auth/register", axios::obj("name", "Asha", "email", "a@x.in", "password", "longpassword")).get();
+        CHECK(reg.status == 201, "register");
+        CHECK(statusOf(api.post("/auth/login", axios::obj("email", "a@x.in", "password", "wrong"))) == 401, "wrong password");
+
+        express::App::stop();
+    }).detach();
+    app.listen(3999, "127.0.0.1");                // blocks until stop()
+    std::cout << (failed ? "FAILED\n" : "all passed\n");
+    return failed ? 1 : 0;
+}
+```
+
+:: list how
+- The app is built by the **same** `buildApp()` function as in production (see [Project structure](page:project-structure)), so the tests check the real middleware order, validation and error handling.
+- `listen()` blocks, so the test code runs in a second thread and calls `express::App::stop()` at the end.
+- `memory://test` gives every run an empty database: no cleanup, no Docker. Point it to a real MongoDB in CI if you want (`MONGODB_URI`).
+- The return value of `main()` is what `ctest` reports: 0 = passed.
+
+:: h2 s-unit
+Unit tests without HTTP
+
+:: p unit
+Validators, schemas and helpers can be tested directly, which is faster and gives clearer failures.
+
+```js
+test("signup schema", () => {
+  expect(signup.safeParse({ email: "x" }).success).toBe(false);
+});
+```
+```cpp
+#include <express/express.hpp>
+#include <nevla/nevla.hpp>
+#include <cassert>
+
+int main() {
+    namespace v = express::v;
+    auto signup = v::object({{"email", v::string().email().required()}, {"password", v::string().min(8).required()}});
+    auto r = signup.validate(express::obj("email", "x"));
+    assert(!r.ok && r.errors.count("email") && r.errors.count("password"));
+
+    nevla::connect("memory://unit");
+    nevla::Model User = nevla::model("User", nevla::Schema({{"email", nevla::String().required().lowercase()}}));
+    auto u = User.create({{"email", "ASHA@X.IN"}});
+    assert(u.get<std::string>("email") == "asha@x.in");
+    try {
+        User.create(nevla::Value::object());
+        assert(false);
+    } catch (const nevla::ValidationError &) {
+    }
+}
+```
+
+:: h2 s-cmake
+Wiring it into CMake and CI
+
+:: p cmake
+Add the test executable and register it with `ctest`. Then `expresspp test` (or `ctest --test-dir build --output-on-failure`) runs everything; in GitHub Actions the same command runs on every push.
+
+```cmake
+enable_testing()
+add_executable(api_tests tests/api.test.cc)
+target_link_libraries(api_tests PRIVATE app)          # the library with everything except main()
+add_test(NAME api COMMAND api_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+```
+```text label=.github/workflows/ci.yml
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL https://raw.githubusercontent.com/Araham7/expresspp-cli/main/install.sh | bash
+      - run: ~/.local/bin/expresspp setup --yes && ~/.local/bin/expresspp ci
+      - run: cmake -S . -B build && cmake --build build -j && ctest --test-dir build --output-on-failure
+```
+
+:: h2 s-tips
+Tips
+
+:: list tips
+- Fake external services instead of calling them: a [file / JSON mail transport](page:nodemailerpp#devTransports), `bullmq::memory()` for queues, and a tiny fake HTTP route for third-party APIs (the starter does this for Telegram with `baseApiUrl`).
+- Use a port that nothing else uses (3999), and bind to `127.0.0.1`.
+- Run the tests under AddressSanitizer now and then (`-DCMAKE_CXX_FLAGS=-fsanitize=address`): it finds memory bugs before users do.

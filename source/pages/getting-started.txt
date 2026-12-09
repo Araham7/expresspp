@@ -1,0 +1,165 @@
+title: Getting started
+nav: Getting started
+summary: Install the tools, create your first Express++ project, run it with hot reload, and understand every line of the hello-world server. About 10 minutes on Ubuntu.
+group: learn
+repo: expresspp
+check: file
+
+:: h2 s-need
+What you need
+
+:: list need
+- **Linux**: Ubuntu 22.04 / 24.04 or Debian 12 (on Windows use WSL 2 with Ubuntu; macOS is not supported yet).
+- **g++ 13 or newer** (or Clang 16+), **cmake** 3.20+, **git**. Install them with `sudo apt install g++ cmake git`.
+- An editor: VS Code with the "clangd" or "C/C++" extension works well.
+- No C++ experience? Read [C++ for JavaScript developers](page:cpp-for-js) alongside this page.
+
+:: h2 s-cli
+1. Install the expresspp CLI
+
+:: p cli
+The [CLI](page:cli) is your `npm`: it creates projects and installs packages.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Araham7/expresspp-cli/main/install.sh | bash
+expresspp --version
+expresspp doctor        # checks compiler, cmake, Drogon and libraries
+expresspp setup         # installs whatever doctor says is missing (asks for sudo)
+```
+
+:: note path
+The CLI is installed to `~/.local/bin`. If `expresspp` is "not found", open a new terminal, or add `export PATH="$HOME/.local/bin:$PATH"` to your `~/.bashrc`.
+
+:: h2 s-create
+2. Create a project
+
+:: compare create
+```bash
+mkdir my-app && cd my-app && npm init -y && npm install express
+npm install -D nodemon
+```
+```bash
+expresspp init my-app
+cd my-app
+```
+
+:: p createText
+The first `init` builds Express++ once into the shared cache (a few minutes); later projects reuse it. You get `expresspp.json`, a lock file, `CMakeLists.txt`, `src/main.cc` and a `.env`.
+
+:: h2 s-run
+3. Run it with hot reload
+
+```bash
+npx nodemon server.js
+```
+```bash
+expresspp dev
+```
+```text label=@out
+[nodemonpp] building...
+[nodemonpp] built in 6.1s
+[nodemonpp] starting `./build/server`
+🚀 http://localhost:3000
+```
+
+:: p runText
+Open `http://localhost:3000` or run `curl localhost:3000`. Now change the text in `src/main.cc` and save: nodemonpp rebuilds (a few seconds) and restarts the server.
+
+:: h2 s-hello
+4. The hello-world server, line by line
+
+```js
+// server.js
+require("dotenv").config();
+const express = require("express");
+const app = express();
+
+app.use(express.json());
+
+app.get("/", (req, res) => {
+  res.send("Hello from Express");
+});
+
+app.get("/hello/:name", (req, res) => {
+  res.json({ message: `Namaste, ${req.params.name}!` });
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`🚀 http://localhost:${port}`));
+```
+```cpp
+// src/main.cc
+#include <express/express.hpp>
+#include <iostream>
+
+int main() {
+    express::env::load();
+    express::App app;
+
+    app.use(express::json());
+
+    app.get("/", [](express::Req req, express::Res res) {
+        res.send("Hello from Express++");
+    });
+
+    app.get("/hello/:name", [](express::Req req, express::Res res) {
+        res.json(express::obj("message", "Namaste, " + req.param("name") + "!"));
+    });
+
+    auto port = express::process.env["PORT"] || 3000;
+    app.listen(port, "0.0.0.0", [port] { std::cout << "🚀 http://localhost:" << port << "\n"; });
+}
+```
+
+:: table lines
+| Line | What it does |
+|---|---|
+| `#include <express/express.hpp>` | makes Express++ available (like `require("express")`) |
+| `int main()` | where every C++ program starts |
+| `express::env::load()` | reads `.env` (dotenv) |
+| `express::App app;` | creates the app (`const app = express()`) |
+| `app.use(express::json())` | checks JSON bodies (400 on bad JSON) |
+| `[](express::Req req, express::Res res) { ... }` | the handler: a lambda, C++'s arrow function |
+| `req.param("name")` | `req.params.name` |
+| `express::obj("message", ...)` | builds the JSON object `{ message: ... }` |
+| `express::process.env["PORT"] \|\| 3000` | `process.env.PORT \|\| 3000` |
+| `app.listen(port, "0.0.0.0", ...)` | start; blocks until Ctrl+C |
+
+:: h2 s-try
+5. Try it
+
+```bash
+curl localhost:3000/hello/Asha
+```
+```json label=@out
+{"message":"Namaste, Asha!"}
+```
+
+:: h2 s-manual
+Without the CLI (by hand)
+
+:: p manual
+You can also install the packages system-wide and use plain CMake, like any C++ library. Install Drogon (`sudo apt install libdrogon-dev`, or from source), then build and install each package:
+
+```bash
+git clone https://github.com/Araham7/expresspp && cd expresspp
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+sudo cmake --install build
+```
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(my_app CXX)
+set(CMAKE_CXX_STANDARD 20)
+find_package(expresspp CONFIG REQUIRED)
+add_executable(server src/main.cc)
+target_link_libraries(server PRIVATE expresspp::expresspp)
+```
+
+:: h2 s-next
+Next steps
+
+:: cards next
+- Tutorial :: a complete notes API: routes, validation, MongoDB, JWT login, tests :: page:tutorial
+- C++ for JS developers :: lambdas, references, optional, structs explained from JavaScript :: page:cpp-for-js
+- Routing :: paths, params, routers, middleware order :: page:routing
+- Bigger starting point :: `expresspp init my-app --template starter` gives a full backend :: page:project-structure

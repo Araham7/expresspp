@@ -1,0 +1,22 @@
+{
+ "title": "nodemailerpp: enviando e-mails como no nodemailer",
+ "nav": "nodemailerpp (nodemailer)",
+ "summary": "Envie e-mails via SMTP (Gmail, Outlook, SES, Brevo, seu próprio servidor) com versões de texto e HTML, CC / BCC, anexos e imagens embutidas, além de transportes de desenvolvimento que salvam os e-mails como arquivos JSON ou .eml em vez de enviá-los.",
+ "intro": "O `nodemailerpp` monta e-mails MIME corretos (assuntos e nomes em UTF-8, alternativas HTML + texto, anexos, imagens embutidas) e os envia via SMTP com a libcurl. A API é a que você conhece: `createTransport(options)`, depois `sendMail(mail)`. Em um servidor, faça `co_await`; em scripts e workers, `.get()`.",
+ "s-transport": "Transportes",
+ "createTransport.d1": "Um transporte SMTP. Crie uma vez e reutilize. Configurações típicas: porta **465** com `secure = true`, ou porta **587** com `secure = false` (STARTTLS); adicione `requireTLS = true` na 587 para que uma senha nunca seja enviada em texto puro.",
+ "createTransport.n1": "`user` / `pass` são campos diretos aqui (o nodemailer os coloca dentro de `auth`).",
+ "createTransport.n2": "O Gmail precisa de uma **senha de app** (conta Google → Segurança → Senhas de app), não da sua senha normal.",
+ "devTransports.d1": "Transportes que **não enviam nada**: use em desenvolvimento e testes. O transporte de arquivo grava cada e-mail como um arquivo `.eml` que você pode abrir com dois cliques em qualquer programa de e-mail para ver exatamente o que os usuários receberiam.",
+ "verify.d1": "Verifica se o servidor SMTP está acessível e se o login funciona, sem enviar nenhum e-mail. Chame na inicialização para pegar uma senha errada cedo.",
+ "defaults.d1": "Campos mesclados em todo e-mail enviado com este transporter: normalmente `from` e `replyTo` (o segundo argumento do `createTransport` no nodemailer).",
+ "s-send": "Enviando",
+ "sendMail.d1": "Envia um e-mail. Os endereços podem ser `\"a@b.c\"`, `\"Name <a@b.c>\"` ou `\"\\\"Kumar, Ravi\\\" <r@b.c>\"`; nomes e assuntos que não são em inglês são codificados corretamente. Sempre dê uma versão `text` junto com `html`: alguns apps de e-mail e filtros de spam preferem.",
+ "attachments.d1": "Anexe arquivos do disco (`path`) ou da memória (`content`, por exemplo um PDF que você acabou de gerar). Com um `cid`, a imagem aparece **dentro** do HTML em vez de como anexo.",
+ "html.d1": "Escreva o e-mail como um [template](page:views) e renderize-o, para que designers possam editá-lo sem mexer no C++.",
+ "s-errors": "Erros",
+ "Error.d1": "Códigos como no nodemailer: `EAUTH` (falha no login), `ECONNECTION`, `ETIMEDOUT`, `ETLS`, `EENVELOPE` (destinatários inválidos ou recusados), `EMESSAGE` (mensagem inválida, por exemplo um arquivo de anexo ausente), `ESEND`.",
+ "buildMessage.d1": "O montador de MIME sozinho (para testes ou para o seu próprio transporte), e o parser de endereços.",
+ "s-tips": "Enviando e-mails sem deixar as requisições lentas",
+ "queue": "Enviar via SMTP pode levar um segundo ou mais, e servidores de e-mail às vezes falham temporariamente. Para e-mails de cadastro, redefinição de senha e recibos, coloque um job em uma fila do [bullmqpp](page:bullmqpp) e envie a partir de um worker com novas tentativas. A requisição responde na hora e nenhum e-mail se perde quando o servidor SMTP tem um soluço."
+}

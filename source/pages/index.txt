@@ -1,0 +1,79 @@
+title: Express++
+nav: Home
+summary: Write C++20 backends the way you write Node.js: Express-style routing and middleware, a Mongoose-style ODM, axios, Socket.IO, BullMQ, nodemailer, Telegram bots, nodemon and an npm-like CLI, all on the Drogon engine.
+group: learn
+repo: expresspp
+check: none
+
+:: hero hero
+Node.js style. **C++ speed.**
+
+Express-style routes and middleware, Mongoose-style models, axios, Socket.IO, BullMQ, nodemailer and more, as C++20 packages that work together. If you know Express, you already know most of it.
+```text
+$ expresspp init my-app
+$ cd my-app && expresspp dev
+🚀 http://localhost:3000
+```
+
+:: compare hello
+```js
+const express = require("express");
+const app = express();
+
+app.get("/users/:id", async (req, res) => {
+  const user = await User.findById(req.params.id).lean();
+  if (!user) return res.status(404).json({ error: "Not found" });
+  res.json(user);
+});
+
+app.listen(3000);
+```
+```cpp
+#include <express/express.hpp>
+#include <express/nevla.hpp>
+
+int main() {
+    express::App app;
+    express::nv::use(app, "memory://demo");
+
+    app.get("/users/:id", [](express::Req req, express::Res res) -> express::Task<> {
+        auto user = co_await User.findById(req.param("id")).leanAsync();
+        if (!user) throw express::HttpError(404, "Not found");
+        res.json(*user);
+    });
+
+    app.listen(3000);
+}
+```
+
+:: h2 s-why
+Why Express++
+
+:: cards why
+- Familiar :: The same names and the same patterns as Express, Mongoose and the npm packages you use every day. :: page:migrate
+- Fast :: 5 to 8× the requests per second of Node.js Express on one core, using about 1/8 of the memory, and all cores without cluster. :: page:performance
+- Complete :: Routing, validation, JWT, uploads, MongoDB, HTTP client, WebSockets, queues, e-mail, Telegram, hot reload, a package manager. :: page:cli
+- Safe by default :: Helmet headers, argon2 passwords, signed cookies, rate limits, path-safe static files, no crash on exceptions. :: page:helmet
+
+:: h2 s-packages
+The packages
+
+:: cards packages
+- `expresspp` ← express :: Routing, middleware, req / res, JSON, env, JWT, hashing, crypto, uploads, validation, templates. :: page:app
+- `nevla` ← mongoose :: Schemas, models, validation, populate, aggregation, typed structs, in-memory database. :: page:nevla
+- `axiospp` ← axios :: HTTP client with instances, interceptors and co_await. :: page:axiospp
+- `socketiopp` ← socket.io :: Real-time events, rooms and namespaces; works with socket.io-client. :: page:socketiopp
+- `bullmqpp` ← bullmq :: Background jobs with retries, delays, priorities, Redis or memory. :: page:bullmqpp
+- `nodemailerpp` ← nodemailer :: SMTP e-mail with HTML, attachments and dev transports. :: page:nodemailerpp
+- `cpp-telegram-bot-api` ← node-telegram-bot-api :: Telegram bots with polling or webhooks. :: page:telegram
+- `nodemonpp` ← nodemon :: Rebuild and restart on every save. :: page:nodemonpp
+- `expresspp` CLI ← npm :: init, add, install, ci, update, dev, doctor. :: page:cli
+
+:: h2 s-start
+Start here
+
+:: cards start
+- New to C++? :: The C++ you need, explained from JavaScript. :: page:cpp-for-js
+- Getting started :: Install, create a project, run it: 10 minutes. :: page:getting-started
+- Tutorial :: A complete REST API with MongoDB and login, step by step. :: page:tutorial
+- How it works :: Threads, coroutines and what never to do in a handler. :: page:concepts

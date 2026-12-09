@@ -1,0 +1,16 @@
+{
+ "title": "Cookies e cookies assinados: express::cookieParser()",
+ "nav": "Cookies (cookie-parser)",
+ "summary": "Leitura de cookies, cookies assinados (à prova de adulteração), rotação de segredos e as funções cookieSign / cookieUnsign. As assinaturas são compatíveis byte a byte com o cookie-parser do Node.",
+ "intro": "Cookies simples não precisam de middleware no Express++: [req.cookie()](page:req#cookie) e [res.cookie()](page:res#cookie) funcionam de cara. O `cookieParser` é necessário para cookies **assinados**: valores com uma assinatura HMAC-SHA256, para que um usuário não consiga mudar `uid=42` para `uid=1` no navegador. O formato é o mesmo do `cookie-parser` / `cookie-signature` do Node, então um app Node e um app Express++ com o mesmo segredo conseguem ler os cookies um do outro.",
+ "notSecret": "Um cookie assinado **não é criptografado**: o usuário pode ler o valor, só não pode alterá-lo. Não coloque segredos em cookies. Para sessões de login use um cookie `httpOnly` com um id de sessão aleatório ou um [JWT](page:jwt).",
+ "cookieParser.d1": "Verifica os cookies assinados em toda requisição e habilita `res.cookie(..., {.sign = true})`. Depois disso, os cookies assinados válidos ficam em [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies), e são removidos de `req.cookies()` (como no Express). Mantenha o segredo no `.env`.",
+ "rotation.d1": "Com uma lista, os cookies novos são assinados com o **primeiro** segredo e cookies assinados com **qualquer** um deles são aceitos. Para trocar um segredo sem deslogar todo mundo: coloque o novo primeiro, mantenha o antigo até os cookies antigos expirarem, depois remova-o.",
+ "cookieSign.d1": "As funções de assinatura sozinhas (Node: `sign` e `unsign` do `cookie-signature`). `cookieSign(\"42\", s)` retorna `\"42.<signature>\"`. `cookieUnsign` retorna o valor, ou `std::nullopt` se a assinatura não bater. A comparação é em tempo constante. Use para valores assinados em URLs (links de cancelamento de inscrição) ou entre serviços.",
+ "s-format": "O que trafega pela rede",
+ "format": "Um cookie assinado é guardado como `s:` + valor + `.` + HMAC-SHA256 em base64 (sem preenchimento `=`), codificado para URL. Por exemplo `uid=s%3A42.Qx3f...`. Um cookie que começa com `s:` mas tem assinatura errada também é removido de `req.cookies()`, então o código nunca lê o valor adulterado por engano.",
+ "s-table": "Comparação rápida",
+ "cmp.r0c0": "Express (Node.js)",
+ "cmp.r0c1": "Express++ (C++)",
+ "cmp.r3c1": "`req.signedCookie(\"uid\")` (opcional)"
+}

@@ -1,0 +1,22 @@
+{
+ "title": "أجسام الطلبات: express::json() وحدود الحجم",
+ "nav": "الجسم (json، الحدود)",
+ "summary": "express::json() (مثل express.json())، و bodyLimit() لمسار واحد، وإعداد \"body limit\" على مستوى الخادم و parseBytes(). كيف تصل أجسام JSON والنماذج والأجسام الخام في Express++.",
+ "intro": "في Express يكون الجسم غير مرئي حتى يقرأه middleware محلّل: `express.json()`، `express.urlencoded()`، `express.text()`. يقرأ Drogon الأجسام ويحلّلها **قبل** تشغيل كودك، لذا في Express++:",
+ "where.r0c0": "نوع الجسم",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` تعمل دون middleware",
+ "where.r2c0": "نموذج HTML (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "نص، XML، CSV، بايتات خام",
+ "where.r4c0": "رفع ملفات (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "إذن لماذا `express::json()`؟ يضيف **الفحوص** التي يتوقعها مستخدمو Express: JSON غير صالح يحصل على `400` نظيف بدل جسم null، والجسم الكبير جدًا يحصل على `413`، ومع `strict` تُقبل الكائنات والمصفوفات فقط.",
+ "json.d1": "يفحص أجسام طلبات JSON. الطلبات بنوع محتوى آخر تُمرَّر دون مساس. JSON خاطئ ← `400 {\"error\": \"Invalid JSON: ...\"}`. أكبر من `limit` ← `413 {\"error\": \"Payload Too Large\"}`. مع `strict`، جسم مثل `\"hello\"` أو `42` ← 400.",
+ "bodyLimit.d1": "يرفض الأجسام الأكبر من `limit` بـ `413` لمسار واحد أو موجّه واحد. استخدمه لإبقاء معظم المسارات صغيرة بينما يقبل مسار واحد أكثر.",
+ "bodyLimitSetting.d1": "الحد الأقصى **على مستوى الخادم**. يرفض Drogon أي شيء أكبر قبل تشغيل كودك (الافتراضي 1 ميغابايت). يمكن لـ `express::json({.limit})` و `bodyLimit()` جعل الحد **أصغر** من هذا فقط، لذا ارفع هذا الإعداد أولًا إذا كنت تقبل رفعات كبيرة.",
+ "parseBytes.d1": "يحوّل حجمًا مقروءًا إلى بايتات: `\"512\"` ← 512، `\"100kb\"` ← 102400، `\"1.5mb\"`، `\"2gb\"`. الوحدات مبنية على 1024، غير حساسة لحالة الأحرف، و `k` / `m` / `g` تعمل أيضًا. يرمي `std::invalid_argument` للمدخلات العشوائية. مثل حزمة `bytes` في Node.",
+ "s-forms": "نماذج HTML",
+ "forms": "نموذج HTML عادي `<form method=\"post\">` يرسل `application/x-www-form-urlencoded`. يحلّله Drogon في الخريطة نفسها لسلسلة الاستعلام، فاقرأ الحقول بـ [req.query()](page:req#query):"
+}

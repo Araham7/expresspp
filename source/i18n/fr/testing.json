@@ -1,0 +1,19 @@
+{
+ "title": "Tester votre API",
+ "nav": "Tests",
+ "summary": "Des tests de bout en bout qui lancent la vraie application sur un port de test avec une base de données en mémoire et l'appellent en HTTP avec axiospp (comme jest + supertest), des tests unitaires pour les validateurs et les modèles, et l'exécution de tout cela avec ctest en CI.",
+ "intro": "Les tests les plus utiles pour une API l'appellent comme le font les clients : en HTTP. Dans Node, vous utiliseriez `jest` + `supertest` et `mongodb-memory-server`. Dans Express++, vous lancez la même application sur un port de test, faites pointer Nevla vers `memory://` (pas besoin de MongoDB) et envoyez des requêtes avec [axiospp](page:axiospp). Un simple `ctest` l'exécute ; aucun framework de test n'est requis, mais vous pouvez utiliser GoogleTest ou Catch2 si vous le souhaitez.",
+ "s-e2e": "Un test de bout en bout",
+ "how.i1": "L'application est construite par la **même** fonction `buildApp()` qu'en production (voir [Structure du projet](page:project-structure)), donc les tests vérifient le vrai ordre des middlewares, la validation et la gestion des erreurs.",
+ "how.i2": "`listen()` bloque, donc le code de test s'exécute dans un second thread et appelle `express::App::stop()` à la fin.",
+ "how.i3": "`memory://test` donne à chaque exécution une base vide : pas de nettoyage, pas de Docker. Faites-la pointer vers un vrai MongoDB en CI si vous voulez (`MONGODB_URI`).",
+ "how.i4": "La valeur de retour de `main()` est ce que `ctest` rapporte : 0 = réussi.",
+ "s-unit": "Tests unitaires sans HTTP",
+ "unit": "Les validateurs, schémas et fonctions utilitaires peuvent être testés directement, ce qui est plus rapide et donne des échecs plus clairs.",
+ "s-cmake": "Brancher le tout sur CMake et la CI",
+ "cmake": "Ajoutez l'exécutable de test et enregistrez-le auprès de `ctest`. Ensuite `expresspp test` (ou `ctest --test-dir build --output-on-failure`) exécute tout ; dans GitHub Actions, la même commande tourne à chaque push.",
+ "s-tips": "Conseils",
+ "tips.i1": "Simulez les services externes au lieu de les appeler : un [transport mail fichier / JSON](page:nodemailerpp#devTransports), `bullmq::memory()` pour les files d'attente, et une petite fausse route HTTP pour les APIs tierces (le projet starter le fait pour Telegram avec `baseApiUrl`).",
+ "tips.i2": "Utilisez un port que rien d'autre n'utilise (3999), et liez sur `127.0.0.1`.",
+ "tips.i3": "Exécutez de temps en temps les tests sous AddressSanitizer (`-DCMAKE_CXX_FLAGS=-fsanitize=address`) : il trouve les bugs mémoire avant les utilisateurs."
+}

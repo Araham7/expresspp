@@ -1,0 +1,117 @@
+title: nodemonpp: rebuild and restart on save
+nav: nodemonpp (nodemon)
+summary: nodemon for C++: watch your source files, rebuild only what changed, stop the old server cleanly and start the new one. Command-line options, nodemonpp.json settings and what happens for each kind of change.
+group: tools
+repo: nodemonpp
+check: none
+
+:: p intro
+With `nodemon` in Node you save a file and the server restarts. In C++ the code must be **compiled** first. `nodemonpp` does all three steps for you: build (only the changed files, with Ninja and ccache when available), stop the old server, start the new one. If the build fails, the old server keeps running and the compiler error is shown, so you are never left without a server.
+
+:: compare first
+```bash
+npm install -D nodemon
+npx nodemon server.js
+```
+```bash
+expresspp add -D nodemonpp
+expresspp dev          # or simply: nodemonpp
+```
+```text label=@out
+[nodemonpp] v0.1.1  watching src CMakeLists.txt .env  (2 folders)
+[nodemonpp] to restart at any time, enter `rs`
+[nodemonpp] building...
+[nodemonpp] built in 3.2s
+[nodemonpp] starting `./build/server`
+[nodemonpp] src/main.cc changed
+[nodemonpp] building...
+[nodemonpp] built in 2.5s
+[nodemonpp] restarting...
+[nodemonpp] starting `./build/server`
+```
+
+:: h2 s-auto
+What it figures out by itself
+
+:: list auto
+- **What to run:** the first `add_executable(server ...)` in `CMakeLists.txt` → `./build/server`.
+- **How to build:** configures `build/` with `cmake` the first time (with Ninja and ccache if installed), then `cmake --build build`.
+- **What to watch:** `src/`, `include/`, `cmake/`, `CMakeLists.txt` and `.env`. New sub-folders are watched as soon as they are created.
+
+:: h2 s-changes
+What happens for each change
+
+:: table changes
+| Changed file | Action |
+|---|---|
+| `.cc` / `.hpp` / `.h` ... | build → restart (Ninja compiles only what changed) |
+| `CMakeLists.txt` / `*.cmake` | re-run cmake → build → restart |
+| `.env` | restart only, no build (the code did not change) |
+| editor temp files (`.swp`, `~`, `.#...`) | nothing |
+| ignored folders (`build`, `.git` ...) | nothing |
+
+:: list rules
+- Several files saved at once (a "save all", a git checkout): it waits `delay` (300 ms) and builds **once**.
+- A clean restart: the old server gets `SIGTERM` so it can finish running requests, then `SIGKILL` after `killTimeout` (3 s). Child processes of the server are stopped too (it runs in its own process group). The new server starts only when the old one is gone, so the port is free.
+- A crash is reported (`app exited with code 3`, `crashed (signal 11, segfault)`), and the next save starts it again.
+- `rs` + Enter rebuilds and restarts by hand. Ctrl+C stops the server and nodemonpp.
+- The server gets the environment variable `NODEMONPP=1`, so it can tell that it runs under nodemonpp.
+
+:: h2 s-options
+Command-line options
+
+:: table options
+| nodemon | nodemonpp | Meaning |
+|---|---|---|
+| `nodemon server.js` | `nodemonpp` | executable found automatically |
+| `--watch src` | `-w, --watch src` | watch this file / folder (repeatable; replaces the defaults) |
+| `--ignore tests` | `-i, --ignore tests` | ignore this folder (repeatable; added to the defaults) |
+| `-e js,json` | `-e, --ext cc,hpp,env` | extensions to watch |
+| `--delay 2` (seconds) | `-d, --delay 2000` (ms) | wait for more changes before building |
+| `--exec "python app.py"` | `-x, --exec "./build/server --port 4000"` | command that runs the app |
+| | `-b, --build "cmake --build build --target server"` | build command |
+| | `--no-build` | never build, only restart |
+| `--quiet` / `--verbose` | `-q, --quiet` / `-V, --verbose` | less / more output |
+| `nodemon server.js -- --port 4000` | `nodemonpp -- --port 4000` | arguments for your app |
+
+:: h2 s-config
+Settings file
+
+:: api config | nodemonpp.json (or "nodemonpp" in expresspp.json)
+```sig
+{ watch, ignore, ext, restartOnly, delay, killTimeout, buildDir, build, exec, args, env, noBuild }
+```
+All fields are optional; anything you leave out keeps its default. Command-line options win over the file. `.env` is **not** loaded by nodemonpp; your server reads it with [express::env::load()](page:env#load), nodemonpp only restarts when it changes.
+```json
+{
+  "watch": ["src", "include", "CMakeLists.txt", ".env"],
+  "ignore": ["build", "src/generated"],
+  "ext": [".cc", ".hpp", ".h", ".env"],
+  "restartOnly": [".env"],
+  "delay": 300,
+  "killTimeout": 3000,
+  "buildDir": "build",
+  "build": "cmake --build build --target server",
+  "exec": "./build/server",
+  "args": ["--port", "4000"],
+  "env": { "EXPRESS_ENV": "development" },
+  "noBuild": false
+}
+```
+- `ignore`: a plain name (`"node_modules"`) ignores that folder everywhere; a path (`"src/generated"`) only that one.
+- `env`: variables only your server gets.
+
+:: h2 s-speed
+Faster rebuilds
+
+:: list speed
+- Install **ccache** and **Ninja** (`sudo apt install ccache ninja-build`). nodemonpp uses them automatically when it configures `build/`.
+- A change in a `.cc` file recompiles one file (typically 1 to 5 s). A change in a header recompiles every file that includes it: keep headers small and stable.
+- Use a Debug build while developing (faster to compile); the release build is for production.
+
+:: h2 s-limits
+Limits
+
+:: list limits
+- Linux only (it uses `inotify`). macOS / Windows need another watcher.
+- Very large projects may hit the inotify watch limit; nodemonpp tells you how to raise `fs.inotify.max_user_watches` when that happens.

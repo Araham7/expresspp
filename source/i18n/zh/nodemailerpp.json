@@ -1,0 +1,22 @@
+{
+ "title": "nodemailerpp：类似 nodemailer 的邮件发送",
+ "nav": "nodemailerpp（nodemailer）",
+ "summary": "通过 SMTP（Gmail、Outlook、SES、Brevo、你自己的服务器）发送邮件，支持文本和 HTML 版本、抄送 / 密送、附件和内嵌图片，另有开发用传输方式，把邮件保存为 JSON 或 .eml 文件而不是发送。",
+ "intro": "`nodemailerpp` 构建规范的 MIME 邮件（UTF-8 主题和名称、HTML + 文本备选、附件、内嵌图片），并用 libcurl 通过 SMTP 发送。API 与你熟悉的相同：`createTransport(options)`，然后 `sendMail(mail)`。在服务器中对它 `co_await`；在脚本和 worker 中用 `.get()`。",
+ "s-transport": "传输方式",
+ "createTransport.d1": "一个 SMTP 传输。创建一次并复用。常见设置：端口 **465** 配合 `secure = true`，或端口 **587** 配合 `secure = false`（STARTTLS）；在 587 上加上 `requireTLS = true`，确保密码永远不会以明文发送。",
+ "createTransport.n1": "这里 `user` / `pass` 是平铺的字段（nodemailer 把它们放在 `auth` 中）。",
+ "createTransport.n2": "Gmail 需要 **应用专用密码**（Google 账号 → 安全 → 应用专用密码），而不是你的普通密码。",
+ "devTransports.d1": "**不发送任何东西** 的传输方式：用于开发和测试。文件传输把每封邮件写成 `.eml` 文件，双击即可在任何邮件程序中打开，查看用户实际会收到什么。",
+ "verify.d1": "在不发送邮件的情况下检查 SMTP 服务器是否可达、登录是否成功。在启动时调用，尽早发现错误的密码。",
+ "defaults.d1": "合并到通过此传输发送的每封邮件中的字段：通常是 `from` 和 `replyTo`（nodemailer 的第二个 `createTransport` 参数）。",
+ "s-send": "发送",
+ "sendMail.d1": "发送一封邮件。地址可以是 `\"a@b.c\"`、`\"Name <a@b.c>\"` 或 `\"\\\"Kumar, Ravi\\\" <r@b.c>\"`；非英文的名称和主题会被正确编码。提供 `html` 时也始终提供 `text` 版本：有些邮件应用和垃圾邮件过滤器更喜欢它。",
+ "attachments.d1": "从磁盘（`path`）或内存（`content`，例如刚生成的 PDF）附加文件。带 `cid` 的图片会显示在 HTML **内部**，而不是作为附件。",
+ "html.d1": "把邮件写成 [模板](page:views) 并渲染，让设计人员不用碰 C++ 就能编辑它。",
+ "s-errors": "错误",
+ "Error.d1": "与 nodemailer 相同的代码：`EAUTH`（登录失败）、`ECONNECTION`、`ETIMEDOUT`、`ETLS`、`EENVELOPE`（收件人错误或被拒）、`EMESSAGE`（错误的邮件，例如附件文件不存在）、`ESEND`。",
+ "buildMessage.d1": "单独使用的 MIME 构建器（用于测试或你自己的传输方式），以及地址解析器。",
+ "s-tips": "发送邮件而不拖慢请求",
+ "queue": "通过 SMTP 发送可能需要一秒或更久，邮件服务器偶尔也会短暂失败。对于注册邮件、密码重置和收据，把任务放进 [bullmqpp](page:bullmqpp) 队列，由 worker 带重试地发送。请求立即响应，SMTP 服务器卡住时也不会丢失邮件。"
+}

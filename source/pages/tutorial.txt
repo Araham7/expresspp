@@ -1,0 +1,330 @@
+title: Tutorial: a notes API, step by step
+nav: Tutorial: REST API
+summary: Build a complete REST API from an empty project: CRUD routes, validation, MongoDB with Nevla, sign-up and login with JWT, protected routes, error handling and a test. Every step shows the Express + Mongoose code you know next to the Express++ code.
+group: learn
+repo: expresspp
+check: file
+
+:: p intro
+We build a small **notes** service: users sign up and log in, and each user can create, list, update and delete their own notes. At the end you have used every part of a typical backend. Each step adds to `src/main.cc`; the full file is at the end. You need a project from [Getting started](page:getting-started).
+
+:: h2 s-step1
+Step 1: packages
+
+```bash
+npm install express mongoose jsonwebtoken argon2 zod dotenv
+```
+```bash
+expresspp add nevla
+```
+
+:: p step1
+`expresspp` (with JWT, password hashing and validation built in) is already in the project; Nevla brings MongoDB. We use the in-memory database (`memory://notes`) so you need no MongoDB server; later you change one line in `.env`.
+
+:: code env1
+```env label=.env
+PORT=3000
+MONGODB_URI=memory://notes
+JWT_SECRET=please-change-me-to-a-long-random-string
+```
+
+:: h2 s-step2
+Step 2: the model
+
+:: p step2
+A note has a title, a text, optional tags and the id of its owner. Timestamps are added automatically.
+
+```js
+const noteSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true, maxlength: 120 },
+  body: { type: String, default: "" },
+  tags: [String],
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+}, { timestamps: true });
+const Note = mongoose.model("Note", noteSchema);
+
+const User = mongoose.model("User", new mongoose.Schema({
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true, select: false },
+}, { timestamps: true }));
+```
+```cpp
+#include <express/express.hpp>
+#include <express/nevla.hpp>
+using namespace nevla;
+
+Model Note = model("Note", Schema({
+    {"title", String().required().trim().maxLength(120)},
+    {"body", String().def("")},
+    {"tags", Array(String())},
+    {"owner", Id().ref("User").required().index()},
+}, {.timestamps = true}));
+
+Model User = model("User", Schema({
+    {"email", String().required().unique().lowercase().trim()},
+    {"password", String().required().select(false)},
+}, {.timestamps = true}));
+```
+
+:: h2 s-step3
+Step 3: sign-up and login
+
+:: p step3
+Sign-up validates the body, hashes the password with argon2 and stores the user. Login checks the password and returns a JWT that is valid for 7 days. Note the same error message for "unknown email" and "wrong password".
+
+```js
+const { z } = require("zod");
+const credentials = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(8).max(128) });
+
+app.post("/auth/signup", async (req, res) => {
+  const { email, password } = credentials.parse(req.body);
+  const user = await User.create({ email, password: await argon2.hash(password) });
+  res.status(201).json({ id: user.id, email: user.email });
+});
+
+app.post("/auth/login", async (req, res) => {
+  const { email, password } = credentials.parse(req.body);
+  const user = await User.findOne({ email }).select("+password");
+  if (!user || !(await argon2.verify(user.password, password)))
+    return res.status(401).json({ error: "Wrong email or password" });
+  res.json({ token: jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "7d" }) });
+});
+```
+```cpp check=none
+namespace v = express::v;
+auto credentials = v::object({
+    {"email", v::string().trim().lowercase().email().required()},
+    {"password", v::string().min(8).max(128).required()},
+});
+
+void authRoutes(express::App &app, std::string secret) {
+    app.post("/auth/signup", express::validate({.body = credentials}),
+             [](express::Req req, express::Res res) -> express::Task<> {
+                 express::Json body = express::validated(req);
+                 std::string hash = co_await express::hash::makeAsync(body["password"].asString());
+                 auto user = co_await User.createAsync(nevla::obj("email", body["email"].asString(), "password", hash));
+                 res.status(201).json(express::obj("id", user.id(), "email", user.get<std::string>("email")));
+             });
+
+    app.post("/auth/login", express::validate({.body = credentials}),
+             [secret](express::Req req, express::Res res) -> express::Task<> {
+                 express::Json body = express::validated(req);
+                 auto user = co_await User.findOne(nevla::obj("email", body["email"].asString())).select("+password").execAsync();
+                 bool ok = user && co_await express::hash::verifyAsync(body["password"].asString(),
+                                                                       user->get<std::string>("password"));
+                 if (!ok) throw express::HttpError(401, "Wrong email or password");
+                 res.json(express::obj("token", express::jwt::sign(express::obj("id", user->id()), secret, {.expiresIn = "7d"})));
+             });
+}
+```
+
+:: h2 s-step4
+Step 4: the notes routes
+
+:: p step4
+All note routes need a logged-in user, so they live in a router protected by `express::auth()`. Every query includes `owner`, so a user can never see or change someone else's notes. A coroutine handler (`-> express::Task<>`) lets us `co_await` the database without blocking the server.
+
+```js
+const notes = express.Router();
+notes.use(expressjwt({ secret: process.env.JWT_SECRET, algorithms: ["HS256"] }));
+
+notes.get("/", async (req, res) => {
+  res.json(await Note.find({ owner: req.auth.id }).sort("-updatedAt").lean());
+});
+notes.post("/", async (req, res) => {
+  const note = await Note.create({ ...noteInput.parse(req.body), owner: req.auth.id });
+  res.status(201).json(note);
+});
+notes.patch("/:id", async (req, res) => {
+  const note = await Note.findOneAndUpdate({ _id: req.params.id, owner: req.auth.id }, noteUpdate.parse(req.body),
+                                           { new: true, runValidators: true });
+  if (!note) return res.status(404).json({ error: "Note not found" });
+  res.json(note);
+});
+notes.delete("/:id", async (req, res) => {
+  const r = await Note.deleteOne({ _id: req.params.id, owner: req.auth.id });
+  if (!r.deletedCount) return res.status(404).json({ error: "Note not found" });
+  res.sendStatus(204);
+});
+app.use("/notes", notes);
+```
+```cpp check=none
+auto noteInput = v::object({
+    {"title", v::string().trim().min(1).max(120).required()},
+    {"body", v::string().max(10000)},
+    {"tags", v::array(v::string().max(20)).max(10)},
+});
+auto noteUpdate = v::object({
+    {"title", v::string().trim().min(1).max(120)},
+    {"body", v::string().max(10000)},
+    {"tags", v::array(v::string().max(20)).max(10)},
+});
+
+express::Router notesRouter(std::string secret) {
+    express::Router notes;
+    notes.use(express::auth({.secret = secret}));
+
+    notes.get("/", [](express::Req req, express::Res res) -> express::Task<> {
+        std::string me = express::jwt::user(req)["id"].asString();
+        auto list = co_await Note.find(nevla::obj("owner", me)).sort("-updatedAt").leanAsync();
+        nevla::Value out = nevla::Value::array();
+        for (auto &n : list) out.push_back(n);
+        res.json(out);
+    });
+
+    notes.post("/", express::validate({.body = noteInput}), [](express::Req req, express::Res res) -> express::Task<> {
+        nevla::Value data = nevla::Value::parse(express::stringify(express::validated(req)));
+        data["owner"] = express::jwt::user(req)["id"].asString();
+        auto note = co_await Note.createAsync(data);
+        res.status(201).json(note.toJSON());
+    });
+
+    notes.patch("/:id", express::validate({.body = noteUpdate}), [](express::Req req, express::Res res) -> express::Task<> {
+        nevla::Value filter = nevla::obj("_id", req.param("id"), "owner", express::jwt::user(req)["id"].asString());
+        nevla::Value changes = nevla::Value::parse(express::stringify(express::validated(req)));
+        auto note = co_await nevla::asyncCall([filter, changes] {
+            return Note.findOneAndUpdate(filter, changes, {.returnNew = true, .runValidators = true});
+        });
+        if (!note) throw express::HttpError(404, "Note not found");
+        res.json(note->toJSON());
+    });
+
+    notes.del("/:id", [](express::Req req, express::Res res) -> express::Task<> {
+        int64_t n = co_await Note.deleteOneAsync(nevla::obj("_id", req.param("id"), "owner",
+                                                            express::jwt::user(req)["id"].asString()));
+        if (n == 0) throw express::HttpError(404, "Note not found");
+        res.sendStatus(204);
+    });
+    return notes;
+}
+```
+
+:: h2 s-step5
+Step 5: putting it together
+
+:: p step5
+`main()` loads `.env`, adds the global middleware, connects Nevla (which also maps database errors to proper HTTP answers) and mounts the routes. This is the complete `src/main.cc` (steps 2 to 4 above it).
+
+```js
+require("dotenv").config();
+const app = express();
+app.use(helmet());
+app.use(morgan("dev"));
+app.use(express.json());
+await mongoose.connect(process.env.MONGODB_URI);
+app.use("/notes", notes);
+app.use((err, req, res, next) => res.status(err.status || 500).json({ error: err.message }));
+app.listen(process.env.PORT || 3000);
+```
+```cpp
+#include <express/express.hpp>
+#include <express/nevla.hpp>
+using namespace nevla;
+namespace v = express::v;
+
+Model Note = model("Note", Schema({
+    {"title", String().required().trim().maxLength(120)},
+    {"body", String().def("")},
+    {"tags", Array(String())},
+    {"owner", Id().ref("User").required().index()},
+}, {.timestamps = true}));
+Model User = model("User", Schema({
+    {"email", String().required().unique().lowercase().trim()},
+    {"password", String().required().select(false)},
+}, {.timestamps = true}));
+
+auto credentials = v::object({{"email", v::string().trim().lowercase().email().required()},
+                              {"password", v::string().min(8).max(128).required()}});
+auto noteInput = v::object({{"title", v::string().trim().min(1).max(120).required()},
+                            {"body", v::string().max(10000)},
+                            {"tags", v::array(v::string().max(20)).max(10)}});
+
+int main() {
+    express::env::load();
+    std::string secret = express::env::require("JWT_SECRET");
+
+    express::App app;
+    app.use(express::helmet());
+    app.use(express::logger("dev"));
+    app.use(express::json());
+    express::nv::use(app, express::env::get("MONGODB_URI", "memory://notes"));
+
+    app.post("/auth/signup", express::validate({.body = credentials}), [](express::Req req, express::Res res) -> express::Task<> {
+        express::Json body = express::validated(req);
+        std::string hash = co_await express::hash::makeAsync(body["password"].asString());
+        auto user = co_await User.createAsync(nevla::obj("email", body["email"].asString(), "password", hash));
+        res.status(201).json(express::obj("id", user.id()));
+    });
+    app.post("/auth/login", express::validate({.body = credentials}), [secret](express::Req req, express::Res res) -> express::Task<> {
+        express::Json body = express::validated(req);
+        auto user = co_await User.findOne(nevla::obj("email", body["email"].asString())).select("+password").execAsync();
+        bool ok = user && co_await express::hash::verifyAsync(body["password"].asString(), user->get<std::string>("password"));
+        if (!ok) throw express::HttpError(401, "Wrong email or password");
+        res.json(express::obj("token", express::jwt::sign(express::obj("id", user->id()), secret, {.expiresIn = "7d"})));
+    });
+
+    express::Router notes;
+    notes.use(express::auth({.secret = secret}));
+    notes.get("/", [](express::Req req, express::Res res) -> express::Task<> {
+        auto list = co_await Note.find(nevla::obj("owner", express::jwt::user(req)["id"].asString())).sort("-updatedAt").leanAsync();
+        nevla::Value out = nevla::Value::array();
+        for (auto &n : list) out.push_back(n);
+        res.json(out);
+    });
+    notes.post("/", express::validate({.body = noteInput}), [](express::Req req, express::Res res) -> express::Task<> {
+        nevla::Value data = nevla::Value::parse(express::stringify(express::validated(req)));
+        data["owner"] = express::jwt::user(req)["id"].asString();
+        auto note = co_await Note.createAsync(data);
+        res.status(201).json(note.toJSON());
+    });
+    notes.del("/:id", [](express::Req req, express::Res res) -> express::Task<> {
+        int64_t n = co_await Note.deleteOneAsync(nevla::obj("_id", req.param("id"), "owner", express::jwt::user(req)["id"].asString()));
+        if (n == 0) throw express::HttpError(404, "Note not found");
+        res.sendStatus(204);
+    });
+    app.use("/notes", notes);
+
+    auto port = express::process.env["PORT"] || 3000;
+    app.listen(port);
+}
+```
+
+:: h2 s-step6
+Step 6: try it
+
+```bash
+curl -s -X POST localhost:3000/auth/signup -H 'Content-Type: application/json' -d '{"email":"Asha@X.in","password":"longpassword"}'
+TOKEN=$(curl -s -X POST localhost:3000/auth/login -H 'Content-Type: application/json' \
+        -d '{"email":"asha@x.in","password":"longpassword"}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
+curl -s -X POST localhost:3000/notes -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"title":"  Buy milk ","tags":["home"]}'
+curl -s localhost:3000/notes -H "Authorization: Bearer $TOKEN"
+curl -s localhost:3000/notes                                   # 401: no token
+curl -s -X POST localhost:3000/notes -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}'   # 400
+```
+```json label=@out
+{"id":"6aff..."}
+{"_id":"6aff...","tags":["home"],"title":"Buy milk","owner":"6aff...","body":"","createdAt":"...","updatedAt":"...","__v":0}
+[{"_id":"6aff...","tags":["home"],"title":"Buy milk",...}]
+{"error":"No authorization token was found"}
+{"error":"Validation failed","errors":{"title":"is required"}}
+```
+
+:: h2 s-step7
+Step 7: what you got for free
+
+:: list free
+- The e-mail is stored lower-cased and the title trimmed, by the validator and the schema.
+- A second sign-up with the same e-mail answers `409` (unique index + `express::nv::use`).
+- A missing or expired token answers `401`, a malformed body `400`, an unknown note `404`.
+- Passwords are argon2id hashes, never returned (`select(false)`).
+- Every slow operation (hashing, database) runs off the IO threads, so the server stays fast under load.
+
+:: h2 s-next
+Where to go from here
+
+:: cards next
+- Tests :: check all of this automatically :: page:testing
+- Project structure :: split main.cc into models, routes, controllers :: page:project-structure
+- Deployment :: release build, systemd, Nginx, Docker :: page:deployment
+- Real MongoDB :: set MONGODB_URI=mongodb://127.0.0.1:27017/notes :: page:nevla#s-connect

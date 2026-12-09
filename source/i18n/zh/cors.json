@@ -1,0 +1,20 @@
+{
+ "title": "CORS：express::cors()",
+ "nav": "CORS",
+ "summary": "让运行在其他源上的前端（localhost:5173 上的 React 应用、你的网站）调用你的 API。允许的源、凭据（cookie）、预检请求、所有 CorsOptions，并与 cors 包对照。",
+ "intro": "浏览器会阻止一个源（比如 `http://localhost:5173`）的 JavaScript 读取另一个源（`http://localhost:3000`）的响应，除非服务器通过 `Access-Control-Allow-*` 头允许。这就是 CORS。服务器、curl 和移动应用不受影响：CORS 是 **浏览器** 的规则。",
+ "cors.d1": "添加 CORS 头，并立即用 `204` 响应 **预检** 请求（带 `Access-Control-Request-Method` 的 `OPTIONS` 请求，浏览器会在 `PUT`、`DELETE`、JSON `POST` ... 之前发送）。把它放在顶部，路由之前。",
+ "origins.d1": "使用列表时，只有这些源会得到 `Access-Control-Allow-Origin`（回显匹配的那个），并设置 `Vary: Origin` 让缓存分别保存响应。其他源得不到任何 CORS 头，浏览器会阻止它们。源必须完全匹配：协议、主机和端口，末尾不带斜杠。",
+ "origins.n1": "把列表放在你的 `.env` 中，这样开发和生产无需改代码即可不同。",
+ "credentials.d1": "允许浏览器发送 cookie 和 `Authorization` 头（`fetch(url, {credentials: \"include\"})` 或 `axios.create({withCredentials: true})`）并读取响应。浏览器在带凭据时从不接受 `*`，所以 Express++ 会改为回显请求的源。`origins = {\"*\"}` 加 `credentials = true` 时，**任何** 网站都能带着你用户的 cookie 调用你的 API：请使用明确的列表。",
+ "more.n1": "`methods`：预检可以请求哪些方法。",
+ "more.n2": "`allowedHeaders`：JavaScript 可以发送哪些请求头。为空（默认）表示“浏览器请求的那些”。",
+ "more.n3": "`exposedHeaders`：JavaScript 可以读取哪些响应头（默认只有 `Content-Type` 等少数简单头）。`X-Total-Count` 这类分页头需要它。",
+ "more.n4": "`maxAge`：浏览器可以复用预检响应多久（秒），从而减少 `OPTIONS` 请求。",
+ "perRoute.d1": "与任何中间件一样，`cors()` 可以只给某个路由或路由器，而不是整个应用。",
+ "s-trouble": "当浏览器仍然提示 \"blocked by CORS policy\"",
+ "trouble.i1": "列表中的源必须与浏览器控制台显示的 **完全** 一致，包括 `http` 与 `https` 以及端口。",
+ "trouble.i2": "错误出现在 **预检**（OPTIONS）请求的响应上：查看浏览器的 Network 标签。如果 `cors()` 之前的某个中间件（例如认证检查）拒绝了 OPTIONS，就把 `cors()` 移到上面。",
+ "trouble.i3": "请求根本没到达 `cors()`：服务器宕机、代理（Nginx）返回了错误页，或者由 [快速路由](page:fast) 响应（它们不运行中间件）。浏览器此时仍会显示 CORS 错误，因为那个响应没有 CORS 头。在 `cors()` **之后** 抛出的错误会保留它的头。",
+ "trouble.i4": "Cookie 发不出去：需要这里的 `credentials = true` **以及** `fetch` 中的 `credentials: \"include\"`，域名不同时 cookie 还需要 `sameSite = \"None\"` 和 `secure = true`。"
+}

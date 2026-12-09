@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routing y Router · Express++</title>
+<meta name="description" content="Rutas, patrones de ruta, parámetros de ruta, orden del middleware, sub-routers, app.route() y app.param(). Todo lo que sabes del routing de Express, en C++.">
+<meta property="og:title" content="Routing y Router · Express++">
+<meta property="og:description" content="Rutas, patrones de ruta, parámetros de ruta, orden del middleware, sub-routers, app.route() y app.param(). Todo lo que sabes del routing de Express, en C++.">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/routing.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/routing.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/routing.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/routing.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/routing.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/routing.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/routing.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/routing.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/routing.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/routing.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/routing.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/routing.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/routing.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menú</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Buscar</label>
+    <input id="q" type="search" placeholder="Buscar en la documentación  ( / )" autocomplete="off" data-empty="Sin resultados">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Idioma</label>
+  <select id="lang" class="lang"><option value="../en/routing.html" lang="en">English</option><option value="../hinglish/routing.html" lang="hi-Latn">Hinglish</option><option value="../hi/routing.html" lang="hi">हिन्दी</option><option value="../bn/routing.html" lang="bn">বাংলা</option><option value="../zh/routing.html" lang="zh-Hans">中文 (简体)</option><option value="../es/routing.html" selected lang="es">Español</option><option value="../ar/routing.html" lang="ar">العربية</option><option value="../fr/routing.html" lang="fr">Français</option><option value="../pt/routing.html" lang="pt-BR">Português</option><option value="../ru/routing.html" lang="ru">Русский</option><option value="../ja/routing.html" lang="ja">日本語</option><option value="../id/routing.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Claro / oscuro" title="Claro / oscuro"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Documentación"><p class="nav-group">Aprender</p><ul><li><a href="index.html">Inicio</a></li><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="cpp-for-js.html">C++ para desarrolladores JS</a></li><li><a href="tutorial.html">Tutorial: API REST</a></li><li><a href="concepts.html">Cómo funciona</a></li><li><a href="project-structure.html">Estructura del proyecto</a></li><li><a href="testing.html">Testing</a></li><li><a href="deployment.html">Despliegue</a></li><li><a href="migrate.html">Chuleta de migración</a></li></ul><p class="nav-group">Herramientas</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Núcleo de Express++</p><ul><li><a href="app.html">Aplicación (app)</a></li><li><a href="routing.html" aria-current="page">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Response (res)</a></li><li><a href="errors.html">Errores</a></li><li><a href="fast.html">Rutas rápidas</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, límites)</a></li><li><a href="static.html">Archivos estáticos</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Rate limit</a></li><li><a href="cookie-parser.html">Cookies (cookie-parser)</a></li><li><a href="upload.html">Subidas (multer)</a></li><li><a href="validate.html">Validación (joi / zod)</a></li><li><a href="views.html">Plantillas (views)</a></li></ul><p class="nav-group">Seguridad y utilidades</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Contraseñas (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload (pool de workers)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Visión general de Nevla</a></li><li><a href="nevla-schema.html">Schemas y campos</a></li><li><a href="nevla-model.html">Modelos (CRUD)</a></li><li><a href="nevla-query.html">Consultas</a></li><li><a href="nevla-document.html">Documentos</a></li><li><a href="nevla-aggregate.html">Agregación y fórmulas</a></li><li><a href="nevla-typed.html">Modelos tipados (structs)</a></li><li><a href="nevla-advanced.html">Avanzado</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Más paquetes</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Bot de Telegram</a></li></ul><p class="nav-group">Más</p><ul><li><a href="performance.html">Rendimiento</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Routing y Router</h1><p class="lead">Rutas, patrones de ruta, parámetros de ruta, orden del middleware, sub-routers, app.route() y app.param(). Todo lo que sabes del routing de Express, en C++.</p>
+    
+    <p>El routing decide qué código responde a qué URL. Funciona exactamente como en Express: registras <strong>capas</strong> (middleware y rutas) y cada petición las recorre <strong>en el orden en que las añadiste</strong>, hasta que una envía una respuesta.</p>
+<h2 id="s-handlers"><a class="anchor" href="#s-handlers" aria-hidden="true">#</a>Los cuatro tipos de función</h2>
+<p>Lo que pasas a <code>get</code>, <code>post</code>, <code>use</code> ... debe tener una de estas formas. Express++ distingue cuál es por sus parámetros:</p>
+<div class="table-wrap"><table><thead><tr><th>Forma</th><th>Qué es</th><th>Express</th></tr></thead><tbody><tr><td><code>void(Req, Res)</code></td><td>handler: responde a la petición</td><td><code>(req, res) =&gt; {}</code></td></tr><tr><td><code>void(Req, Res, Next)</code></td><td>middleware: hace algo y luego llama a <code>next()</code></td><td><code>(req, res, next) =&gt; {}</code></td></tr><tr><td><code>void(Error, Req, Res, Next)</code></td><td>middleware de errores: solo se ejecuta cuando hay un error</td><td><code>(err, req, res, next) =&gt; {}</code></td></tr><tr><td><code>express::Task&lt;&gt;(...)</code></td><td>cualquiera de los tres como corrutina (<code>co_await</code> dentro)</td><td><code>async (req, res) =&gt; {}</code></td></tr></tbody></table></div>
+<p>Sirven una función normal, una lambda o cualquier objeto con <code>operator()</code>. Lanzar una excepción equivale a <code>next(error)</code>: salta a los manejadores de errores. Más sobre errores: <a href="errors.html">Manejo de errores</a>.</p>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> handler = (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">&quot;hi&quot;</span>);
+<span class="tk">const</span> logTime = (req, res, next) =&gt; { console.<span class="tf">log</span>(Date.<span class="tf">now</span>()); <span class="tf">next</span>(); };
+<span class="tk">const</span> onError = (err, req, res, next) =&gt; res.<span class="tf">status</span>(<span class="tn">500</span>).<span class="tf">json</span>({ error: err.message });
+<span class="tk">const</span> loadAsync = <span class="tk">async</span> (req, res) =&gt; { <span class="tk">const</span> u = <span class="tk">await</span> User.<span class="tf">findById</span>(req.params.id); res.<span class="tf">json</span>(u); };</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">void</span> <span class="tf">handler</span>(express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;hi&quot;</span>); }
+
+<span class="tk">void</span> <span class="tf">logTime</span>(express::Req req, express::Res res, express::Next next) {
+    <span class="tk">std</span>::cout &lt;&lt; <span class="tk">std</span>::chrono::system_clock::<span class="tf">now</span>().<span class="tf">time_since_epoch</span>().<span class="tf">count</span>() &lt;&lt; <span class="ts">&quot;\n&quot;</span>;
+    <span class="tf">next</span>();
+}
+
+<span class="tk">void</span> <span class="tf">onError</span>(express::Error err, express::Req req, express::Res res, express::Next next) {
+    res.<span class="tf">status</span>(<span class="tn">500</span>).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;error&quot;</span>, err.<span class="tf">message</span>()));
+}
+
+express::Task&lt;&gt; <span class="tf">loadAsync</span>(express::Req req, express::Res res) {
+    <span class="tk">auto</span> u = <span class="tk">co_await</span> User.<span class="tf">findById</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)).<span class="tf">execAsync</span>();
+    res.<span class="tf">json</span>(u ? u-&gt;<span class="tf">toJSON</span>() : nevla::<span class="tf">Value</span>());
+}</code></pre></figure></div>
+<h2 id="s-methods"><a class="anchor" href="#s-methods" aria-hidden="true">#</a>Métodos de ruta</h2>
+<section class="api" id="get"><h3 class="api-title"><a class="anchor" href="#get" aria-hidden="true">#</a><code>app.get / post / put / patch / del / options / head / all</code></h3><pre class="sig" dir="ltr"><code>Router &amp;<span class="tf">get</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">post</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">put</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">patch</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">del</span>(Path path, Fs &amp;&amp;...fns)      <span class="tc">// DELETE (&quot;delete&quot; is a C++ keyword)</span>
+Router &amp;<span class="tf">options</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">head</span>(Path path, Fs &amp;&amp;...fns)
+Router &amp;<span class="tf">all</span>(Path path, Fs &amp;&amp;...fns)      <span class="tc">// every method</span></code></pre><p>Añade una ruta para un método HTTP y una ruta. Puedes pasar varias funciones: todas salvo la última suelen ser middleware que llama a <code>next()</code>. La ruta coincide con la ruta <strong>completa</strong> (a diferencia de <code>use</code>, que coincide por prefijo).</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/books&quot;</span>, listBooks);
+app.<span class="tf">post</span>(<span class="ts">&quot;/books&quot;</span>, requireLogin, createBook);
+app.<span class="tf">put</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, replaceBook);
+app.<span class="tf">patch</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, updateBook);
+app.<span class="tf">delete</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, deleteBook);
+app.<span class="tf">all</span>(<span class="ts">&quot;/health&quot;</span>, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">&quot;ok&quot;</span>));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">void</span> <span class="tf">listBooks</span>(express::Req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">arr</span>()); }
+<span class="tk">void</span> <span class="tf">createBook</span>(express::Req, express::Res res) { res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;ok&quot;</span>, <span class="tk">true</span>)); }
+<span class="tk">void</span> <span class="tf">requireLogin</span>(express::Req req, express::Res res, express::Next next) {
+    <span class="tk">if</span> (req.<span class="tf">header</span>(<span class="ts">&quot;authorization&quot;</span>).<span class="tf">empty</span>()) <span class="tk">return</span> res.<span class="tf">sendStatus</span>(<span class="tn">401</span>);
+    <span class="tf">next</span>();
+}
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    app.<span class="tf">get</span>(<span class="ts">&quot;/books&quot;</span>, listBooks);
+    app.<span class="tf">post</span>(<span class="ts">&quot;/books&quot;</span>, requireLogin, createBook);
+    app.<span class="tf">put</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, createBook);
+    app.<span class="tf">patch</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, createBook);
+    app.<span class="tf">del</span>(<span class="ts">&quot;/books/:id&quot;</span>, requireLogin, [](express::Req, express::Res res) { res.<span class="tf">sendStatus</span>(<span class="tn">204</span>); });
+    app.<span class="tf">all</span>(<span class="ts">&quot;/health&quot;</span>, [](express::Req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;ok&quot;</span>); });
+}</code></pre></figure></div><ul class="notes"><li><code>del</code> en lugar de <code>delete</code>: <code>delete</code> es una palabra reservada en C++. Todo lo demás tiene el nombre de Express.</li><li>Las peticiones <code>HEAD</code> también obtienen las rutas <code>GET</code> cuando no hay ruta <code>head</code> (Drogon envía las cabeceras sin cuerpo).</li></ul></section>
+<section class="api" id="route"><h3 class="api-title"><a class="anchor" href="#route" aria-hidden="true">#</a><code>app.route(path)</code></h3><pre class="sig" dir="ltr"><code>Route <span class="tf">route</span>(Path path)</code></pre><p>Una ruta, muchos métodos, escrita una vez. Devuelve un <code>Route</code> con <code>.get()</code>, <code>.post()</code>, <code>.put()</code>, <code>.patch()</code>, <code>.del()</code>, <code>.options()</code>, <code>.head()</code> y <code>.all()</code> que puedes encadenar.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">route</span>(<span class="ts">&quot;/books/:id&quot;</span>)
+  .<span class="tf">get</span>(getBook)
+  .<span class="tf">put</span>(updateBook)
+  .<span class="tf">delete</span>(deleteBook);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">auto</span> getBook = [](express::Req req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>))); };
+<span class="tk">auto</span> updateBook = [](express::Req req, express::Res res) { res.<span class="tf">json</span>(req.<span class="tf">json</span>()); };
+<span class="tk">auto</span> deleteBook = [](express::Req req, express::Res res) { res.<span class="tf">sendStatus</span>(<span class="tn">204</span>); };
+app.<span class="tf">route</span>(<span class="ts">&quot;/books/:id&quot;</span>)
+    .<span class="tf">get</span>(getBook)
+    .<span class="tf">put</span>(updateBook)
+    .<span class="tf">del</span>(deleteBook);</code></pre></figure></div></section>
+<section class="api" id="param"><h3 class="api-title"><a class="anchor" href="#param" aria-hidden="true">#</a><code>app.param(name, fn)</code></h3><pre class="sig" dir="ltr"><code><span class="tk">template</span> &lt;<span class="tk">class</span> F&gt; Router &amp;<span class="tf">param</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;name, F &amp;&amp;fn)
+<span class="tc">// fn: void(Req, Res, Next, std::string value)   or the Task&lt;&gt; version</span></code></pre><p>Ejecuta <code>fn</code> antes de cualquier ruta de este router cuya ruta contenga <code>:name</code>, <strong>una vez por petición</strong>, con el valor del parámetro. Ideal para cargar el objeto del que habla la URL, de modo que cada ruta bajo <code>/users/:id</code> reciba el usuario ya listo.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>, <span class="tk">async</span> (req, res, next, id) =&gt; {
+  <span class="tk">const</span> user = <span class="tk">await</span> User.<span class="tf">findById</span>(id);
+  <span class="tk">if</span> (!user) <span class="tk">return</span> res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">json</span>({ error: <span class="ts">&quot;User not found&quot;</span> });
+  req.user = user;
+  <span class="tf">next</span>();
+});
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, (req, res) =&gt; res.<span class="tf">json</span>(req.user));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>, [](express::Req req, express::Res res, express::Next next, <span class="tk">std</span>::string id) -&gt; express::Task&lt;&gt; {
+    <span class="tk">auto</span> user = <span class="tk">co_await</span> User.<span class="tf">findById</span>(id).<span class="tf">execAsync</span>();
+    <span class="tk">if</span> (!user) <span class="tk">throw</span> express::<span class="tf">HttpError</span>(<span class="tn">404</span>, <span class="ts">&quot;User not found&quot;</span>);
+    req.<span class="tf">set</span>(<span class="ts">&quot;user&quot;</span>, *user);
+    <span class="tf">next</span>();
+});
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) {
+    res.<span class="tf">json</span>(req.get&lt;nevla::Document&gt;(<span class="ts">&quot;user&quot;</span>).<span class="tf">toJSON</span>());
+});</code></pre></figure></div></section>
+<section class="api" id="use"><h3 class="api-title"><a class="anchor" href="#use" aria-hidden="true">#</a><code>app.use(...)</code></h3><pre class="sig" dir="ltr"><code>Router &amp;<span class="tf">use</span>(mw...)                         <span class="tc">// every request</span>
+Router &amp;<span class="tf">use</span>(<span class="tk">const</span> <span class="tk">char</span> *path, mw-or-router...)   <span class="tc">// path prefix</span>
+Router &amp;<span class="tf">use</span>(<span class="tk">std</span>::regex re, mw...)          <span class="tc">// paths matching a regex</span></code></pre><p>Añade middleware (o un sub-router) que se ejecuta para <strong>todos los métodos</strong> y para toda ruta que <strong>empiece</strong> por la ruta dada. <code>app.use(&quot;/api&quot;, fn)</code> se ejecuta para <code>/api</code>, <code>/api/users</code>, <code>/api/users/7</code> pero no para <code>/apiary</code> (el prefijo debe terminar en <code>/</code>). Dentro, <a href="req.html#path">req.path()</a> es el resto de la ruta y <a href="req.html#baseUrl">req.baseUrl()</a> es el prefijo.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(express.<span class="tf">json</span>());
+app.<span class="tf">use</span>(<span class="ts">&quot;/admin&quot;</span>, requireAdmin);
+app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, v1Router);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>express::Router v1Router;
+app.<span class="tf">use</span>(express::<span class="tf">json</span>());
+app.<span class="tf">use</span>(<span class="ts">&quot;/admin&quot;</span>, [](express::Req req, express::Res res, express::Next next) {
+    <span class="tk">if</span> (req.<span class="tf">header</span>(<span class="ts">&quot;x-admin&quot;</span>) != <span class="ts">&quot;yes&quot;</span>) <span class="tk">return</span> res.<span class="tf">sendStatus</span>(<span class="tn">403</span>);
+    <span class="tf">next</span>();
+});
+app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, v1Router);</code></pre></figure></div></section>
+<h2 id="s-paths"><a class="anchor" href="#s-paths" aria-hidden="true">#</a>Patrones de ruta</h2>
+<p>Una ruta es un string con marcadores opcionales, o un <code>std::regex</code>. Los valores de los marcadores aparecen en <a href="req.html#param">req.param()</a>.</p>
+<div class="table-wrap"><table><thead><tr><th>Patrón</th><th>Coincide con</th><th><code>req.param(...)</code></th></tr></thead><tbody><tr><td><code>/about</code></td><td><code>/about</code>, <code>/about/</code></td><td></td></tr><tr><td><code>/users/:id</code></td><td><code>/users/42</code></td><td><code>id</code> = <code>&quot;42&quot;</code></td></tr><tr><td><code>/users/:id/posts/:postId</code></td><td><code>/users/4/posts/9</code></td><td><code>id</code> = <code>&quot;4&quot;</code>, <code>postId</code> = <code>&quot;9&quot;</code></td></tr><tr><td><code>/archive/:year?</code></td><td><code>/archive</code>, <code>/archive/2026</code></td><td><code>year</code> = <code>&quot;&quot;</code> o <code>&quot;2026&quot;</code></td></tr><tr><td><code>/orders/:id(\\d+)</code></td><td><code>/orders/17</code> pero no <code>/orders/abc</code></td><td><code>id</code> = <code>&quot;17&quot;</code></td></tr><tr><td><code>/files/*</code></td><td><code>/files/a/b/c.txt</code></td><td><code>*</code> = <code>&quot;a/b/c.txt&quot;</code></td></tr><tr><td><code>std::regex(&quot;^/v(\\d+)/items$&quot;)</code></td><td><code>/v2/items</code></td><td><code>&quot;0&quot;</code> = <code>&quot;2&quot;</code> (primer grupo)</td></tr></tbody></table></div>
+<ul><li>El matching <strong>distingue mayúsculas</strong>: <code>/Users</code> no coincide con <code>/users</code>. (Express ignora las mayúsculas por defecto.)</li><li>Una barra final se ignora: <code>/users/7/</code> coincide con <code>/users/:id</code>.</li><li>Los caracteres codificados con porcentaje se decodifican antes del matching: <code>/users/asha%20k</code> da <code>id</code> = <code>&quot;asha k&quot;</code>.</li><li>En un string C++ la barra invertida se escribe dos veces: escribe <code>&quot;\\d+&quot;</code> para la regex <code>\d+</code>. O usa un raw string: <code>R&quot;(/orders/:id(\d+))&quot;</code>.</li><li><code>*</code> solo se permite como último segmento.</li></ul>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">&quot;/orders/:id(\\d+)&quot;</span>, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">`order ${req.params.id}`</span>));
+app.<span class="tf">get</span>(<span class="ts">&quot;/files/*&quot;</span>, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">`file ${req.params[0]}`</span>));
+app.<span class="tf">get</span>(/^\/<span class="tf">v</span>(\d+)\/items$/, (req, res) =&gt; res.<span class="tf">send</span>(<span class="ts">`version ${req.params[0]}`</span>));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">get</span>(<span class="ts">R&quot;(/orders/:id(\d+))&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;order &quot;</span> + req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)); });
+app.<span class="tf">get</span>(<span class="ts">&quot;/files/*&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;file &quot;</span> + req.<span class="tf">param</span>(<span class="ts">&quot;*&quot;</span>)); });
+app.<span class="tf">get</span>(<span class="tk">std</span>::<span class="tf">regex</span>(<span class="ts">R&quot;(^/v(\d+)/items$)&quot;</span>), [](express::Req req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;version &quot;</span> + req.<span class="tf">param</span>(<span class="ts">&quot;0&quot;</span>)); });</code></pre></figure></div>
+<h2 id="s-order"><a class="anchor" href="#s-order" aria-hidden="true">#</a>El orden importa</h2>
+<p>Las capas se ejecutan de arriba abajo. Un middleware que ni llama a <code>next()</code> ni responde detiene la petición. Una ruta que responde termina la cadena. Por tanto: primero el middleware general (logger, cors, json), luego las rutas, luego los manejadores 404 y de errores. La misma regla que en Express.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">logger</span>(<span class="ts">&quot;dev&quot;</span>));          <span class="tc">// 1. every request</span>
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/me&quot;</span>, me);         <span class="tc">// 2. must come BEFORE /users/:id ...</span>
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, byId);      <span class="tc">// 3. ... or &quot;me&quot; would be taken as an id</span>
+app.<span class="tf">use</span>(notFound);                <span class="tc">// 4. nobody answered</span>
+app.<span class="tf">use</span>(errorHandler);            <span class="tc">// 5. errors</span></code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">logger</span>(<span class="ts">&quot;dev&quot;</span>));
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/me&quot;</span>, [](express::Req, express::Res res) { res.<span class="tf">send</span>(<span class="ts">&quot;me&quot;</span>); });
+app.<span class="tf">get</span>(<span class="ts">&quot;/users/:id&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">send</span>(req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>)); });
+app.<span class="tf">notFound</span>([](express::Req, express::Res res) { res.<span class="tf">status</span>(<span class="tn">404</span>).<span class="tf">send</span>(<span class="ts">&quot;nothing here&quot;</span>); });
+app.<span class="tf">use</span>([](express::Error err, express::Req, express::Res res, express::Next) {
+    res.<span class="tf">status</span>(err.<span class="tf">status</span>()).<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;error&quot;</span>, err.<span class="tf">message</span>()));
+});</code></pre></figure></div>
+<h2 id="s-next"><a class="anchor" href="#s-next" aria-hidden="true">#</a>next()</h2>
+<section class="api" id="next"><h3 class="api-title"><a class="anchor" href="#next" aria-hidden="true">#</a><code>next() / next(error) / next.error(message, status)</code></h3><pre class="sig" dir="ltr"><code><span class="tk">void</span> <span class="tk">operator</span>()() <span class="tk">const</span>
+<span class="tk">void</span> <span class="tk">operator</span>()(<span class="tk">std</span>::exception_ptr err) <span class="tk">const</span>
+<span class="tk">void</span> <span class="tf">error</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;message, <span class="tk">int</span> status = <span class="tn">500</span>) <span class="tk">const</span>
+<span class="tk">bool</span> <span class="tf">called</span>() <span class="tk">const</span></code></pre><p>Dentro de un middleware: <code>next()</code> pasa a la siguiente capa que coincida. <code>next(err)</code> (con un <code>std::exception_ptr</code>) o <code>next.error(&quot;message&quot;, 400)</code> saltan a los manejadores de errores. Llamar a <code>next</code> una segunda vez se ignora y se registra, así que una ruta nunca se ejecuta dos veces por accidente.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">function</span> <span class="tf">requireJson</span>(req, res, next) {
+  <span class="tk">if</span> (!req.<span class="tf">is</span>(<span class="ts">&quot;json&quot;</span>)) <span class="tk">return</span> <span class="tf">next</span>(<span class="tf">createError</span>(<span class="tn">415</span>, <span class="ts">&quot;JSON only&quot;</span>));
+  <span class="tf">next</span>();
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tk">void</span> <span class="tf">requireJson</span>(express::Req req, express::Res res, express::Next next) {
+    <span class="tk">if</span> (!req.<span class="tf">is</span>(<span class="ts">&quot;json&quot;</span>)) <span class="tk">return</span> next.<span class="tf">error</span>(<span class="ts">&quot;JSON only&quot;</span>, <span class="tn">415</span>);
+    <span class="tf">next</span>();
+}</code></pre></figure></div><ul class="notes"><li>En una corrutina puedes simplemente hacer <code>throw</code>: equivale a <code>next(err)</code>.</li><li><code>next(&quot;route&quot;)</code> y <code>next(&quot;router&quot;)</code> de Express no existen. Divide la ruta en dos o retorna antes.</li></ul></section>
+<h2 id="s-router"><a class="anchor" href="#s-router" aria-hidden="true">#</a>Sub-routers</h2>
+<section class="api" id="Router"><h3 class="api-title"><a class="anchor" href="#Router" aria-hidden="true">#</a><code>express::Router</code></h3><pre class="sig" dir="ltr"><code><span class="tk">class</span> Router {   <span class="tc">// App is a Router too</span>
+    use, get, post, put, patch, del, options, head, all, route, param
+};</code></pre><p>Un <code>Router</code> es una mini app: su propio middleware y rutas, montado bajo una ruta con <code>app.use(&quot;/prefix&quot;, router)</code>. Mantén un router por sección (users, orders, admin) en su propio archivo. Los routers pueden anidarse a cualquier profundidad, y el middleware de un router solo se ejecuta para sus propias peticiones.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// routes/users.js</span>
+<span class="tk">const</span> router = express.<span class="tf">Router</span>();
+router.<span class="tf">use</span>(requireLogin);
+router.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, listUsers);
+router.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, getUser);
+<span class="tk">module</span>.exports = router;
+
+<span class="tc">// app.js</span>
+app.<span class="tf">use</span>(<span class="ts">&quot;/users&quot;</span>, <span class="tk">require</span>(<span class="ts">&quot;./routes/users&quot;</span>));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// routes/users.cc</span>
+express::Router <span class="tf">usersRouter</span>() {
+    express::Router r;
+    r.<span class="tf">use</span>([](express::Req req, express::Res res, express::Next next) {
+        <span class="tk">if</span> (req.<span class="tf">header</span>(<span class="ts">&quot;authorization&quot;</span>).<span class="tf">empty</span>()) <span class="tk">return</span> res.<span class="tf">sendStatus</span>(<span class="tn">401</span>);
+        <span class="tf">next</span>();
+    });
+    r.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, [](express::Req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">arr</span>()); });
+    r.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, [](express::Req req, express::Res res) { res.<span class="tf">json</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;id&quot;</span>, req.<span class="tf">param</span>(<span class="ts">&quot;id&quot;</span>))); });
+    <span class="tk">return</span> r;
+}
+
+<span class="tc">// main.cc</span>
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    app.<span class="tf">use</span>(<span class="ts">&quot;/users&quot;</span>, <span class="tf">usersRouter</span>());
+    app.<span class="tf">listen</span>(<span class="tn">3000</span>);
+}</code></pre></figure></div><ul class="notes"><li><code>Router</code> es un handle: las copias comparten las mismas rutas. Añade rutas antes o después de montarlo, ambas cosas funcionan.</li><li>El middleware de errores dentro de un router solo gestiona los errores de ese router. Si llama a <code>next(err)</code>, el error pasa a los manejadores exteriores.</li></ul></section>
+<aside class="note tip"><p class="note-label">Consejo</p><p>Para un proyecto completo dividido así (routes, controllers, services, models), ver <a href="project-structure.html">Estructura del proyecto</a>.</p></aside>
+<h2 id="s-table"><a class="anchor" href="#s-table" aria-hidden="true">#</a>Comparación rápida</h2>
+<div class="table-wrap"><table><thead><tr><th>Express (Node.js)</th><th>Express++ (C++)</th></tr></thead><tbody><tr><td><code>app.delete(path, fn)</code></td><td><code>app.del(path, fn)</code></td></tr><tr><td><code>express.Router()</code></td><td><code>express::Router r;</code></td></tr><tr><td><code>app.use(&quot;/x&quot;, router)</code></td><td><code>app.use(&quot;/x&quot;, router)</code></td></tr><tr><td><code>app.route(&quot;/a&quot;).get(f).post(g)</code></td><td><code>app.route(&quot;/a&quot;).get(f).post(g)</code></td></tr><tr><td><code>app.param(&quot;id&quot;, fn)</code></td><td><code>app.param(&quot;id&quot;, fn)</code> (el valor es el cuarto argumento)</td></tr><tr><td><code>/^\/v(\d+)$/</code></td><td><code>std::regex(R&quot;(^/v(\d+)$)&quot;)</code></td></tr><tr><td><code>req.params[0]</code> (grupo de regex)</td><td><code>req.param(&quot;0&quot;)</code></td></tr><tr><td><code>req.params[0]</code> (comodín)</td><td><code>req.param(&quot;*&quot;)</code></td></tr><tr><td><code>next(err)</code></td><td><code>next(std::current_exception())</code>, <code>next.error(msg, status)</code> o <code>throw</code></td></tr><tr><td><code>next(&quot;route&quot;)</code></td><td>no disponible</td></tr></tbody></table></div>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">Código fuente: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="app.html"><span>Anterior</span>Aplicación (app)</a><a class="pn next" href="req.html"><span>Siguiente</span>Request (req)</a></div>
+  </main>
+  <nav class="toc" aria-label="En esta página"><p>En esta página</p><ul><li><a href="#s-handlers">Los cuatro tipos de función</a></li><li><a href="#s-methods">Métodos de ruta</a></li><li class=sub><a href="#get">app.get / post / put / patch / del / options / head / all</a></li><li class=sub><a href="#route">app.route(path)</a></li><li class=sub><a href="#param">app.param(name, fn)</a></li><li class=sub><a href="#use">app.use(...)</a></li><li><a href="#s-paths">Patrones de ruta</a></li><li><a href="#s-order">El orden importa</a></li><li><a href="#s-next">next()</a></li><li class=sub><a href="#next">next() / next(error) / next.error(message, status)</a></li><li><a href="#s-router">Sub-routers</a></li><li class=sub><a href="#Router">express::Router</a></li><li><a href="#s-table">Comparación rápida</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/routing.html" lang="en">English</a> · <a href="../hinglish/routing.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/routing.html" lang="hi">हिन्दी</a> · <a href="../bn/routing.html" lang="bn">বাংলা</a> · <a href="../zh/routing.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/routing.html" lang="es">Español</a> · <a href="../ar/routing.html" lang="ar">العربية</a> · <a href="../fr/routing.html" lang="fr">Français</a> · <a href="../pt/routing.html" lang="pt-BR">Português</a> · <a href="../ru/routing.html" lang="ru">Русский</a> · <a href="../ja/routing.html" lang="ja">日本語</a> · <a href="../id/routing.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Estos paquetes se inspiran en Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon y node-telegram-bot-api. Son proyectos independientes y no están afiliados a ellos.</p>
+  <p>Creado por Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Copiar" data-copied="Copiado"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+ "title": "Cuerpos de petición: express::json() y límites de tamaño",
+ "nav": "Body (json, límites)",
+ "summary": "express::json() (como express.json()), bodyLimit() para una ruta, la configuración \"body limit\" del servidor y parseBytes(). Cómo llegan los cuerpos JSON, de formulario y crudos en Express++.",
+ "intro": "En Express el cuerpo es invisible hasta que lo lee un middleware parser: `express.json()`, `express.urlencoded()`, `express.text()`. Drogon lee y parsea los cuerpos **antes** de que se ejecute tu código, así que en Express++:",
+ "where.r0c0": "Tipo de cuerpo",
+ "where.r0c1": "Express",
+ "where.r0c2": "Express++",
+ "where.r1c0": "JSON (`application/json`)",
+ "where.r1c2": "`req.json()` funciona sin middleware",
+ "where.r2c0": "formulario HTML (`application/x-www-form-urlencoded`)",
+ "where.r3c0": "texto, XML, CSV, bytes crudos",
+ "where.r4c0": "subida de archivos (`multipart/form-data`)",
+ "where.r4c2": "[express::upload](page:upload)",
+ "why": "¿Para qué `express::json()` entonces? Añade las **comprobaciones** que esperan los usuarios de Express: el JSON inválido recibe un `400` claro en lugar de un cuerpo null, un cuerpo demasiado grande recibe `413`, y con `strict` solo se aceptan objetos y arrays.",
+ "json.d1": "Comprueba los cuerpos de petición JSON. Las peticiones con otro tipo de contenido pasan sin tocarse. JSON inválido → `400 {\"error\": \"Invalid JSON: ...\"}`. Mayor que `limit` → `413 {\"error\": \"Payload Too Large\"}`. Con `strict`, un cuerpo como `\"hello\"` o `42` → 400.",
+ "bodyLimit.d1": "Rechaza con `413` los cuerpos mayores que `limit`, para una ruta o un router. Úsalo para dejar que una ruta acepte más mientras la mayoría siguen pequeñas.",
+ "bodyLimitSetting.d1": "El máximo **de todo el servidor**. Drogon rechaza cualquier cosa más grande antes de que se ejecute tu código (por defecto 1 MB). `express::json({.limit})` y `bodyLimit()` solo pueden hacer el límite **menor** que esto, así que sube primero esta configuración si aceptas subidas grandes.",
+ "parseBytes.d1": "Convierte un tamaño legible a bytes: `\"512\"` → 512, `\"100kb\"` → 102400, `\"1.5mb\"`, `\"2gb\"`. Las unidades son en base 1024, sin distinguir mayúsculas, y también sirven `k` / `m` / `g`. Lanza `std::invalid_argument` ante una entrada inválida. Igual que el paquete `bytes` de Node.",
+ "s-forms": "Formularios HTML",
+ "forms": "Un `<form method=\"post\">` HTML normal envía `application/x-www-form-urlencoded`. Drogon lo parsea en el mismo map que la query string, así que lee los campos con [req.query()](page:req#query):"
+}

@@ -1,0 +1,367 @@
+title: Nevla advanced features
+nav: Advanced
+summary: Transactions, optimistic concurrency, change streams, built-in plugins (soft delete, audit history, multi-tenant), field encryption, migrations, the findById cache, the batch writer, time-series collections, strictQuery, slow-query log and debug logging.
+group: nevla
+repo: nevla
+check: main
+using: nevla
+nodelabel: Node.js · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+These features are what real projects need after the first CRUD screens work. Many of them need extra npm packages in the Mongoose world (`mongoose-delete`, `migrate-mongo`, `mongoose-encryption` ...); in Nevla they are built in.
+
+:: h2 s-transactions
+Transactions
+
+:: api transaction | transaction(fn)
+```sig
+void transaction(const std::function<void()> &fn)
+```
+Every Nevla call **on the same thread** inside `fn` runs in one transaction: either everything is saved or nothing. If `fn` throws, all changes are rolled back and the exception is re-thrown. Needs a replica set or Atlas (or `memory://`).
+- `fn` may run more than once (the driver retries temporary errors), so do not send emails or call other APIs inside it.
+- A transaction belongs to one thread: it does **not** cover `...Async()` calls. In a coroutine run the whole transaction inside one [offload](page:offload) / `nevla::asyncCall`.
+- Nested `transaction()` calls join the outer one.
+```js
+const session = await mongoose.startSession();
+await session.withTransaction(async () => {
+  await Account.updateOne({ _id: from }, { $inc: { balance: -100 } }, { session });
+  await Account.updateOne({ _id: to }, { $inc: { balance: 100 } }, { session });
+  await Ledger.create([{ from, to, amount: 100 }], { session });
+});
+```
+```cpp
+connect("memory://bank");
+Model Account = model("Account", Schema({{"balance", Int().min(0)}}));
+Model Ledger = model("Ledger", Schema({{"from", Id()}, {"to", Id()}, {"amount", Int()}}));
+std::string from = Account.create({{"balance", 500}}).id(), to = Account.create({{"balance", 0}}).id();
+
+transaction([&] {
+    Account.updateOne({{"_id", from}}, {{"$inc", {{"balance", -100}}}}, {.runValidators = true});
+    Account.updateOne({{"_id", to}}, {{"$inc", {{"balance", 100}}}});
+    Ledger.create({{"from", from}, {"to", to}, {"amount", 100}});
+});
+```
+
+:: api optimistic | optimisticConcurrency / VersionError
+```sig
+Schema s({...}, {.optimisticConcurrency = true});
+```
+Two users open the same document, both change it, both save: the second save would silently overwrite the first. With `optimisticConcurrency` the second `save()` throws `VersionError` (→ 409 with Express++), so you can reload and ask the user. `save()` of a document deleted meanwhile throws `NotFoundError`.
+```js
+const s = new Schema({ qty: Number }, { optimisticConcurrency: true });
+```
+```cpp
+connect("memory://shop");
+Model Item = model("Item", Schema({{"qty", Int()}}, {.optimisticConcurrency = true}));
+std::string id = Item.create({{"qty", 1}}).id();
+Document a = Item.findById(id).orFail();
+Document b = Item.findById(id).orFail();
+a.set("qty", 2).save();
+try {
+    b.set("qty", 3).save();
+} catch (const VersionError &) {
+    std::cout << "somebody else saved it first\n";
+}
+```
+
+:: h2 watch
+Change streams
+
+:: api watchApi | Model.watch(pipeline, options)
+```sig
+ChangeStream watch(const Value &pipeline = Value::array(), WatchOptions options = {}) const
+struct WatchOptions { bool fullDocument = false; int64_t maxAwaitMS = 1000; };
+std::optional<Value> ChangeStream::next();   // nullopt = nothing within maxAwaitMS: call again
+```
+Receive inserts, updates and deletes **as they happen**, from any program that writes to the collection. Combine it with [socketiopp](page:socketiopp) to push live updates to browsers. `fullDocument = true` includes the whole document for updates. Run the loop on its own thread. Needs a replica set or Atlas (not `memory://`).
+```js
+Order.watch([{ $match: { operationType: "insert" } }], { fullDocument: "updateLookup" })
+  .on("change", (ev) => io.emit("order", ev.fullDocument));
+```
+```cpp check=none
+std::thread([&io] {
+    auto stream = Order.watch(Value::array({{{"$match", {{"operationType", "insert"}}}}}), {.fullDocument = true});
+    while (true)
+        if (auto ev = stream.next()) io.emit("order", express::parseJson((*ev)["fullDocument"].toJson()));
+}).detach();
+```
+
+:: h2 plugins
+Built-in plugins
+
+:: api softDelete | plugins::softDelete
+```sig
+schema.plugin(nevla::plugins::softDelete);                         // field "deletedAt"
+schema.plugin(nevla::plugins::softDelete, {{"field", "removedAt"}});
+doc.call("softDelete"); doc.call("restore"); doc.call("isDeleted");
+Model.call("softDelete", filter); Model.call("restore", filter);
+```
+Deleting only sets a date. Every `find`, `count`, `update` and `aggregate` then hides deleted documents automatically. Add `{{"$withDeleted", true}}` to a filter to see everything, or filter on the field to see only the deleted ones. Perfect for a "trash" with undo.
+```js
+// mongoose-delete plugin
+userSchema.plugin(mongooseDelete, { deletedAt: true, overrideMethods: "all" });
+await user.delete();  await user.restore();
+await User.findWithDeleted();
+```
+```cpp
+connect("memory://soft");
+Schema s({{"name", String()}});
+s.plugin(plugins::softDelete);
+Model User = model("SoftUser", s);
+Document u = User.create({{"name", "Asha"}});
+u.call("softDelete");
+int64_t visible = User.countDocuments();                         // 0
+int64_t all = User.countDocuments({{"$withDeleted", true}});      // 1
+u.call("restore");
+```
+
+:: api history | plugins::history / ActorScope
+```sig
+schema.plugin(nevla::plugins::history);                 // collection "nevla_history"
+nevla::ActorScope who("asha@x.in");                     // who did it (this thread / request)
+Model.call("history", id);   // [{op, changes, by, at, ...}, ...]
+```
+An **audit log**: every create, save, delete and model-level update writes an entry with what changed, who did it and when. Set the actor once per request (for example in your auth middleware); it also travels into `...Async()` calls. Encrypted fields are masked in the log.
+```js
+// mongoose-history / mongoose-diff-history plugins
+```
+```cpp
+connect("memory://audit");
+Schema s({{"name", String()}, {"age", Int()}});
+s.plugin(plugins::history);
+Model User = model("AuditUser", s);
+ActorScope who("asha@x.in");
+Document u = User.create({{"name", "Ravi"}, {"age", 21}});
+u.set("age", 22).save();
+Value log = User.call("history", u.id());   // [{op: "create"...}, {op: "update", changes: {age: 22}, by: "asha@x.in"...}]
+```
+
+:: api multiTenant | plugins::multiTenant / TenantScope / AllTenantsScope
+```sig
+schema.plugin(nevla::plugins::multiTenant);           // field "tenantId"
+nevla::TenantScope t("acme");                         // this thread works for tenant "acme"
+nevla::AllTenantsScope admin;                         // maintenance code: no tenant filter
+std::optional<std::string> currentTenant();  std::string currentActor();
+```
+For SaaS apps where many customers share one database. Inside a `TenantScope`, every query, insert, update and aggregate of that model is limited to the tenant and new documents get the tenant id. **Without** a scope the operation throws, so a forgotten scope can never leak another customer's data. The tenant field is required, indexed and immutable.
+```js
+// usually hand-written: every query gets { tenantId: req.tenant } added, and one forgotten place leaks data
+```
+```cpp
+connect("memory://saas");
+Schema s({{"name", String()}});
+s.plugin(plugins::multiTenant);
+Model Project = model("Project", s);
+{
+    TenantScope t("acme");
+    Project.create({{"name", "Website"}});
+    int64_t mine = Project.countDocuments();      // only acme's projects
+}
+{
+    AllTenantsScope admin;
+    int64_t everyone = Project.countDocuments();
+}
+```
+
+:: h2 encryption
+Field encryption
+
+:: api setEncryptionKey | setEncryptionKey(key) / String().encrypted()
+```sig
+void setEncryptionKey(const std::string &key);   // 64 hex chars = raw 32-byte key, anything else = passphrase
+void clearEncryptionKey();
+Field &encrypted(bool deterministic = false);
+```
+Sensitive fields (ID numbers, API tokens, health data) are stored AES-256-GCM encrypted and decrypted on read. Even a leaked database dump does not reveal them. `encrypted(true)` (deterministic) still allows equality filters and `$in`; range filters on encrypted fields throw. Without the key, reading such a field throws instead of returning garbage.
+- Keep the key **outside** the database (`.env`, a secret manager). Lose the key and the data is gone for good.
+```js
+// mongoose-encryption or MongoDB client-side field level encryption (CSFLE)
+```
+```cpp
+connect("memory://enc");
+setEncryptionKey(express::crypto::randomBytes(32).toString("hex"));   // real apps: from .env
+Model User = model("EncUser", Schema({{"aadhaar", String().encrypted()}, {"token", String().encrypted(true)}}));
+User.create({{"aadhaar", "1234 5678 9012"}, {"token", "tok-42"}});
+auto u = User.findOne({{"token", "tok-42"}}).exec();     // works: deterministic
+std::cout << u->get("aadhaar").str() << "\n";           // decrypted: 1234 5678 9012
+```
+
+:: h2 migrations
+Migrations
+
+:: api migration | migration(id, up, down) / migrate() / rollback() / migrationStatus()
+```sig
+void migration(const std::string &id, std::function<void()> up, std::function<void()> down = nullptr);
+std::vector<std::string> migrate(const MigrateOptions &options = {});          // ids that ran now
+std::vector<std::string> rollback(int steps = 1, const MigrateOptions &options = {});
+std::vector<MigrationState> migrationStatus(const MigrateOptions &options = {});
+void clearMigrations();
+struct MigrateOptions { bool transaction = false; int64_t lockTimeoutMs = 60000; std::string collection = "nevla_migrations"; };
+```
+Data changes that must run exactly once per database: add a field to old documents, split a field, fix bad data. Register migrations in code, call `migrate()` at start-up (or from a CLI step). Applied ids are recorded, so running it again does nothing, and a lock stops two servers from running the same migration at the same time. Start ids with a date so they sort in order.
+```js
+// migrate-mongo
+module.exports = {
+  async up(db) { await db.collection("users").updateMany({}, { $set: { plan: "free" } }); },
+  async down(db) { await db.collection("users").updateMany({}, { $unset: { plan: "" } }); },
+};
+```
+```cpp
+connect("memory://mig");
+Model User = model("MigUser", Schema({{"name", String()}, {"plan", String()}}));
+migration("2026-11-20-add-plan",
+          [&] { User.updateMany(Value::object(), {{"plan", "free"}}); },
+          [&] { User.updateMany(Value::object(), {{"$unset", {{"plan", ""}}}}); });
+std::vector<std::string> ran = migrate();       // {"2026-11-20-add-plan"}
+for (const auto &m : migrationStatus()) std::cout << m.id << (m.applied ? " applied" : " pending") << "\n";
+rollback();
+```
+
+:: h2 cache
+findById cache
+
+:: api cacheApi | Model.cache(options) / disableCache / clearCache / cacheStats
+```sig
+void cache(CacheOptions options = {}) const;
+struct CacheOptions { int64_t ttlMs = 60000; size_t maxEntries = 10000; };
+CacheStats cacheStats() const;   // {hits, misses, size}
+```
+Serves `findById()` from memory after the first read: ideal for data that is read on every request (the logged-in user, settings, products). Every write through Nevla clears the cached entries of that model; the TTL covers changes made by other processes. Skipped inside transactions and for models with `findOne` hooks (softDelete, multiTenant), which must always run.
+```js
+// node-cache / Redis in front of User.findById, invalidated by hand
+```
+```cpp
+connect("memory://cache");
+Model User = model("CacheUser", Schema({{"name", String()}}));
+User.cache({.ttlMs = 30000, .maxEntries = 10000});
+std::string id = User.create({{"name", "Asha"}}).id();
+User.findById(id).exec();
+User.findById(id).exec();                 // from memory
+CacheStats st = User.cacheStats();        // hits 1, misses 1
+User.clearCache();
+```
+
+:: h2 batch
+High-volume inserts
+
+:: api batchWriterApi | Model.batchWriter(options)
+```sig
+BatchWriter batchWriter(BatchOptions options = {}) const;
+struct BatchOptions { size_t maxDocs = 500; int64_t maxDelayMs = 200; size_t maxQueue = 100000; bool ordered = false; };
+void BatchWriter::add(const Value &doc);    // validated now, written in the background
+void BatchWriter::flush();                  // wait until everything queued is written
+BatchStats BatchWriter::stats() const;      // {queued, written, failed, batches}
+void BatchWriter::onError(std::function<void(const std::string &message, int64_t failedDocs)> fn);
+```
+Thousands of small inserts per second (MQTT telemetry, logs, events) are slow one by one. The batch writer validates each document immediately in `add()` (so bad data throws right there) and writes them with `insertMany` in the background, when `maxDocs` are queued or the oldest has waited `maxDelayMs`. `add()` waits when `maxQueue` is reached, so memory never grows without limit.
+```js
+// collect in an array, insertMany every 200 ms, handle errors yourself
+```
+```cpp
+connect("memory://iot");
+Model Reading = model("BatchReading", Schema({{"device", String().required()}, {"value", Number()}, {"at", DateTime()}}));
+auto writer = Reading.batchWriter({.maxDocs = 500, .maxDelayMs = 200});
+writer.onError([](const std::string &msg, int64_t lost) { std::cerr << lost << " lost: " << msg << "\n"; });
+for (int i = 0; i < 2000; i++) writer.add({{"device", "d1"}, {"value", 20.0 + i % 10}, {"at", Date::now()}});
+writer.flush();
+std::cout << writer.stats().written << " written\n";
+```
+
+:: h2 timeseries
+Time-series collections
+
+:: api timeseriesApi | SchemaOptions.timeseries
+```sig
+struct TimeSeriesOptions {
+    std::string timeField;            // required: the DateTime field
+    std::string metaField;            // what the measurement belongs to ("device")
+    std::string granularity;          // "seconds" | "minutes" | "hours"
+    int64_t expireAfterSeconds = 0;   // delete old measurements automatically
+};
+```
+For sensor readings, metrics and logs (MongoDB 5.0+): far less storage and fast time-range queries. Declare it in the schema; the collection is created as a time-series collection on first use. Pairs well with [bucketByTime](page:nevla-aggregate#bucketByTime) for charts.
+```js
+new Schema({ device: String, value: Number, at: Date },
+  { timeseries: { timeField: "at", metaField: "device", granularity: "seconds" }, expireAfterSeconds: 7776000 });
+```
+```cpp
+Schema readingSchema({
+    {"device", String().required()},
+    {"value", Number().required()},
+    {"at", DateTime().required()},
+}, {.timeseries = {.timeField = "at", .metaField = "device", .granularity = "seconds", .expireAfterSeconds = 90 * 86400}});
+Model Readings = model("TsReading", readingSchema);
+```
+
+:: h2 debugging
+Safety nets and debugging
+
+:: api strictQuery | setStrictQuery(on) / SchemaOptions.strictQuery
+```sig
+void setStrictQuery(bool on);    // every model
+```
+Mongoose silently ignores a filter field that is not in the schema, so `{emial: x}` returns wrong results without a word. With strictQuery Nevla throws instead, with a suggestion: `unknown path "emial" in a filter on model "User" (strictQuery). Did you mean "email"?`
+```js
+mongoose.set("strictQuery", true);   // silently REMOVES the unknown path
+```
+```cpp
+connect("memory://strict");
+setStrictQuery(true);
+Model User = model("StrictUser", Schema({{"email", String()}}));
+try {
+    User.find({{"emial", "a@x.in"}}).exec();
+} catch (const Error &e) {
+    std::cout << e.what() << "\n";
+}
+```
+
+:: api slowQuery | setSlowQueryThreshold(ms, fn)
+```sig
+void setSlowQueryThreshold(int64_t ms, std::function<void(const SlowQuery &)> fn = nullptr);   // 0 = off
+struct SlowQuery { std::string collection, op; int64_t ms; Value args; std::string suggestion; };
+```
+Reports every operation slower than `ms`, with an **index suggestion** (equality fields first, then sort, then range). Without a callback it prints to stderr. Check suggestions with [plan()](page:nevla-aggregate#explain).
+```js
+// mongoose has no slow-query hook: use the MongoDB profiler
+```
+```cpp
+setSlowQueryThreshold(100, [](const SlowQuery &q) {
+    std::cerr << q.collection << "." << q.op << " took " << q.ms << " ms -> " << q.suggestion << "\n";
+});
+```
+
+:: api debug | setDebug(on) / setDebug(fn)
+```sig
+void setDebug(bool on);
+void setDebug(std::function<void(const std::string &collection, const std::string &op, const Value &args)> fn);
+```
+Print every operation (like `mongoose.set("debug", true)`), or send it to your own logger.
+```js
+mongoose.set("debug", true);
+mongoose.set("debug", (coll, method, query) => logger.debug({ coll, method, query }));
+```
+```cpp
+setDebug(true);
+setDebug([](const std::string &coll, const std::string &op, const Value &args) {
+    std::cerr << coll << "." << op << " " << args.toJson() << "\n";
+});
+setDebug(false);
+```
+
+:: api threadsApi | setAsyncThreads(n) / nevla::async(fn)
+```sig
+void setAsyncThreads(unsigned n);   // pool size for ...Async() (default max(4, cores)); call before the first one
+template <class F> auto async(F &&fn);   // std::async: run blocking work on another thread
+```
+Tune the pool that runs `...Async()` calls, or run a block of blocking calls on another thread outside coroutines and wait with `.get()`.
+```js
+// Node: the driver's connection pool size (maxPoolSize)
+```
+```cpp
+setAsyncThreads(8);
+connect("memory://t");
+Model User = model("AsyncUser", Schema({{"name", String()}}));
+auto fut = nevla::async([&] { return User.find().lean(); });
+std::vector<Value> users = fut.get();
+```

@@ -1,0 +1,205 @@
+title: Error handling
+nav: Errors
+summary: How errors travel through an Express++ app: HttpError for ready-made status codes, throwing in handlers and coroutines, error middleware, typed onError handlers and what the client sees.
+group: core
+repo: expresspp
+check: app
+
+:: p intro
+In Express an error is passed with `next(err)` or thrown in a handler, and an error middleware `(err, req, res, next)` turns it into a response. Express++ works the same way, and because C++ has real exceptions, **throwing is the normal way**: in plain handlers, in middleware and in coroutines alike. Nothing crashes the server: every exception becomes a response.
+
+:: h2 s-flow
+The path of an error
+
+:: ol flow
+- A handler or middleware throws (or calls `next(err)` / `next.error(...)`).
+- The remaining normal layers are skipped. The **error middleware** (functions with 4 parameters) that come later in the chain run in order. Each one either answers, or passes the error on with `next(err)`.
+- If none answered, the **onError** handlers of the app are tried (newest first).
+- If still nobody answered, Express++ answers itself: `HttpError` → its status and `{"error": "message"}`, any other exception → `500`.
+
+:: h2 s-httperror
+HttpError: an error with a status code
+
+:: api HttpError | express::HttpError(status, message, extra)
+```sig
+class HttpError : public std::runtime_error {
+    HttpError(int status, const std::string &message, express::Json extra = Json());
+    int status() const;
+    const express::Json &extra() const;
+    HttpError &header(const std::string &name, const std::string &value);
+};
+```
+Throw it from anywhere to answer with a status code and a JSON body `{"error": message}`. Fields in `extra` are added to the body. `.header()` adds response headers (for example `Retry-After` or `WWW-Authenticate`). It is the C++ version of the `http-errors` package (`createError(404, "...")`).
+```js
+const createError = require("http-errors");
+app.get("/users/:id", async (req, res) => {
+  const user = await User.findById(req.params.id);
+  if (!user) throw createError(404, "User not found");
+  res.json(user);
+});
+// Express 5 passes errors of async handlers to next() automatically
+```
+```cpp
+app.get("/users/:id", [](express::Req req, express::Res res) -> express::Task<> {
+    auto user = co_await User.findById(req.param("id")).execAsync();
+    if (!user) throw express::HttpError(404, "User not found");
+    res.json(user->toJSON());
+});
+```
+```json label=@out
+HTTP/1.1 404 Not Found
+{"error":"User not found"}
+```
+
+:: api extra | HttpError with extra fields and headers
+```sig
+throw express::HttpError(400, "Validation failed", express::obj("fields", ...));
+throw express::HttpError(503, "Maintenance").header("Retry-After", "120");
+```
+`extra` must be a JSON object. Its fields are merged into the response body, next to `"error"`.
+```js
+const err = createError(400, "Validation failed", { fields: { email: "is required" } });
+throw err;   // with a custom error handler that copies err.fields into the body
+```
+```cpp
+app.post("/signup", [](express::Req req, express::Res res) {
+    if (req.json()["email"].asString().empty())
+        throw express::HttpError(400, "Validation failed", express::obj("fields", express::obj("email", "is required")));
+    res.sendStatus(201);
+});
+app.get("/report", [](express::Req, express::Res) {
+    throw express::HttpError(503, "Maintenance").header("Retry-After", "120");
+});
+```
+```json label=@out
+{"error":"Validation failed","fields":{"email":"is required"}}
+```
+
+:: h2 s-throw
+Throwing anywhere
+
+:: p throwAny
+Any exception works, not only `HttpError`. A `std::runtime_error("disk full")` becomes `500 {"error": "disk full"}`. When `NODE_ENV` (or `EXPRESS_ENV`) is `production`, the text of a 500 is replaced by `"Internal Server Error"` so internal details do not leak, and the real message is written to the server log.
+
+```js
+app.get("/boom", (req, res) => { throw new Error("disk full"); });
+// Express: 500, HTML error page with the stack in development
+```
+```cpp
+app.get("/boom", [](express::Req, express::Res) { throw std::runtime_error("disk full"); });
+// Express++: 500 {"error":"disk full"} (in production: "Internal Server Error")
+```
+
+:: note asyncThrow
+Express 4 does **not** catch errors thrown inside `async` handlers (you need `express-async-errors` or try/catch). Express++ catches them in coroutines too, like Express 5.
+
+:: h2 s-mw
+Error middleware
+
+:: api errorMiddleware | (express::Error err, Req req, Res res, Next next)
+```sig
+void(express::Error err, express::Req req, express::Res res, express::Next next)
+```
+A function with **four** parameters whose first one is `express::Error` is error middleware. It runs only when an error happened earlier in the chain. Answer with `res`, or pass the error on with `next(err.ptr())`. Register it **after** the routes it should cover, exactly like in Express.
+```js
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(err.status || 500).json({ error: err.message });
+});
+```
+```cpp
+app.use([](express::Error err, express::Req req, express::Res res, express::Next next) {
+    std::cerr << req.method() << " " << req.originalUrl() << ": " << err.message() << "\n";
+    res.status(err.status()).json(express::obj("error", err.message()));
+});
+```
+
+:: api Error | express::Error
+```sig
+class Error {
+    std::string message() const;            // what()
+    int status() const;                     // HttpError's status, otherwise 500
+    template <class T> bool is() const;     // is it a T (or derived from T)?
+    template <class T> const T *as() const; // pointer to it if it is a T, else nullptr
+    [[noreturn]] void rethrow() const;
+    const std::exception_ptr &ptr() const;  // for next(err.ptr())
+};
+```
+What error middleware receives. Use `is<T>()` / `as<T>()` to react to specific exception types, like `err instanceof X` in JavaScript.
+```js
+app.use((err, req, res, next) => {
+  if (err instanceof mongoose.Error.ValidationError)
+    return res.status(400).json({ error: err.message, errors: err.errors });
+  next(err);
+});
+```
+```cpp
+app.use([](express::Error err, express::Req, express::Res res, express::Next next) {
+    if (auto *v = err.as<nevla::ValidationError>())
+        return res.status(400).json(express::obj("error", v->what(), "errors", v->toJSON()));
+    next(err.ptr());
+});
+```
+
+:: api onError | app.onError<T>(fn)
+```sig
+template <class E, class F> App &onError(F fn)   // fn(const E &, Req, Res)
+App &onError(std::function<bool(std::exception_ptr, Req, Res)> fn)
+```
+App-level handlers for one exception type: the cleanest way to map your own error classes (or a library's) to responses in one place. They run after all error middleware. [express::nv::use()](page:nevla-express) uses this to map Nevla's errors to 400 / 404 / 409.
+```js
+class NotEnoughStock extends Error {}
+app.use((err, req, res, next) => {
+  if (err instanceof NotEnoughStock) return res.status(409).json({ error: err.message });
+  next(err);
+});
+```
+```cpp check=top
+struct NotEnoughStock : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+int main() {
+    express::App app;
+    app.onError<NotEnoughStock>([](const NotEnoughStock &e, express::Req, express::Res res) {
+        res.status(409).json(express::obj("error", e.what()));
+    });
+    app.post("/orders", [](express::Req, express::Res) { throw NotEnoughStock("Only 2 left"); });
+}
+```
+
+:: h2 s-builtin
+Errors the packages throw
+
+:: table builtin
+| Thrown by | Type | Response |
+|---|---|---|
+| `throw express::HttpError(s, m)` | `express::HttpError` | `s` + `{"error": m}` |
+| bad JSON body ([express::json()](page:body)) | `HttpError` | `400` |
+| body too large | `HttpError` | `413` |
+| [validate()](page:validate) | `HttpError` | `400` with `"errors"` |
+| [JWT](page:jwt) missing / invalid / expired | `express::jwt::Error` (an HttpError) | `401` |
+| [rateLimit](page:rate-limit) | handled inside | `429` |
+| [upload](page:upload) limits | `HttpError` | `413` / `400` |
+| `res.sendFile` missing file | `HttpError` | `404` |
+| Nevla errors with [express::nv::use](page:nevla-express) | `ValidationError`, `CastError`, `NotFoundError`, `DuplicateKeyError`, `VersionError` | `400` / `400` / `404` / `409` / `409` |
+| anything else | any `std::exception` | `500` |
+
+:: h2 s-after
+Errors after the response
+
+:: p after
+If an error happens after a response was already sent (for example in a background thread), it cannot change the response any more. Express++ writes it to the log (`error after the response was sent: ...`) and does nothing else. Express behaves the same.
+
+:: h2 s-table
+Quick comparison
+
+:: table cmp
+| Express (Node.js) | Express++ (C++) |
+|---|---|
+| `throw createError(404, "msg")` | `throw express::HttpError(404, "msg")` |
+| `next(err)` | `next(std::current_exception())` or just `throw` |
+| `next(createError(400, "x"))` | `next.error("x", 400)` |
+| `(err, req, res, next) => {}` | `[](express::Error err, express::Req req, express::Res res, express::Next next) {}` |
+| `err instanceof MyError` | `err.is<MyError>()` / `err.as<MyError>()` |
+| `err.status ?? 500` | `err.status()` |
+| `express-async-errors` | not needed |

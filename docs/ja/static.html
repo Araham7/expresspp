@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>静的ファイル: express::serveStatic() · Express++</title>
+<meta name="description" content="ファイルのフォルダー（HTML、CSS、JS、画像）やビルド済みの React / Vite アプリを、キャッシュヘッダー、ETag、304 応答、パス攻撃への防御付きで配信します。express.static() の C++ 版です。">
+<meta property="og:title" content="静的ファイル: express::serveStatic() · Express++">
+<meta property="og:description" content="ファイルのフォルダー（HTML、CSS、JS、画像）やビルド済みの React / Vite アプリを、キャッシュヘッダー、ETag、304 応答、パス攻撃への防御付きで配信します。express.static() の C++ 版です。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/static.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/static.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/static.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/static.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/static.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/static.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/static.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/static.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/static.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/static.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/static.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/static.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/static.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">メニュー</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">検索</label>
+    <input id="q" type="search" placeholder="ドキュメントを検索  ( / )" autocomplete="off" data-empty="見つかりませんでした">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">言語</label>
+  <select id="lang" class="lang"><option value="../en/static.html" lang="en">English</option><option value="../hinglish/static.html" lang="hi-Latn">Hinglish</option><option value="../hi/static.html" lang="hi">हिन्दी</option><option value="../bn/static.html" lang="bn">বাংলা</option><option value="../zh/static.html" lang="zh-Hans">中文 (简体)</option><option value="../es/static.html" lang="es">Español</option><option value="../ar/static.html" lang="ar">العربية</option><option value="../fr/static.html" lang="fr">Français</option><option value="../pt/static.html" lang="pt-BR">Português</option><option value="../ru/static.html" lang="ru">Русский</option><option value="../ja/static.html" selected lang="ja">日本語</option><option value="../id/static.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="ライト / ダーク" title="ライト / ダーク"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="ドキュメント"><p class="nav-group">学ぶ</p><ul><li><a href="index.html">ホーム</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="cpp-for-js.html">JS 開発者のための C++</a></li><li><a href="tutorial.html">チュートリアル: REST API</a></li><li><a href="concepts.html">仕組み</a></li><li><a href="project-structure.html">プロジェクト構成</a></li><li><a href="testing.html">テスト</a></li><li><a href="deployment.html">デプロイ</a></li><li><a href="migrate.html">移行チートシート</a></li></ul><p class="nav-group">ツール</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ コア</p><ul><li><a href="app.html">アプリケーション (app)</a></li><li><a href="routing.html">ルーティング (Router)</a></li><li><a href="req.html">リクエスト (req)</a></li><li><a href="res.html">レスポンス (res)</a></li><li><a href="errors.html">エラー</a></li><li><a href="fast.html">高速ルート</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">ミドルウェア</p><ul><li><a href="body.html">ボディ (json、制限)</a></li><li><a href="static.html" aria-current="page">静的ファイル</a></li><li><a href="logger.html">ロガー (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">レート制限</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">アップロード (multer)</a></li><li><a href="validate.html">バリデーション (joi / zod)</a></li><li><a href="views.html">テンプレート (views)</a></li></ul><p class="nav-group">セキュリティとユーティリティ</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">パスワード (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（ワーカープール）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla の概要</a></li><li><a href="nevla-schema.html">スキーマとフィールド</a></li><li><a href="nevla-model.html">モデル (CRUD)</a></li><li><a href="nevla-query.html">クエリ</a></li><li><a href="nevla-document.html">ドキュメント</a></li><li><a href="nevla-aggregate.html">集計と式</a></li><li><a href="nevla-typed.html">型付きモデル（構造体）</a></li><li><a href="nevla-advanced.html">応用</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">その他のパッケージ</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram ボット</a></li></ul><p class="nav-group">その他</p><ul><li><a href="performance.html">パフォーマンス</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">静的ファイル: express::serveStatic()</h1><p class="lead">ファイルのフォルダー（HTML、CSS、JS、画像）やビルド済みの React / Vite アプリを、キャッシュヘッダー、ETag、304 応答、パス攻撃への防御付きで配信します。express.static() の C++ 版です。</p>
+    
+    <p><code>express.static(&quot;public&quot;)</code> は <code>express::serveStatic(&quot;public&quot;)</code> になります。名前が違うのは、<code>static</code> が C++ の予約語だからというだけです（別名として <code>express::static_</code> もあります）。それ以外はすべてご存じのとおりに動きます。</p>
+<section class="api" id="serveStatic"><h3 class="api-title"><a class="anchor" href="#serveStatic" aria-hidden="true">#</a><code>express::serveStatic(root, options)</code></h3><pre class="sig" dir="ltr"><code>Middleware <span class="tf">serveStatic</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;root, StaticOptions o = {})
+Middleware <span class="tf">static_</span>(<span class="tk">const</span> <span class="tk">std</span>::string &amp;root, StaticOptions o = {})   <span class="tc">// same thing</span></code></pre><p>フォルダー <code>root</code> のファイルを配信します。<code>/css/site.css</code> へのリクエストは <code>root/css/site.css</code> を送ります。処理するのは <code>GET</code> と <code>HEAD</code> だけで、他のメソッドや存在しないファイルは <code>next()</code> に進むので、ルートはそのまま動きます。パスはソースファイルではなく、サーバーを<strong>起動する</strong>フォルダーからの相対パスです。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(express.<span class="tf">static</span>(<span class="ts">&quot;public&quot;</span>));
+app.<span class="tf">use</span>(<span class="ts">&quot;/assets&quot;</span>, express.<span class="tf">static</span>(<span class="ts">&quot;dist/assets&quot;</span>, { maxAge: <span class="ts">&quot;1d&quot;</span> }));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">serveStatic</span>(<span class="ts">&quot;public&quot;</span>));
+app.<span class="tf">use</span>(<span class="ts">&quot;/assets&quot;</span>, express::<span class="tf">serveStatic</span>(<span class="ts">&quot;dist/assets&quot;</span>, {.maxAge = <span class="tn">86400</span>}));</code></pre></figure></div></section>
+<section class="api" id="options"><h3 class="api-title"><a class="anchor" href="#options" aria-hidden="true">#</a><code>StaticOptions</code></h3><pre class="sig" dir="ltr"><code><span class="tk">struct</span> StaticOptions {
+    <span class="tk">std</span>::string index = <span class="ts">&quot;index.html&quot;</span>;      <span class="tc">// file for a folder; &quot;&quot; = none</span>
+    <span class="tk">int</span> maxAge = <span class="tn">0</span>;                        <span class="tc">// Cache-Control max-age, SECONDS</span>
+    <span class="tk">bool</span> immutable = <span class="tk">false</span>;                <span class="tc">// add &quot;, immutable&quot;</span>
+    <span class="tk">std</span>::string dotfiles = <span class="ts">&quot;ignore&quot;</span>;       <span class="tc">// &quot;ignore&quot; | &quot;deny&quot; (403) | &quot;allow&quot;</span>
+    <span class="tk">bool</span> fallthrough = <span class="tk">true</span>;               <span class="tc">// missing file: next() instead of 404</span>
+    <span class="tk">std</span>::vector&lt;<span class="tk">std</span>::string&gt; extensions;   <span class="tc">// e.g. {&quot;.html&quot;}: /about -&gt; about.html</span>
+    <span class="tk">std</span>::string spaFallback;               <span class="tc">// e.g. &quot;index.html&quot; for React / Vite apps</span>
+    <span class="tk">bool</span> etag = <span class="tk">true</span>;
+    <span class="tk">bool</span> lastModified = <span class="tk">true</span>;
+};</code></pre><p>オプションはすべて省略可能です。波かっこの中にこの順で書いてください（designated initializers に関する C++ のルール）。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(express.<span class="tf">static</span>(<span class="ts">&quot;site&quot;</span>, {
+  index: <span class="ts">&quot;index.html&quot;</span>,
+  maxAge: <span class="tn">3600</span> * <span class="tn">1000</span>,
+  immutable: <span class="tk">false</span>,
+  dotfiles: <span class="ts">&quot;deny&quot;</span>,
+  fallthrough: <span class="tk">true</span>,
+  extensions: [<span class="ts">&quot;html&quot;</span>],
+}));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">serveStatic</span>(<span class="ts">&quot;site&quot;</span>, {
+    .index = <span class="ts">&quot;index.html&quot;</span>,
+    .maxAge = <span class="tn">3600</span>,
+    .immutable = <span class="tk">false</span>,
+    .dotfiles = <span class="ts">&quot;deny&quot;</span>,
+    .fallthrough = <span class="tk">true</span>,
+    .extensions = {<span class="ts">&quot;.html&quot;</span>},
+}));</code></pre></figure></div><ul class="notes"><li><code>maxAge</code> は<strong>秒</strong>です（Express はミリ秒か <code>&quot;1d&quot;</code>）。</li><li><code>dotfiles = &quot;ignore&quot;</code> は <code>.env</code>、<code>.git</code> などのドットファイルを存在しないかのように隠します。このままにしておいてください。</li><li><code>extensions = {&quot;.html&quot;}</code> で <code>/about</code> が <code>about.html</code> を見つけられます（Express: <code>{ extensions: [&quot;html&quot;] }</code>）。</li></ul></section>
+<h2 id="s-spa"><a class="anchor" href="#s-spa" aria-hidden="true">#</a>React、Vue、Vite などのシングルページアプリ</h2>
+<section class="api" id="spaFallback"><h3 class="api-title"><a class="anchor" href="#spaFallback" aria-hidden="true">#</a><code>spaFallback</code></h3><pre class="sig" dir="ltr"><code>express::<span class="tf">serveStatic</span>(<span class="ts">&quot;dist&quot;</span>, {.spaFallback = <span class="ts">&quot;index.html&quot;</span>})</code></pre><p>シングルページアプリには <code>/dashboard/settings</code> のような、ファイルではないクライアント側のルートがあります。<code>spaFallback</code> を使うと、<strong>ブラウザー</strong>が要求した未知のパス（<code>Accept</code> ヘッダーに <code>html</code> を含む）には <code>index.html</code> が返され、アプリのルーターが処理を引き継ぎます。API の呼び出し（JSON を求める <code>fetch</code>）、存在しない画像やスクリプトには、引き続き本当の 404 / <code>next()</code> が返ります。API のルートはこの行より<strong>前に</strong>置いてください。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="ts">&quot;/api&quot;</span>, api);
+app.<span class="tf">use</span>(express.<span class="tf">static</span>(<span class="ts">&quot;dist&quot;</span>));
+app.<span class="tf">get</span>(<span class="ts">&quot;*&quot;</span>, (req, res) =&gt; res.<span class="tf">sendFile</span>(path.<span class="tf">join</span>(__dirname, <span class="ts">&quot;dist/index.html&quot;</span>)));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>express::Router api;
+app.<span class="tf">use</span>(<span class="ts">&quot;/api&quot;</span>, api);
+app.<span class="tf">use</span>(express::<span class="tf">serveStatic</span>(<span class="ts">&quot;dist&quot;</span>, {.spaFallback = <span class="ts">&quot;index.html&quot;</span>}));</code></pre></figure></div></section>
+<h2 id="s-cache"><a class="anchor" href="#s-cache" aria-hidden="true">#</a>キャッシュ</h2>
+<p>すべてのファイルに <code>ETag</code> と <code>Last-Modified</code> が付きます。ブラウザーが <code>If-None-Match</code> / <code>If-Modified-Since</code> で再要求し、ファイルが変わっていなければ、ボディなしの <code>304 Not Modified</code> で応答します。名前に内容のハッシュを含むファイル（Vite や webpack が <code>assets/</code> に出力するもの）は 1 年間キャッシュしましょう:</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="ts">&quot;/assets&quot;</span>, express.<span class="tf">static</span>(<span class="ts">&quot;dist/assets&quot;</span>, { maxAge: <span class="ts">&quot;1y&quot;</span>, immutable: <span class="tk">true</span> }));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(<span class="ts">&quot;/assets&quot;</span>, express::<span class="tf">serveStatic</span>(<span class="ts">&quot;dist/assets&quot;</span>, {.maxAge = <span class="tn">31536000</span>, .immutable = <span class="tk">true</span>}));</code></pre></figure></div>
+<h2 id="s-security"><a class="anchor" href="#s-security" aria-hidden="true">#</a>セキュリティ</h2>
+<ul><li><code>..</code> セグメントは <code>403</code> で拒否されるので、<code>/../../etc/passwd</code> がフォルダーの外に出ることはありません。フォルダーの外を指すシンボリックリンクも拒否されます。</li><li>パス中の NUL バイトは <code>400</code> で拒否されます。</li><li>ドットファイルはデフォルトで隠されます。</li><li>送信できるのは <code>root</code> の中のファイルだけです。<code>root</code> をプロジェクトのフォルダーに向けず、専用の <code>public</code> フォルダーを使ってください。</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">ソースコード: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="body.html"><span>前へ</span>ボディ (json、制限)</a><a class="pn next" href="logger.html"><span>次へ</span>ロガー (morgan)</a></div>
+  </main>
+  <nav class="toc" aria-label="このページの内容"><p>このページの内容</p><ul><li class=sub><a href="#serveStatic">express::serveStatic(root, options)</a></li><li class=sub><a href="#options">StaticOptions</a></li><li><a href="#s-spa">React、Vue、Vite などのシングルページアプリ</a></li><li class=sub><a href="#spaFallback">spaFallback</a></li><li><a href="#s-cache">キャッシュ</a></li><li><a href="#s-security">セキュリティ</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/static.html" lang="en">English</a> · <a href="../hinglish/static.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/static.html" lang="hi">हिन्दी</a> · <a href="../bn/static.html" lang="bn">বাংলা</a> · <a href="../zh/static.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/static.html" lang="es">Español</a> · <a href="../ar/static.html" lang="ar">العربية</a> · <a href="../fr/static.html" lang="fr">Français</a> · <a href="../pt/static.html" lang="pt-BR">Português</a> · <a href="../ru/static.html" lang="ru">Русский</a> · <a href="../ja/static.html" lang="ja">日本語</a> · <a href="../id/static.html" lang="id">Bahasa Indonesia</a></p>
+  <p>これらのパッケージは Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon、node-telegram-bot-api から着想を得ています。独立したプロジェクトであり、それらとは提携していません。</p>
+  <p>作成：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="コピー" data-copied="コピーしました"></script>
+</body>
+</html>

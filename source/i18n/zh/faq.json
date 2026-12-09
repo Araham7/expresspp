@@ -1,0 +1,19 @@
+{
+ "title": "常见问题",
+ "nav": "常见问题",
+ "summary": "人们最先问到的问题的简短回答：它适合谁、与其他方案有何不同、支持什么、有多稳定，以及构建失败时怎么办。",
+ "who.q": "Express++ 适合谁？主要是熟悉 Node.js / Express 并需要 C++ 的开发者：与硬件或 C++ 库通信的物联网和机器人后端、服务器成本很重要的高流量 API，以及内存很小的机器（树莓派、边缘网关）。它也是 JavaScript 开发者平稳过渡到 C++ 的途径。",
+ "replace.q": "我应该用 C++ 重写我的 Node.js 应用吗？通常不需要。如果你的应用已经足够快，团队也熟悉 JavaScript，就继续用 Node。当你需要 C++ 带来的东西（单核速度、更少内存、直接使用 C++ 库）并且想保持 Express 的写法时，Express++ 才有意义。你也可以只迁移繁忙的部分，其余留在 Node 中。",
+ "vsOthers.q": "它与 Drogon、Crow 或 oat++ 有何不同？Drogon 是底层引擎；Express++ 在其上加入了 Express API（中间件链、`req` / `res`、路由器、错误中间件）以及一整套协同工作的 Node 风格包（Mongoose、axios、Socket.IO、BullMQ、nodemailer、multer、JWT、dotenv ...）。Crow 和 oat++ 是风格不同的其他框架，没有这样的包家族。",
+ "vsGoRust.q": "为什么不用 Go 或 Rust？两者都是构建快速服务器的优秀选择。Express++ 面向已经在用 C++ 工作（或必须用，因为他们的库是 C++ 写的）的人，以及想要完全一致的 Express 写法的团队。如果你可以自由选择，而 C++ 对你并不重要，Go 和 Rust 也值得一看。",
+ "platforms.q": "支持哪些操作系统？Linux（已在 Ubuntu 22.04 / 24.04、Debian 12 上测试）。Windows 可通过 WSL 2 使用。暂不支持原生 Windows 和 macOS。",
+ "compilers.q": "支持哪些编译器？GCC 13 或更新，或 Clang 16+，需支持 C++20。在 GCC 13 上，避免在 `co_await` 表达式中使用 `{{\"a\", 1}}` 这样的花括号列表（编译器 bug）：使用 `express::obj` / `nevla::obj`，或在上一行构建值。[详情](page:nevla-express#gcc13)。",
+ "frontend.q": "可以配合 React / Vue / Angular / Flutter / React Native 使用吗？可以。它是普通的 HTTP + JSON 服务器。浏览器应用需要 [CORS](page:cors)，提供构建好的 React / Vite 应用可用 [带 spaFallback 的 serveStatic](page:static#spaFallback)，[socketiopp](page:socketiopp) 可配合官方 `socket.io-client` 使用。",
+ "mongo.q": "试用需要 MongoDB 吗？不需要。`memory://` 提供一个行为与 MongoDB 相同的内存数据库，非常适合学习、演示和测试。要使用真正的服务器，只需修改一个 URI。",
+ "existing.q": "它能与我现有的 Node.js 应用和数据库一起工作吗？可以。Nevla 读写的 MongoDB 文档与 Mongoose 相同。JWT、签名 cookie 以及 argon2 / bcrypt 密码哈希都兼容，因此用户保持登录状态，旧密码继续有效。见 [迁移速查表](page:migrate)。",
+ "stable.q": "它可以用于生产吗？每个包都有测试套件（也在 AddressSanitizer 下运行），但生态还很新（版本 0.x），由一个小团队维护。请用锁文件固定版本，充分测试你的应用，并在 GitHub 上报告问题。",
+ "slowBuild.q": "第一次构建非常慢。这正常吗？正常：第一次 `expresspp install` 会把每个包编译一次（如果系统中没有，还包括 MongoDB 驱动）。结果缓存在 `~/.cache/expresspp` 中，所以其他项目和之后的构建都很快。安装 `ccache` 和 `ninja-build` 可以加快你自己的重新构建。",
+ "buildFails.q": "构建失败了。我该检查什么？运行 `expresspp doctor`，并用 `expresspp setup` 安装它报告缺少的内容。检查 `g++ --version` 是否为 13 或更新。包构建出错时会显示日志的最后几行，完整日志在 `~/.cache/expresspp/logs/`。然后用 `expresspp cache clean` 和 `expresspp install` 重新开始。",
+ "crash.q": "我的服务器因 \"Segmentation fault\" 崩溃。怎么找到原因？用 AddressSanitizer 在 Debug 模式下构建：`cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-fsanitize=address`，然后再次运行；它会打印出确切的代码行。常见原因：lambda 以引用方式捕获了局部变量（`[&]`）并在之后才运行，或者引用了在 `co_await` 之后已不存在的东西。见 [生命周期](page:concepts#s-lifetime)。",
+ "contribute.q": "我能怎样帮忙？使用它，在 GitHub 上报告 bug 和缺失的功能，改进这些文档（尤其是翻译：它们是在 AI 帮助下完成的，需要母语者审阅），并分享你构建的东西。"
+}

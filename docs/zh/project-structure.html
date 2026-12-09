@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" dir="ltr" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目结构 · Express++</title>
+<meta name="description" content="真实的 Express++ 后端如何组织（config、models、controllers、routes、middlewares、services、jobs、validators、tests），与典型 Express + Mongoose 项目相同的布局，并解释每个文件夹。">
+<meta property="og:title" content="项目结构 · Express++">
+<meta property="og:description" content="真实的 Express++ 后端如何组织（config、models、controllers、routes、middlewares、services、jobs、validators、tests），与典型 Express + Mongoose 项目相同的布局，并解释每个文件夹。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/project-structure.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/project-structure.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/project-structure.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/project-structure.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/project-structure.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/project-structure.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/project-structure.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/project-structure.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/project-structure.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/project-structure.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/project-structure.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/project-structure.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/project-structure.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">菜单</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">搜索</label>
+    <input id="q" type="search" placeholder="搜索文档  ( / )" autocomplete="off" data-empty="没有找到结果">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">语言</label>
+  <select id="lang" class="lang"><option value="../en/project-structure.html" lang="en">English</option><option value="../hinglish/project-structure.html" lang="hi-Latn">Hinglish</option><option value="../hi/project-structure.html" lang="hi">हिन्दी</option><option value="../bn/project-structure.html" lang="bn">বাংলা</option><option value="../zh/project-structure.html" selected lang="zh-Hans">中文 (简体)</option><option value="../es/project-structure.html" lang="es">Español</option><option value="../ar/project-structure.html" lang="ar">العربية</option><option value="../fr/project-structure.html" lang="fr">Français</option><option value="../pt/project-structure.html" lang="pt-BR">Português</option><option value="../ru/project-structure.html" lang="ru">Русский</option><option value="../ja/project-structure.html" lang="ja">日本語</option><option value="../id/project-structure.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="浅色 / 深色" title="浅色 / 深色"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="文档"><p class="nav-group">学习</p><ul><li><a href="index.html">首页</a></li><li><a href="getting-started.html">快速开始</a></li><li><a href="cpp-for-js.html">面向 JS 开发者的 C++</a></li><li><a href="tutorial.html">教程：REST API</a></li><li><a href="concepts.html">工作原理</a></li><li><a href="project-structure.html" aria-current="page">项目结构</a></li><li><a href="testing.html">测试</a></li><li><a href="deployment.html">部署</a></li><li><a href="migrate.html">迁移速查表</a></li></ul><p class="nav-group">工具</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ 核心</p><ul><li><a href="app.html">应用（app）</a></li><li><a href="routing.html">路由（Router）</a></li><li><a href="req.html">请求（req）</a></li><li><a href="res.html">响应（res）</a></li><li><a href="errors.html">错误</a></li><li><a href="fast.html">快速路由</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">中间件</p><ul><li><a href="body.html">请求体（json、限制）</a></li><li><a href="static.html">静态文件</a></li><li><a href="logger.html">日志（morgan）</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">限流</a></li><li><a href="cookie-parser.html">Cookies（cookie-parser）</a></li><li><a href="upload.html">上传（multer）</a></li><li><a href="validate.html">校验（joi / zod）</a></li><li><a href="views.html">模板（views）</a></li></ul><p class="nav-group">安全与工具</p><ul><li><a href="env.html">Env（.env、process.env）</a></li><li><a href="jwt.html">JWT（jsonwebtoken）</a></li><li><a href="hash.html">密码（argon2 / bcrypt）</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（工作线程池）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla 概览</a></li><li><a href="nevla-schema.html">Schema 和字段</a></li><li><a href="nevla-model.html">模型（CRUD）</a></li><li><a href="nevla-query.html">查询</a></li><li><a href="nevla-document.html">文档</a></li><li><a href="nevla-aggregate.html">聚合和公式</a></li><li><a href="nevla-typed.html">类型化模型（结构体）</a></li><li><a href="nevla-advanced.html">进阶</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">更多包</p><ul><li><a href="axiospp.html">axiospp（axios）</a></li><li><a href="nodemailerpp.html">nodemailerpp（nodemailer）</a></li><li><a href="socketiopp.html">socketiopp（socket.io）</a></li><li><a href="bullmqpp.html">bullmqpp（bullmq）</a></li><li><a href="telegram.html">Telegram 机器人</a></li></ul><p class="nav-group">更多</p><ul><li><a href="performance.html">性能</a></li><li><a href="faq.html">常见问题</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">项目结构</h1><p class="lead">真实的 Express++ 后端如何组织（config、models、controllers、routes、middlewares、services、jobs、validators、tests），与典型 Express + Mongoose 项目相同的布局，并解释每个文件夹。</p>
+    
+    <p><code>expresspp init my-app --template starter</code> 会创建一个完整后端，采用大多数 Node 团队使用的文件夹布局。如果你做过 Express + Mongoose 项目，一切都在你预期的位置。每个 <code>.cc</code> 文件都有一个包含其声明的 <code>.hpp</code>：这就是 C++ 在文件之间共享代码的方式（类似 <code>module.exports</code> / <code>require</code>）。</p>
+<figure class="code" data-lang="text"><div class="code-head"><span>输出</span></div><pre><code>my-server/
+├── expresspp.json          package.json: dependencies + scripts
+├── expresspp-lock.json     package-lock.json
+├── CMakeLists.txt          how to build (one executable &quot;server&quot; + one &quot;api_tests&quot;)
+├── .env.example            copy to .env
+├── Dockerfile  docker-compose.yml
+├── api.http                ready-made requests for the VS Code REST Client
+├── public/                 static files (served at /)
+├── uploads/                user uploads (served at /uploads)
+├── views/emails/           e-mail templates (Mustache)
+├── src/
+│   ├── main.cc             server.js: load config, start services, listen
+│   ├── app.cc/.hpp         app.js: settings + global middleware + routes, in order
+│   ├── config/             config.cc (all .env values in one struct), db.cc (connect Nevla)
+│   ├── models/             user.model.cc, post.model.cc: Nevla schemas
+│   ├── controllers/        auth / user / post: the route handlers
+│   ├── routes/             one Router per area, mounted under /api/v1
+│   ├── middlewares/        auth (JWT, roles), error + 404 handlers
+│   ├── validators/         express::v schemas for request bodies
+│   ├── services/           mail, queue (bullmq), socket.io, http (axios), telegram
+│   ├── jobs/               queue workers (welcome e-mail ...)
+│   ├── bots/               Telegram bot commands
+│   └── utils/              api_response, token helpers, conversions
+└── tests/api.test.cc       end-to-end tests (like supertest)</code></pre></figure>
+<h2 id="s-layers"><a class="anchor" href="#s-layers" aria-hidden="true">#</a>分层</h2>
+<div class="table-wrap"><table><thead><tr><th>文件夹</th><th>职责</th><th>在 Node 中</th></tr></thead><tbody><tr><td><code>main.cc</code></td><td>启动一切，然后 <code>app.listen()</code></td><td><code>server.js</code></td></tr><tr><td><code>app.cc</code></td><td>中间件顺序和路由，仅此而已</td><td><code>app.js</code></td></tr><tr><td><code>config/</code></td><td><strong>一次性</strong> 把 <code>.env</code> 读入类型化结构体；缺少密钥时立即失败</td><td><code>config/index.js</code></td></tr><tr><td><code>models/</code></td><td>schema 和模型</td><td><code>models/User.js</code></td></tr><tr><td><code>validators/</code></td><td>有效请求长什么样</td><td>joi / zod schema</td></tr><tr><td><code>routes/</code></td><td>URL → 中间件 + 控制器</td><td><code>routes/users.js</code></td></tr><tr><td><code>controllers/</code></td><td>读取请求，调用模型 / 服务，发送响应</td><td><code>controllers/</code></td></tr><tr><td><code>services/</code></td><td>与外部世界通信（邮件、队列、API、sockets）</td><td><code>services/</code></td></tr><tr><td><code>middlewares/</code></td><td>认证、角色、错误</td><td><code>middlewares/</code></td></tr><tr><td><code>jobs/</code></td><td>后台工作</td><td>BullMQ workers</td></tr><tr><td><code>tests/</code></td><td>在测试端口上启动应用并通过 HTTP 调用</td><td>jest + supertest</td></tr></tbody></table></div>
+<h2 id="s-app"><a class="anchor" href="#s-app" aria-hidden="true">#</a>app.cc：统一管理顺序的地方</h2>
+<p>当中间件以错误的顺序添加时，Express 应用就会出问题。把顺序放在一个函数里，这样一目了然：</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// app.js</span>
+app.<span class="tf">disable</span>(<span class="ts">&quot;x-powered-by&quot;</span>);
+app.<span class="tf">set</span>(<span class="ts">&quot;trust proxy&quot;</span>, config.behindProxy);
+app.<span class="tf">use</span>(<span class="tf">helmet</span>());
+app.<span class="tf">use</span>(<span class="tf">morgan</span>(config.isProduction ? <span class="ts">&quot;combined&quot;</span> : <span class="ts">&quot;dev&quot;</span>));
+app.<span class="tf">use</span>(<span class="tf">cors</span>({ origin: config.clientUrl, credentials: <span class="tk">true</span> }));
+app.<span class="tf">use</span>(express.<span class="tf">json</span>({ limit: <span class="ts">&quot;5mb&quot;</span> }));
+app.<span class="tf">use</span>(<span class="tf">cookieParser</span>(config.cookieSecret));
+app.<span class="tf">use</span>(express.<span class="tf">static</span>(<span class="ts">&quot;public&quot;</span>));
+app.<span class="tf">use</span>(<span class="ts">&quot;/uploads&quot;</span>, express.<span class="tf">static</span>(<span class="ts">&quot;uploads&quot;</span>));
+app.<span class="tf">use</span>(<span class="ts">&quot;/api&quot;</span>, <span class="tf">rateLimit</span>({ windowMs: <span class="tn">15</span> * <span class="tn">60</span> * <span class="tn">1000</span>, limit: config.rateLimit }));
+app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, routes);
+app.<span class="tf">use</span>(notFound);
+app.<span class="tf">use</span>(errorHandler);</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/app.cc</span>
+<span class="tk">void</span> <span class="tf">buildApp</span>(express::App &amp;app) {
+    <span class="tk">const</span> <span class="tk">auto</span> &amp;c = config::<span class="tf">get</span>();
+    app.<span class="tf">disable</span>(<span class="ts">&quot;x-powered-by&quot;</span>);
+    app.<span class="tf">set</span>(<span class="ts">&quot;trust proxy&quot;</span>, c.behindProxy);
+    app.<span class="tf">set</span>(<span class="ts">&quot;body limit&quot;</span>, <span class="ts">&quot;5mb&quot;</span>);
+    app.<span class="tf">use</span>(express::<span class="tf">helmet</span>());
+    app.<span class="tf">use</span>(express::<span class="tf">logger</span>(c.<span class="tf">isProduction</span>() ? <span class="ts">&quot;combined&quot;</span> : <span class="ts">&quot;dev&quot;</span>));
+    app.<span class="tf">use</span>(express::<span class="tf">cors</span>({.origins = {c.clientUrl}, .credentials = <span class="tk">true</span>}));
+    app.<span class="tf">use</span>(express::<span class="tf">json</span>());
+    app.<span class="tf">use</span>(express::<span class="tf">cookieParser</span>(c.cookieSecret));
+    app.<span class="tf">use</span>(express::<span class="tf">serveStatic</span>(<span class="ts">&quot;public&quot;</span>));
+    app.<span class="tf">use</span>(<span class="ts">&quot;/uploads&quot;</span>, express::<span class="tf">serveStatic</span>(<span class="ts">&quot;uploads&quot;</span>));
+    app.<span class="tf">use</span>(<span class="ts">&quot;/api&quot;</span>, express::<span class="tf">rateLimit</span>({.windowMs = <span class="tn">15</span> * <span class="tn">60</span> * <span class="tn">1000</span>, .limit = c.rateLimit}));
+    app.<span class="tf">use</span>(<span class="ts">&quot;/api/v1&quot;</span>, routes::<span class="tf">api</span>());
+    app.<span class="tf">use</span>(middlewares::notFound);
+    app.<span class="tf">use</span>(middlewares::errorHandler);
+}</code></pre></figure></div>
+<h2 id="s-files"><a class="anchor" href="#s-files" aria-hidden="true">#</a>一个功能分布在多个文件夹中</h2>
+<p>“posts” 是这样拆分的，两个世界里方式相同。头文件（<code>.hpp</code>）说明其他文件可以使用什么；<code>.cc</code> 文件包含代码。</p><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/models/post.model.hpp</span>
+#pragma once
+#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+<span class="tk">namespace</span> api::models {
+nevla::Model <span class="tf">Post</span>();     <span class="tc">// the registered model</span>
+<span class="tk">void</span> <span class="tf">registerPost</span>();     <span class="tc">// called once at start-up</span>
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/validators/post.validator.hpp</span>
+#pragma once
+#<span class="tk">include</span> &lt;express/express.hpp&gt;
+<span class="tk">namespace</span> api::validators {
+<span class="tk">namespace</span> v = express::v;
+<span class="tk">inline</span> <span class="tk">auto</span> <span class="tf">createPost</span>() {
+    <span class="tk">return</span> v::<span class="tf">object</span>({{<span class="ts">&quot;title&quot;</span>, v::<span class="tf">string</span>().<span class="tf">trim</span>().<span class="tf">min</span>(<span class="tn">3</span>).<span class="tf">max</span>(<span class="tn">120</span>).<span class="tf">required</span>()},
+                      {<span class="ts">&quot;body&quot;</span>, v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">20000</span>).<span class="tf">required</span>()},
+                      {<span class="ts">&quot;tags&quot;</span>, v::<span class="tf">array</span>(v::<span class="tf">string</span>().<span class="tf">max</span>(<span class="tn">20</span>)).<span class="tf">max</span>(<span class="tn">5</span>)}});
+}
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/routes/post.routes.cc</span>
+express::Router <span class="tf">postRoutes</span>() {
+    express::Router r;
+    r.<span class="tf">get</span>(<span class="ts">&quot;/&quot;</span>, controllers::post::list);
+    r.<span class="tf">get</span>(<span class="ts">&quot;/:id&quot;</span>, controllers::post::get);
+    r.<span class="tf">post</span>(<span class="ts">&quot;/&quot;</span>, middlewares::requireAuth, express::<span class="tf">validate</span>({.body = validators::<span class="tf">createPost</span>()}), controllers::post::create);
+    r.<span class="tf">del</span>(<span class="ts">&quot;/:id&quot;</span>, middlewares::requireAuth, controllers::post::remove);
+    <span class="tk">return</span> r;
+}</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// src/controllers/post.controller.cc</span>
+express::Task&lt;&gt; <span class="tf">create</span>(express::Req req, express::Res res) {
+    nevla::Value data = nevla::Value::<span class="tf">parse</span>(express::<span class="tf">stringify</span>(express::<span class="tf">validated</span>(req)));
+    data[<span class="ts">&quot;author&quot;</span>] = express::jwt::<span class="tf">user</span>(req)[<span class="ts">&quot;id&quot;</span>].<span class="tf">asString</span>();
+    <span class="tk">auto</span> post = <span class="tk">co_await</span> models::<span class="tf">Post</span>().<span class="tf">createAsync</span>(data);
+    res.<span class="tf">status</span>(<span class="tn">201</span>).<span class="tf">json</span>(post.<span class="tf">toJSON</span>());
+}</code></pre></figure>
+<h2 id="s-cmake"><a class="anchor" href="#s-cmake" aria-hidden="true">#</a>CMakeLists.txt</h2>
+<p>构建文件只列出一次源文件，并构建两个程序：服务器和测试。使用 <a href="cli.html">CLI</a> 时，所有包都来自一个目标 <code>expresspp_deps</code>。</p><figure class="code" data-lang="cmake"><div class="code-head"><span>CMakeLists.txt</span></div><pre><code><span class="tk">cmake_minimum_required</span>(VERSION <span class="tn">3.20</span>)
+<span class="tk">project</span>(my_server CXX)
+<span class="tk">set</span>(CMAKE_CXX_STANDARD <span class="tn">20</span>)
+<span class="tk">include</span>(${CMAKE_SOURCE_DIR}/.expresspp/deps.cmake <span class="tk">OPTIONAL</span>)
+
+file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS src/*.cc)
+<span class="tk">list</span>(REMOVE_ITEM APP_SOURCES ${CMAKE_SOURCE_DIR}/src/main.cc)
+<span class="tk">add_library</span>(app STATIC ${APP_SOURCES})                 <span class="tc"># everything except main()</span>
+target_include_directories(app <span class="tk">PUBLIC</span> src)
+<span class="tk">target_link_libraries</span>(app <span class="tk">PUBLIC</span> expresspp_deps)
+
+<span class="tk">add_executable</span>(server src/main.cc)
+<span class="tk">target_link_libraries</span>(server <span class="tk">PRIVATE</span> app)
+
+enable_testing()
+<span class="tk">add_executable</span>(api_tests tests/api.test.cc)
+<span class="tk">target_link_libraries</span>(api_tests <span class="tk">PRIVATE</span> app)
+add_test(NAME api COMMAND api_tests)</code></pre></figure>
+<aside class="note tip"><p class="note-label">提示</p><p>把除 <code>main()</code> 之外的一切放进一个库（<code>app</code>），测试就能链接与服务器相同的代码，而无需启动 <code>main()</code>。</p></aside>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp-starter" rel="noopener">源代码: github.com/Araham7/expresspp-starter</a></p>
+    <div class="prevnext"><a class="pn prev" href="concepts.html"><span>上一页</span>工作原理</a><a class="pn next" href="testing.html"><span>下一页</span>测试</a></div>
+  </main>
+  <nav class="toc" aria-label="本页内容"><p>本页内容</p><ul><li><a href="#s-layers">分层</a></li><li><a href="#s-app">app.cc：统一管理顺序的地方</a></li><li><a href="#s-files">一个功能分布在多个文件夹中</a></li><li><a href="#s-cmake">CMakeLists.txt</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/project-structure.html" lang="en">English</a> · <a href="../hinglish/project-structure.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/project-structure.html" lang="hi">हिन्दी</a> · <a href="../bn/project-structure.html" lang="bn">বাংলা</a> · <a href="../zh/project-structure.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/project-structure.html" lang="es">Español</a> · <a href="../ar/project-structure.html" lang="ar">العربية</a> · <a href="../fr/project-structure.html" lang="fr">Français</a> · <a href="../pt/project-structure.html" lang="pt-BR">Português</a> · <a href="../ru/project-structure.html" lang="ru">Русский</a> · <a href="../ja/project-structure.html" lang="ja">日本語</a> · <a href="../id/project-structure.html" lang="id">Bahasa Indonesia</a></p>
+  <p>这些软件包受到 Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon 和 node-telegram-bot-api 的启发。它们是独立项目，与这些项目没有关联。</p>
+  <p>作者：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="复制" data-copied="已复制"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr" data-lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menguji API Anda · Express++</title>
+<meta name="description" content="Test end-to-end yang menjalankan app sungguhan di port test dengan database in-memory dan memanggilnya lewat HTTP dengan axiospp (seperti jest + supertest), unit test untuk validator dan model, serta ">
+<meta property="og:title" content="Menguji API Anda · Express++">
+<meta property="og:description" content="Test end-to-end yang menjalankan app sungguhan di port test dengan database in-memory dan memanggilnya lewat HTTP dengan axiospp (seperti jest + supertest), unit test untuk validator dan model, serta ">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/testing.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/testing.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/testing.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/testing.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/testing.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/testing.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/testing.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/testing.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/testing.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/testing.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/testing.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/testing.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/testing.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke konten</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">Cari</label>
+    <input id="q" type="search" placeholder="Cari di dokumentasi  ( / )" autocomplete="off" data-empty="Tidak ada hasil">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">Bahasa</label>
+  <select id="lang" class="lang"><option value="../en/testing.html" lang="en">English</option><option value="../hinglish/testing.html" lang="hi-Latn">Hinglish</option><option value="../hi/testing.html" lang="hi">हिन्दी</option><option value="../bn/testing.html" lang="bn">বাংলা</option><option value="../zh/testing.html" lang="zh-Hans">中文 (简体)</option><option value="../es/testing.html" lang="es">Español</option><option value="../ar/testing.html" lang="ar">العربية</option><option value="../fr/testing.html" lang="fr">Français</option><option value="../pt/testing.html" lang="pt-BR">Português</option><option value="../ru/testing.html" lang="ru">Русский</option><option value="../ja/testing.html" lang="ja">日本語</option><option value="../id/testing.html" selected lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="Terang / gelap" title="Terang / gelap"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Dokumentasi"><p class="nav-group">Belajar</p><ul><li><a href="index.html">Beranda</a></li><li><a href="getting-started.html">Memulai</a></li><li><a href="cpp-for-js.html">C++ untuk developer JS</a></li><li><a href="tutorial.html">Tutorial: REST API</a></li><li><a href="concepts.html">Cara kerjanya</a></li><li><a href="project-structure.html">Struktur proyek</a></li><li><a href="testing.html" aria-current="page">Testing</a></li><li><a href="deployment.html">Deployment</a></li><li><a href="migrate.html">Contekan migrasi</a></li></ul><p class="nav-group">Alat</p><ul><li><a href="cli.html">CLI expresspp</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Inti Express++</p><ul><li><a href="app.html">Aplikasi (app)</a></li><li><a href="routing.html">Routing (Router)</a></li><li><a href="req.html">Request (req)</a></li><li><a href="res.html">Respons (res)</a></li><li><a href="errors.html">Error</a></li><li><a href="fast.html">Fast route</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">Middleware</p><ul><li><a href="body.html">Body (json, batas)</a></li><li><a href="static.html">File statis</a></li><li><a href="logger.html">Logger (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html">Helmet</a></li><li><a href="rate-limit.html">Batas laju</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">Upload (multer)</a></li><li><a href="validate.html">Validasi (joi / zod)</a></li><li><a href="views.html">Template (views)</a></li></ul><p class="nav-group">Keamanan &amp; utilitas</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">Password (argon2 / bcrypt)</a></li><li><a href="crypto.html">Kripto</a></li><li><a href="offload.html">Offload (worker pool)</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Ikhtisar Nevla</a></li><li><a href="nevla-schema.html">Skema &amp; field</a></li><li><a href="nevla-model.html">Model (CRUD)</a></li><li><a href="nevla-query.html">Query</a></li><li><a href="nevla-document.html">Dokumen</a></li><li><a href="nevla-aggregate.html">Agregasi &amp; formula</a></li><li><a href="nevla-typed.html">Model bertipe (struct)</a></li><li><a href="nevla-advanced.html">Lanjutan</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">Paket lainnya</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Bot Telegram</a></li></ul><p class="nav-group">Lainnya</p><ul><li><a href="performance.html">Performa</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">Menguji API Anda</h1><p class="lead">Test end-to-end yang menjalankan app sungguhan di port test dengan database in-memory dan memanggilnya lewat HTTP dengan axiospp (seperti jest + supertest), unit test untuk validator dan model, serta menjalankan semuanya dengan ctest di CI.</p>
+    
+    <p>Test yang paling berguna untuk API adalah yang memanggilnya seperti klien: lewat HTTP. Di Node Anda akan memakai <code>jest</code> + <code>supertest</code> dan <code>mongodb-memory-server</code>. Di Express++ Anda menjalankan app yang sama di port test, mengarahkan Nevla ke <code>memory://</code> (tidak perlu MongoDB), dan mengirim request dengan <a href="axiospp.html">axiospp</a>. <code>ctest</code> biasa sudah cukup untuk menjalankannya; tidak perlu framework test, tetapi Anda bisa memakai GoogleTest atau Catch2 jika mau.</p>
+<h2 id="s-e2e"><a class="anchor" href="#s-e2e" aria-hidden="true">#</a>Test end-to-end</h2>
+<div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tc">// users.test.js (jest + supertest)</span>
+<span class="tk">const</span> request = <span class="tk">require</span>(<span class="ts">&quot;supertest&quot;</span>);
+<span class="tk">const</span> app = <span class="tk">require</span>(<span class="ts">&quot;../app&quot;</span>);
+
+<span class="tf">test</span>(<span class="ts">&quot;register and log in&quot;</span>, <span class="tk">async</span> () =&gt; {
+  <span class="tk">const</span> reg = <span class="tk">await</span> <span class="tf">request</span>(app).<span class="tf">post</span>(<span class="ts">&quot;/api/v1/auth/register&quot;</span>).<span class="tf">send</span>({ name: <span class="ts">&quot;Asha&quot;</span>, email: <span class="ts">&quot;a@x.in&quot;</span>, password: <span class="ts">&quot;longpassword&quot;</span> });
+  <span class="tf">expect</span>(reg.status).<span class="tf">toBe</span>(<span class="tn">201</span>);
+  <span class="tk">const</span> bad = <span class="tk">await</span> <span class="tf">request</span>(app).<span class="tf">post</span>(<span class="ts">&quot;/api/v1/auth/login&quot;</span>).<span class="tf">send</span>({ email: <span class="ts">&quot;a@x.in&quot;</span>, password: <span class="ts">&quot;wrong&quot;</span> });
+  <span class="tf">expect</span>(bad.status).<span class="tf">toBe</span>(<span class="tn">401</span>);
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code><span class="tc">// tests/api.test.cc</span>
+#<span class="tk">include</span> &lt;axios/axios.hpp&gt;
+#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;express/nevla.hpp&gt;
+#<span class="tk">include</span> &lt;iostream&gt;
+#<span class="tk">include</span> &lt;thread&gt;
+
+<span class="tk">static</span> <span class="tk">int</span> failed = <span class="tn">0</span>;
+#define <span class="tf">CHECK</span>(cond, name) (cond ? <span class="tk">std</span>::cout &lt;&lt; <span class="ts">&quot;  ✓ &quot;</span> &lt;&lt; name &lt;&lt; <span class="ts">&quot;\n&quot;</span> : (failed++, <span class="tk">std</span>::cout &lt;&lt; <span class="ts">&quot;  ✗ &quot;</span> &lt;&lt; name &lt;&lt; <span class="ts">&quot;\n&quot;</span>))
+
+<span class="tk">static</span> <span class="tk">int</span> <span class="tf">statusOf</span>(axios::Call call) {      <span class="tc">// axios throws for 4xx / 5xx: get the status either way</span>
+    <span class="tk">try</span> {
+        <span class="tk">return</span> call.<span class="tf">get</span>().status;
+    } <span class="tk">catch</span> (<span class="tk">const</span> axios::Error &amp;e) {
+        <span class="tk">return</span> e.<span class="tf">status</span>();
+    }
+}
+
+<span class="tk">void</span> <span class="tf">buildApp</span>(express::App &amp;app);             <span class="tc">// the same function the real server uses</span>
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    express::App app;
+    express::nv::<span class="tf">use</span>(app, <span class="ts">&quot;memory://test&quot;</span>);    <span class="tc">// fresh in-memory database for every run</span>
+    <span class="tf">buildApp</span>(app);
+
+    <span class="tk">std</span>::<span class="tf">thread</span>([] {
+        <span class="tk">while</span> (!drogon::<span class="tf">app</span>().<span class="tf">isRunning</span>()) <span class="tk">std</span>::this_thread::<span class="tf">sleep_for</span>(<span class="tk">std</span>::chrono::<span class="tf">milliseconds</span>(<span class="tn">20</span>));
+        <span class="tk">auto</span> api = axios::<span class="tf">create</span>({.baseURL = <span class="ts">&quot;http://127.0.0.1:3999/api/v1&quot;</span>, .timeout = <span class="tn">5000</span>});
+
+        <span class="tk">auto</span> reg = api.<span class="tf">post</span>(<span class="ts">&quot;/auth/register&quot;</span>, axios::<span class="tf">obj</span>(<span class="ts">&quot;name&quot;</span>, <span class="ts">&quot;Asha&quot;</span>, <span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;a@x.in&quot;</span>, <span class="ts">&quot;password&quot;</span>, <span class="ts">&quot;longpassword&quot;</span>)).<span class="tf">get</span>();
+        <span class="tf">CHECK</span>(reg.status == <span class="tn">201</span>, <span class="ts">&quot;register&quot;</span>);
+        <span class="tf">CHECK</span>(<span class="tf">statusOf</span>(api.<span class="tf">post</span>(<span class="ts">&quot;/auth/login&quot;</span>, axios::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;a@x.in&quot;</span>, <span class="ts">&quot;password&quot;</span>, <span class="ts">&quot;wrong&quot;</span>))) == <span class="tn">401</span>, <span class="ts">&quot;wrong password&quot;</span>);
+
+        express::App::<span class="tf">stop</span>();
+    }).<span class="tf">detach</span>();
+    app.<span class="tf">listen</span>(<span class="tn">3999</span>, <span class="ts">&quot;127.0.0.1&quot;</span>);                <span class="tc">// blocks until stop()</span>
+    <span class="tk">std</span>::cout &lt;&lt; (failed ? <span class="ts">&quot;FAILED\n&quot;</span> : <span class="ts">&quot;all passed\n&quot;</span>);
+    <span class="tk">return</span> failed ? <span class="tn">1</span> : <span class="tn">0</span>;
+}</code></pre></figure></div>
+<ul><li>App dibangun oleh fungsi <code>buildApp()</code> yang <strong>sama</strong> seperti di produksi (lihat <a href="project-structure.html">Struktur proyek</a>), sehingga test memeriksa urutan middleware, validasi, dan penanganan error yang sesungguhnya.</li><li><code>listen()</code> memblokir, jadi kode test berjalan di thread kedua dan memanggil <code>express::App::stop()</code> di akhir.</li><li><code>memory://test</code> memberi setiap run database kosong: tanpa pembersihan, tanpa Docker. Arahkan ke MongoDB sungguhan di CI jika Anda mau (<code>MONGODB_URI</code>).</li><li>Nilai kembalian <code>main()</code> adalah apa yang dilaporkan <code>ctest</code>: 0 = lulus.</li></ul>
+<h2 id="s-unit"><a class="anchor" href="#s-unit" aria-hidden="true">#</a>Unit test tanpa HTTP</h2>
+<p>Validator, skema, dan helper bisa diuji secara langsung, yang lebih cepat dan memberi kegagalan yang lebih jelas.</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tf">test</span>(<span class="ts">&quot;signup schema&quot;</span>, () =&gt; {
+  <span class="tf">expect</span>(signup.<span class="tf">safeParse</span>({ email: <span class="ts">&quot;x&quot;</span> }).success).<span class="tf">toBe</span>(<span class="tk">false</span>);
+});</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>#<span class="tk">include</span> &lt;express/express.hpp&gt;
+#<span class="tk">include</span> &lt;nevla/nevla.hpp&gt;
+#<span class="tk">include</span> &lt;cassert&gt;
+
+<span class="tk">int</span> <span class="tf">main</span>() {
+    <span class="tk">namespace</span> v = express::v;
+    <span class="tk">auto</span> signup = v::<span class="tf">object</span>({{<span class="ts">&quot;email&quot;</span>, v::<span class="tf">string</span>().<span class="tf">email</span>().<span class="tf">required</span>()}, {<span class="ts">&quot;password&quot;</span>, v::<span class="tf">string</span>().<span class="tf">min</span>(<span class="tn">8</span>).<span class="tf">required</span>()}});
+    <span class="tk">auto</span> r = signup.<span class="tf">validate</span>(express::<span class="tf">obj</span>(<span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;x&quot;</span>));
+    <span class="tf">assert</span>(!r.ok &amp;&amp; r.errors.<span class="tf">count</span>(<span class="ts">&quot;email&quot;</span>) &amp;&amp; r.errors.<span class="tf">count</span>(<span class="ts">&quot;password&quot;</span>));
+
+    nevla::<span class="tf">connect</span>(<span class="ts">&quot;memory://unit&quot;</span>);
+    nevla::Model User = nevla::<span class="tf">model</span>(<span class="ts">&quot;User&quot;</span>, nevla::<span class="tf">Schema</span>({{<span class="ts">&quot;email&quot;</span>, nevla::<span class="tf">String</span>().<span class="tf">required</span>().<span class="tf">lowercase</span>()}}));
+    <span class="tk">auto</span> u = User.<span class="tf">create</span>({{<span class="ts">&quot;email&quot;</span>, <span class="ts">&quot;ASHA@X.IN&quot;</span>}});
+    <span class="tf">assert</span>(u.get&lt;<span class="tk">std</span>::string&gt;(<span class="ts">&quot;email&quot;</span>) == <span class="ts">&quot;asha@x.in&quot;</span>);
+    <span class="tk">try</span> {
+        User.<span class="tf">create</span>(nevla::Value::<span class="tf">object</span>());
+        <span class="tf">assert</span>(<span class="tk">false</span>);
+    } <span class="tk">catch</span> (<span class="tk">const</span> nevla::ValidationError &amp;) {
+    }
+}</code></pre></figure></div>
+<h2 id="s-cmake"><a class="anchor" href="#s-cmake" aria-hidden="true">#</a>Menghubungkannya ke CMake dan CI</h2>
+<p>Tambahkan executable test dan daftarkan ke <code>ctest</code>. Lalu <code>expresspp test</code> (atau <code>ctest --test-dir build --output-on-failure</code>) menjalankan semuanya; di GitHub Actions perintah yang sama berjalan di setiap push.</p><figure class="code" data-lang="cmake"><div class="code-head"><span>CMakeLists.txt</span></div><pre><code>enable_testing()
+<span class="tk">add_executable</span>(api_tests tests/api.test.cc)
+<span class="tk">target_link_libraries</span>(api_tests <span class="tk">PRIVATE</span> app)          <span class="tc"># the library with everything except main()</span>
+add_test(NAME api COMMAND api_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})</code></pre></figure><figure class="code" data-lang="text"><div class="code-head"><span>.github/workflows/ci.yml</span></div><pre><code>name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL https://raw.githubusercontent.com/Araham7/expresspp-cli/main/install.sh | bash
+      - run: ~/.local/bin/expresspp setup --yes &amp;&amp; ~/.local/bin/expresspp ci
+      - run: cmake -S . -B build &amp;&amp; cmake --build build -j &amp;&amp; ctest --test-dir build --output-on-failure</code></pre></figure>
+<h2 id="s-tips"><a class="anchor" href="#s-tips" aria-hidden="true">#</a>Tips</h2>
+<ul><li>Palsukan layanan eksternal alih-alih memanggilnya: <a href="nodemailerpp.html#devTransports">transport mail file / JSON</a>, <code>bullmq::memory()</code> untuk antrean, dan route HTTP palsu kecil untuk API pihak ketiga (starter melakukan ini untuk Telegram dengan <code>baseApiUrl</code>).</li><li>Gunakan port yang tidak dipakai hal lain (3999), dan bind ke <code>127.0.0.1</code>.</li><li>Sesekali jalankan test di bawah AddressSanitizer (<code>-DCMAKE_CXX_FLAGS=-fsanitize=address</code>): ia menemukan bug memori sebelum pengguna menemukannya.</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp-starter" rel="noopener">Kode sumber: github.com/Araham7/expresspp-starter</a></p>
+    <div class="prevnext"><a class="pn prev" href="project-structure.html"><span>Sebelumnya</span>Struktur proyek</a><a class="pn next" href="deployment.html"><span>Berikutnya</span>Deployment</a></div>
+  </main>
+  <nav class="toc" aria-label="Di halaman ini"><p>Di halaman ini</p><ul><li><a href="#s-e2e">Test end-to-end</a></li><li><a href="#s-unit">Unit test tanpa HTTP</a></li><li><a href="#s-cmake">Menghubungkannya ke CMake dan CI</a></li><li><a href="#s-tips">Tips</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/testing.html" lang="en">English</a> · <a href="../hinglish/testing.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/testing.html" lang="hi">हिन्दी</a> · <a href="../bn/testing.html" lang="bn">বাংলা</a> · <a href="../zh/testing.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/testing.html" lang="es">Español</a> · <a href="../ar/testing.html" lang="ar">العربية</a> · <a href="../fr/testing.html" lang="fr">Français</a> · <a href="../pt/testing.html" lang="pt-BR">Português</a> · <a href="../ru/testing.html" lang="ru">Русский</a> · <a href="../ja/testing.html" lang="ja">日本語</a> · <a href="../id/testing.html" lang="id">Bahasa Indonesia</a></p>
+  <p>Paket-paket ini terinspirasi oleh Express, Mongoose, axios, Socket.IO, BullMQ, Nodemailer, nodemon, dan node-telegram-bot-api. Ini adalah proyek independen dan tidak berafiliasi dengan proyek-proyek tersebut.</p>
+  <p>Dibuat oleh Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="Salin" data-copied="Tersalin"></script>
+</body>
+</html>

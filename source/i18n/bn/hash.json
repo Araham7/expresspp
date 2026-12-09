@@ -1,0 +1,21 @@
+{
+ "title": "Password hashing: express::hash",
+ "nav": "Passwords (argon2 / bcrypt)",
+ "summary": "argon2id (আজকের best practice) দিয়ে passwords নিরাপদে store করুন, Node app-এর পুরোনো bcrypt hashes verify করুন, এবং login-এ সেগুলো upgrade করুন। Async versions যা server কখনও block করে না।",
+ "intro": "Password নিজে কখনও store করবেন না, তার সাধারণ `sha256`-ও নয়: সেগুলো সেকেন্ডে crack হয়। Password hash function **ইচ্ছাকৃতভাবে** ধীর এবং random salt যোগ করে। `express::hash` default-ভাবে **argon2id** (libsodium) ব্যবহার করে এবং **bcrypt**-ও বোঝে। Hashes হল standard strings, সেই একই যা Node-এর `argon2` ও `bcrypt` / `bcryptjs` packages লেখে, তাই বিদ্যমান Node app-এর users তাদের পুরোনো passwords দিয়ে C++ app-এ login করতে পারে।",
+ "async": "Hashing design অনুযায়ী প্রায় 50 থেকে 100 ms নেয়। Request handler-এ সবসময় `co_await` সহ `...Async` versions ব্যবহার করুন: সেগুলো worker pool-এ চলে যাতে IO thread অন্য requests serve করতে থাকে। Blocking versions scripts, tests ও command-line tools-এর জন্য।",
+ "s-async": "Handlers-এ (async)",
+ "makeAsync.d1": "Worker pool-এ argon2id দিয়ে password hash করে। Result দেখতে এরকম `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>`: algorithm, settings ও salt সব ভেতরে, তাই আপনি শুধু এই একটি string store করেন।",
+ "verifyAsync.d1": "Password stored hash-এর সাথে মিললে `true`। argon2id, argon2i **এবং** bcrypt hashes-এর জন্য চলে। ভাঙা বা অজানা hash `false` ফেরত দেয় (কোনো exception নয়)। তুলনা constant-time।",
+ "bcryptAsync.d1": "**bcrypt** hash বানায় (`$2b$10$...`)। শুধু সেই system-এর সাথে compatibility-র জন্য যার bcrypt লাগে; নতুন code-এর জন্য `makeAsync` (argon2id) ব্যবহার করুন। bcrypt password-এর শুধু প্রথম 72 bytes দেখে।",
+ "s-sync": "Blocking versions (scripts ও tests)",
+ "make.d1": "উপরেরগুলোর মতোই, কিন্তু call করা thread block করে। `main()`, seed script, CLI tool বা unit test-এ ঠিক আছে।",
+ "s-upgrade": "Settings ও পুরোনো hashes upgrade করা",
+ "options.d1": "Defaults আজকের সুপারিশ মেনে চলে। বেশি memory ও বেশি iterations cracking কঠিন করে কিন্তু প্রতিটি login-ও ধীর করে। আপনার server-এ মাপুন: প্রতি hash-এ 50 থেকে 250 ms লক্ষ্য রাখুন। Settings বদলালে পুরোনো hashes চলতে থাকে, কারণ প্রতিটি hash নিজের settings store করে।",
+ "needsRehash.d1": "`needsRehash` bcrypt hashes এবং `o`-এর চেয়ে দুর্বল settings-এর argon2 hashes-এর জন্য `true`। User login করলে আপনি সাধারণ password জানেন, তাই পুরোনো hash নতুন দিয়ে বদলানোর এটাই সময়: users টের না পেয়েই argon2id-এ চলে যায়।",
+ "s-tips": "ভালো practice",
+ "tips.i1": "\"অজানা email\" ও \"ভুল password\"-এর জন্য একই error দিন (`Wrong email or password`), যাতে attackers জানতে না পারে কোন emails registered।",
+ "tips.i2": "Login route-কে [rateLimit](page:rate-limit#skipSuccessful) দিয়ে protect করুন।",
+ "tips.i3": "[Schema](page:nevla-schema)-তে password field-কে `select(false)` mark করুন, যাতে এটি ভুল করে কখনও clients-এ না যায়, এবং শুধু login-এ `.select(\"+password\")` দিয়ে চান।",
+ "tips.i4": "Sign-up-এ password-এর length [validate](page:validate) দিয়ে check করুন (`v::string().min(8).max(128)`): খুব লম্বা inputs hashing ধীর করে।"
+}

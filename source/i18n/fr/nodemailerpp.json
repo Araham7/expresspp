@@ -1,0 +1,22 @@
+{
+ "title": "nodemailerpp : envoyer des e-mails comme nodemailer",
+ "nav": "nodemailerpp (nodemailer)",
+ "summary": "Envoyez des e-mails via SMTP (Gmail, Outlook, SES, Brevo, votre propre serveur) avec versions texte et HTML, CC / BCC, pièces jointes et images intégrées, plus des transports de développement qui enregistrent les mails en fichiers JSON ou .eml au lieu de les envoyer.",
+ "intro": "`nodemailerpp` construit des e-mails MIME corrects (sujets et noms en UTF-8, alternatives HTML + texte, pièces jointes, images intégrées) et les envoie via SMTP avec libcurl. L'API est celle que vous connaissez : `createTransport(options)`, puis `sendMail(mail)`. Dans un serveur, faites `co_await` ; dans les scripts et les workers, `.get()`.",
+ "s-transport": "Transports",
+ "createTransport.d1": "Un transport SMTP. Créez-le une fois et réutilisez-le. Réglages typiques : port **465** avec `secure = true`, ou port **587** avec `secure = false` (STARTTLS) ; ajoutez `requireTLS = true` sur 587 pour qu'un mot de passe ne soit jamais envoyé en clair.",
+ "createTransport.n1": "`user` / `pass` sont ici des champs à plat (nodemailer les imbrique dans `auth`).",
+ "createTransport.n2": "Gmail exige un **mot de passe d'application** (compte Google → Sécurité → Mots de passe des applications), pas votre mot de passe habituel.",
+ "devTransports.d1": "Des transports qui n'envoient **rien** : utilisez-les en développement et dans les tests. Le transport fichier écrit chaque mail sous forme de fichier `.eml`, que vous pouvez ouvrir d'un double-clic dans n'importe quel logiciel de messagerie pour voir exactement ce que recevraient les utilisateurs.",
+ "verify.d1": "Vérifie que le serveur SMTP est joignable et que la connexion fonctionne, sans envoyer de mail. Appelez-le au démarrage pour détecter tôt un mauvais mot de passe.",
+ "defaults.d1": "Des champs fusionnés dans chaque mail envoyé avec ce transporteur : en général `from` et `replyTo` (le second argument de `createTransport` dans nodemailer).",
+ "s-send": "Envoi",
+ "sendMail.d1": "Envoie un mail. Les adresses peuvent être `\"a@b.c\"`, `\"Name <a@b.c>\"` ou `\"\\\"Kumar, Ravi\\\" <r@b.c>\"` ; les noms et sujets non anglais sont encodés correctement. Donnez toujours une version `text` à côté de `html` : certaines messageries et certains filtres anti-spam la préfèrent.",
+ "attachments.d1": "Joignez des fichiers depuis le disque (`path`) ou depuis la mémoire (`content`, par exemple un PDF que vous venez de générer). Avec un `cid`, l'image est affichée **dans** le HTML au lieu d'apparaître en pièce jointe.",
+ "html.d1": "Écrivez le mail sous forme de [template](page:views) et rendez-le, pour que les designers puissent le modifier sans toucher au C++.",
+ "s-errors": "Erreurs",
+ "Error.d1": "Codes comme dans nodemailer : `EAUTH` (échec de connexion), `ECONNECTION`, `ETIMEDOUT`, `ETLS`, `EENVELOPE` (destinataires invalides ou refusés), `EMESSAGE` (message invalide, par exemple une pièce jointe absente), `ESEND`.",
+ "buildMessage.d1": "Le constructeur MIME seul (pour les tests ou votre propre transport), et l'analyseur d'adresses.",
+ "s-tips": "Envoyer des mails sans ralentir les requêtes",
+ "queue": "L'envoi via SMTP peut prendre une seconde ou plus, et les serveurs mail échouent parfois temporairement. Pour les mails d'inscription, de réinitialisation de mot de passe et les reçus, placez une tâche dans une file [bullmqpp](page:bullmqpp) et envoyez-la depuis un worker avec nouvelles tentatives. La requête répond immédiatement et aucun mail n'est perdu quand le serveur SMTP a un raté."
+}

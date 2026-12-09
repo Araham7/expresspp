@@ -1,0 +1,20 @@
+{
+ "title": "CORS: express::cors()",
+ "nav": "CORS",
+ "summary": "Izinkan frontend di origin lain (aplikasi React di localhost:5173, situs web Anda) memanggil API Anda. Origin yang diizinkan, credential (cookie), request preflight, semua CorsOptions, dibandingkan dengan paket cors.",
+ "intro": "Browser memblokir JavaScript di satu origin (misalnya `http://localhost:5173`) untuk membaca respons dari origin lain (`http://localhost:3000`) kecuali server mengizinkannya dengan header `Access-Control-Allow-*`. Itulah CORS. Server, curl, dan aplikasi mobile tidak terpengaruh: CORS adalah aturan **browser**.",
+ "cors.d1": "Menambahkan header CORS dan langsung menjawab request **preflight** (request `OPTIONS` dengan `Access-Control-Request-Method`, yang dikirim browser sebelum `PUT`, `DELETE`, `POST` JSON ...) dengan `204`. Letakkan di bagian atas, sebelum route Anda.",
+ "origins.d1": "Dengan sebuah daftar, hanya origin tersebut yang mendapat `Access-Control-Allow-Origin` (ia memantulkan origin yang cocok) dan `Vary: Origin` disetel agar cache memisahkan jawaban. Origin lain tidak mendapat header CORS dan browser memblokirnya. Origin harus cocok persis: skema, host, dan port, tanpa garis miring di akhir.",
+ "origins.n1": "Simpan daftarnya di `.env` agar pengembangan dan produksi berbeda tanpa mengubah kode.",
+ "credentials.d1": "Mengizinkan browser mengirim cookie dan header `Authorization` (`fetch(url, {credentials: \"include\"})` atau `axios.create({withCredentials: true})`) serta membaca jawabannya. Browser tidak pernah menerima `*` bersama credential, jadi Express++ memantulkan origin request sebagai gantinya. Dengan `origins = {\"*\"}` dan `credentials = true`, situs web **mana pun** bisa memanggil API Anda dengan cookie pengguna Anda: gunakan daftar yang eksplisit.",
+ "more.n1": "`methods`: method yang boleh diminta preflight.",
+ "more.n2": "`allowedHeaders`: header request yang boleh dikirim JavaScript. Kosong (default) berarti \"apa pun yang diminta browser\".",
+ "more.n3": "`exposedHeaders`: header respons yang boleh dibaca JavaScript (secara default hanya beberapa yang sederhana seperti `Content-Type` yang bisa dibaca). Diperlukan untuk header paginasi seperti `X-Total-Count`.",
+ "more.n4": "`maxAge`: berapa lama (detik) browser boleh memakai ulang jawaban preflight, sehingga ia mengirim lebih sedikit request `OPTIONS`.",
+ "perRoute.d1": "Seperti middleware lainnya, `cors()` bisa diberikan ke satu route atau router saja alih-alih seluruh app.",
+ "s-trouble": "Ketika browser masih bilang \"blocked by CORS policy\"",
+ "trouble.i1": "Origin di daftar harus cocok **persis** dengan yang ditampilkan browser di console, termasuk `http` vs `https` dan port-nya.",
+ "trouble.i2": "Error-nya ada di respons request **preflight** (OPTIONS): periksa di tab Network browser. Jika middleware sebelum `cors()` menolak OPTIONS (misalnya pemeriksaan auth), pindahkan `cors()` ke atas.",
+ "trouble.i3": "Request tidak pernah sampai ke `cors()`: server mati, proxy (Nginx) menjawab dengan halaman error, atau [fast route](page:fast) yang menjawab (tidak ada middleware yang berjalan untuk itu). Browser lalu melaporkan error CORS juga, karena jawaban itu tidak punya header CORS. Error yang dilempar **setelah** `cors()` tetap membawa header-nya.",
+ "trouble.i4": "Cookie tidak terkirim: Anda memerlukan `credentials = true` di sini **dan** `credentials: \"include\"` di `fetch`, plus cookie dengan `sameSite = \"None\"` dan `secure = true` ketika situsnya berada di domain berbeda."
+}

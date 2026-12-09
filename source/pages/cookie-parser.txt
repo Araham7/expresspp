@@ -1,0 +1,94 @@
+title: Cookies and signed cookies: express::cookieParser()
+nav: Cookies (cookie-parser)
+summary: Reading cookies, signed (tamper-proof) cookies, secret rotation and the cookieSign / cookieUnsign helpers. Signatures are byte-for-byte compatible with Node's cookie-parser.
+group: middleware
+repo: expresspp
+check: app
+
+:: p intro
+Plain cookies need no middleware in Express++: [req.cookie()](page:req#cookie) and [res.cookie()](page:res#cookie) work right away. `cookieParser` is needed for **signed** cookies: values with an HMAC-SHA256 signature, so a user cannot change `uid=42` into `uid=1` in the browser. The format is the same as Node's `cookie-parser` / `cookie-signature`, so a Node app and an Express++ app with the same secret can read each other's cookies.
+
+:: note notSecret
+A signed cookie is **not encrypted**: the user can read the value, only not change it. Do not put secrets in cookies. For login sessions use an `httpOnly` cookie with a random session id or a [JWT](page:jwt).
+
+:: api cookieParser | express::cookieParser(secret)
+```sig
+Middleware cookieParser(std::vector<std::string> secrets = {})
+Middleware cookieParser(const std::string &secret)
+Middleware cookieParser(std::initializer_list<std::string> secrets)
+```
+Verifies signed cookies on every request and enables `res.cookie(..., {.sign = true})`. Afterwards valid signed cookies are in [req.signedCookie()](page:req#signedCookie) / [req.signedCookies()](page:req#signedCookies), and they are removed from `req.cookies()` (like Express). Keep the secret in `.env`.
+```js
+const cookieParser = require("cookie-parser");
+app.use(cookieParser(process.env.COOKIE_SECRET));
+
+app.post("/login", (req, res) => {
+  res.cookie("uid", "42", { signed: true, httpOnly: true });
+  res.send("logged in");
+});
+app.get("/me", (req, res) => {
+  const uid = req.signedCookies.uid;
+  if (!uid) return res.status(401).send("Who are you?");
+  res.send(`user ${uid}`);
+});
+```
+```cpp
+app.use(express::cookieParser(express::env::require("COOKIE_SECRET")));
+
+app.post("/login", [](express::Req, express::Res res) {
+    res.cookie("uid", "42", {.httpOnly = true, .sign = true});
+    res.send("logged in");
+});
+app.get("/me", [](express::Req req, express::Res res) {
+    auto uid = req.signedCookie("uid");
+    if (!uid) return res.status(401).send("Who are you?");
+    res.send("user " + *uid);
+});
+```
+
+:: api rotation | Secret rotation
+```sig
+express::cookieParser({"new-secret", "old-secret"})
+```
+With a list, new cookies are signed with the **first** secret and cookies signed with **any** of them are accepted. To change a secret without logging everybody out: put the new one first, keep the old one until the old cookies have expired, then remove it.
+```js
+app.use(cookieParser(["new-secret", "old-secret"]));
+```
+```cpp
+app.use(express::cookieParser({"new-secret", "old-secret"}));
+```
+
+:: api cookieSign | express::cookieSign(value, secret)
+```sig
+std::string cookieSign(const std::string &value, const std::string &secret)
+std::optional<std::string> cookieUnsign(const std::string &signedValue, const std::string &secret)
+```
+The signing functions by themselves (Node: `cookie-signature`'s `sign` and `unsign`). `cookieSign("42", s)` returns `"42.<signature>"`. `cookieUnsign` returns the value, or `std::nullopt` if the signature does not match. The comparison is constant-time. Use them for signed values in URLs (unsubscribe links) or between services.
+```js
+const signature = require("cookie-signature");
+const signed = signature.sign("42", secret);         // "42.abc..."
+const value = signature.unsign(signed, secret);      // "42" or false
+```
+```cpp
+std::string signedValue = express::cookieSign("42", secret);
+std::optional<std::string> value = express::cookieUnsign(signedValue, secret);   // "42" or std::nullopt
+```
+
+:: h2 s-format
+What goes over the wire
+
+:: p format
+A signed cookie is stored as `s:` + value + `.` + base64 HMAC-SHA256 (without `=` padding), URL-encoded. For example `uid=s%3A42.Qx3f...`. A cookie that starts with `s:` but has a wrong signature is dropped from `req.cookies()` too, so code never reads the tampered value by mistake.
+
+:: h2 s-table
+Quick comparison
+
+:: table cmp
+| Express (Node.js) | Express++ (C++) |
+|---|---|
+| `app.use(cookieParser(secret))` | `app.use(express::cookieParser(secret))` |
+| `req.cookies.name` | `req.cookie("name")` |
+| `req.signedCookies.uid` | `req.signedCookie("uid")` (optional) |
+| `res.cookie("uid", v, { signed: true })` | `res.cookie("uid", v, {.sign = true})` |
+| `signature.sign(v, s)` / `unsign(x, s)` | `express::cookieSign(v, s)` / `express::cookieUnsign(x, s)` |
+| `req.secret` | `req.secret()` |

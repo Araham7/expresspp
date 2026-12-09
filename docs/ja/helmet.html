@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>セキュリティヘッダー: express::helmet() · Express++</title>
+<meta name="description" content="1 行で helmet パッケージ（バージョン 7/8）と同じセキュリティヘッダーを追加します: Content-Security-Policy、HSTS、X-Frame-Options など。すべてのオプションとヘッダーを説明します。">
+<meta property="og:title" content="セキュリティヘッダー: express::helmet() · Express++">
+<meta property="og:description" content="1 行で helmet パッケージ（バージョン 7/8）と同じセキュリティヘッダーを追加します: Content-Security-Policy、HSTS、X-Frame-Options など。すべてのオプションとヘッダーを説明します。">
+<meta name="theme-color" content="#0b5c58">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://araham7.github.io/expresspp/en/helmet.html"><link rel="alternate" hreflang="hi-Latn" href="https://araham7.github.io/expresspp/hinglish/helmet.html"><link rel="alternate" hreflang="hi" href="https://araham7.github.io/expresspp/hi/helmet.html"><link rel="alternate" hreflang="bn" href="https://araham7.github.io/expresspp/bn/helmet.html"><link rel="alternate" hreflang="zh-Hans" href="https://araham7.github.io/expresspp/zh/helmet.html"><link rel="alternate" hreflang="es" href="https://araham7.github.io/expresspp/es/helmet.html"><link rel="alternate" hreflang="ar" href="https://araham7.github.io/expresspp/ar/helmet.html"><link rel="alternate" hreflang="fr" href="https://araham7.github.io/expresspp/fr/helmet.html"><link rel="alternate" hreflang="pt-BR" href="https://araham7.github.io/expresspp/pt/helmet.html"><link rel="alternate" hreflang="ru" href="https://araham7.github.io/expresspp/ru/helmet.html"><link rel="alternate" hreflang="ja" href="https://araham7.github.io/expresspp/ja/helmet.html"><link rel="alternate" hreflang="id" href="https://araham7.github.io/expresspp/id/helmet.html"><link rel="alternate" hreflang="x-default" href="https://araham7.github.io/expresspp/en/helmet.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{var t=localStorage.getItem("xpp-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="top">
+  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false">メニュー</button>
+  <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" width="28" height="28"><span dir="ltr">Express<b>++</b></span></a>
+  <div class="search" role="search">
+    <label class="sr" for="q">検索</label>
+    <input id="q" type="search" placeholder="ドキュメントを検索  ( / )" autocomplete="off" data-empty="見つかりませんでした">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <label class="sr" for="lang">言語</label>
+  <select id="lang" class="lang"><option value="../en/helmet.html" lang="en">English</option><option value="../hinglish/helmet.html" lang="hi-Latn">Hinglish</option><option value="../hi/helmet.html" lang="hi">हिन्दी</option><option value="../bn/helmet.html" lang="bn">বাংলা</option><option value="../zh/helmet.html" lang="zh-Hans">中文 (简体)</option><option value="../es/helmet.html" lang="es">Español</option><option value="../ar/helmet.html" lang="ar">العربية</option><option value="../fr/helmet.html" lang="fr">Français</option><option value="../pt/helmet.html" lang="pt-BR">Português</option><option value="../ru/helmet.html" lang="ru">Русский</option><option value="../ja/helmet.html" selected lang="ja">日本語</option><option value="../id/helmet.html" lang="id">Bahasa Indonesia</option></select>
+  <button id="theme" class="theme" type="button" aria-label="ライト / ダーク" title="ライト / ダーク"><span aria-hidden="true">◐</span></button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="ドキュメント"><p class="nav-group">学ぶ</p><ul><li><a href="index.html">ホーム</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="cpp-for-js.html">JS 開発者のための C++</a></li><li><a href="tutorial.html">チュートリアル: REST API</a></li><li><a href="concepts.html">仕組み</a></li><li><a href="project-structure.html">プロジェクト構成</a></li><li><a href="testing.html">テスト</a></li><li><a href="deployment.html">デプロイ</a></li><li><a href="migrate.html">移行チートシート</a></li></ul><p class="nav-group">ツール</p><ul><li><a href="cli.html">expresspp CLI</a></li><li><a href="nodemonpp.html">nodemonpp (nodemon)</a></li></ul><p class="nav-group">Express++ コア</p><ul><li><a href="app.html">アプリケーション (app)</a></li><li><a href="routing.html">ルーティング (Router)</a></li><li><a href="req.html">リクエスト (req)</a></li><li><a href="res.html">レスポンス (res)</a></li><li><a href="errors.html">エラー</a></li><li><a href="fast.html">高速ルート</a></li><li><a href="json.html">JSON</a></li></ul><p class="nav-group">ミドルウェア</p><ul><li><a href="body.html">ボディ (json、制限)</a></li><li><a href="static.html">静的ファイル</a></li><li><a href="logger.html">ロガー (morgan)</a></li><li><a href="cors.html">CORS</a></li><li><a href="helmet.html" aria-current="page">Helmet</a></li><li><a href="rate-limit.html">レート制限</a></li><li><a href="cookie-parser.html">Cookie (cookie-parser)</a></li><li><a href="upload.html">アップロード (multer)</a></li><li><a href="validate.html">バリデーション (joi / zod)</a></li><li><a href="views.html">テンプレート (views)</a></li></ul><p class="nav-group">セキュリティとユーティリティ</p><ul><li><a href="env.html">Env (.env, process.env)</a></li><li><a href="jwt.html">JWT (jsonwebtoken)</a></li><li><a href="hash.html">パスワード (argon2 / bcrypt)</a></li><li><a href="crypto.html">Crypto</a></li><li><a href="offload.html">Offload（ワーカープール）</a></li></ul><p class="nav-group">Nevla (MongoDB)</p><ul><li><a href="nevla.html">Nevla の概要</a></li><li><a href="nevla-schema.html">スキーマとフィールド</a></li><li><a href="nevla-model.html">モデル (CRUD)</a></li><li><a href="nevla-query.html">クエリ</a></li><li><a href="nevla-document.html">ドキュメント</a></li><li><a href="nevla-aggregate.html">集計と式</a></li><li><a href="nevla-typed.html">型付きモデル（構造体）</a></li><li><a href="nevla-advanced.html">応用</a></li><li><a href="nevla-express.html">Nevla + Express++</a></li></ul><p class="nav-group">その他のパッケージ</p><ul><li><a href="axiospp.html">axiospp (axios)</a></li><li><a href="nodemailerpp.html">nodemailerpp (nodemailer)</a></li><li><a href="socketiopp.html">socketiopp (socket.io)</a></li><li><a href="bullmqpp.html">bullmqpp (bullmq)</a></li><li><a href="telegram.html">Telegram ボット</a></li></ul><p class="nav-group">その他</p><ul><li><a href="performance.html">パフォーマンス</a></li><li><a href="faq.html">FAQ</a></li></ul></nav>
+  <main id="main" class="content">
+    <h1 dir="auto">セキュリティヘッダー: express::helmet()</h1><p class="lead">1 行で helmet パッケージ（バージョン 7/8）と同じセキュリティヘッダーを追加します: Content-Security-Policy、HSTS、X-Frame-Options など。すべてのオプションとヘッダーを説明します。</p>
+    
+    <p>ブラウザーには、サーバーがレスポンスヘッダーで有効にしなければならない保護機能がたくさんあります: 他のサイトのスクリプトを実行しない、このページを他のサイトのフレーム内に表示しない、常に https を使う ... <code>helmet()</code> は安全なヘッダーのセットをすべてのレスポンスに付けます。</p>
+<section class="api" id="helmet"><h3 class="api-title"><a class="anchor" href="#helmet" aria-hidden="true">#</a><code>express::helmet(options)</code></h3><pre class="sig" dir="ltr"><code>Middleware <span class="tf">helmet</span>(HelmetOptions o = {})</code></pre><p>以下のデフォルトのヘッダーをすべてのレスポンスに追加します。上のほう、ロガーの後に置いてください。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code><span class="tk">const</span> helmet = <span class="tk">require</span>(<span class="ts">&quot;helmet&quot;</span>);
+app.<span class="tf">use</span>(<span class="tf">helmet</span>());</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>());</code></pre></figure></div></section>
+<div class="table-wrap"><table><thead><tr><th>ヘッダー</th><th>デフォルト値</th><th>何をするか</th></tr></thead><tbody><tr><td><code>Content-Security-Policy</code></td><td><code>default-src &#x27;self&#x27;; ...</code></td><td>ページが読み込めるスクリプト、スタイル、画像、フォント</td></tr><tr><td><code>Cross-Origin-Opener-Policy</code></td><td><code>same-origin</code></td><td>他のサイトのポップアップからウィンドウを分離する</td></tr><tr><td><code>Cross-Origin-Resource-Policy</code></td><td><code>same-origin</code></td><td>他のサイトはあなたのファイルを埋め込めない</td></tr><tr><td><code>Origin-Agent-Cluster</code></td><td><code>?1</code></td><td>オリジンの分離をブラウザーに求める</td></tr><tr><td><code>Referrer-Policy</code></td><td><code>no-referrer</code></td><td>ページの URL を他のサイトに送らない</td></tr><tr><td><code>Strict-Transport-Security</code></td><td><code>max-age=31536000; includeSubDomains</code></td><td>ブラウザーは 1 年間 https だけを使う</td></tr><tr><td><code>X-Content-Type-Options</code></td><td><code>nosniff</code></td><td>ファイルの型を推測しない</td></tr><tr><td><code>X-DNS-Prefetch-Control</code></td><td><code>off</code></td><td>DNS のプリフェッチをしない</td></tr><tr><td><code>X-Download-Options</code></td><td><code>noopen</code></td><td>古い Internet Explorer 向けの保護</td></tr><tr><td><code>X-Frame-Options</code></td><td><code>SAMEORIGIN</code></td><td>他のサイトによるフレーム表示を禁止（クリックジャッキング）</td></tr><tr><td><code>X-Permitted-Cross-Domain-Policies</code></td><td><code>none</code></td><td>古い Flash / PDF のクロスドメインファイルをブロック</td></tr><tr><td><code>X-XSS-Protection</code></td><td><code>0</code></td><td>古くてバグの多い XSS フィルターを無効にする</td></tr></tbody></table></div>
+<section class="api" id="options"><h3 class="api-title"><a class="anchor" href="#options" aria-hidden="true">#</a><code>HelmetOptions</code></h3><pre class="sig" dir="ltr"><code><span class="tk">struct</span> HelmetOptions {
+    <span class="tk">std</span>::string contentSecurityPolicy = <span class="ts">&quot;default-src &#x27;self&#x27;;base-uri &#x27;self&#x27;;...&quot;</span>;  <span class="tc">// &quot;&quot; = off</span>
+    <span class="tk">bool</span> cspReportOnly = <span class="tk">false</span>;
+    <span class="tk">std</span>::string crossOriginEmbedderPolicy;           <span class="tc">// &quot;&quot; = off; &quot;require-corp&quot;</span>
+    <span class="tk">std</span>::string crossOriginOpenerPolicy = <span class="ts">&quot;same-origin&quot;</span>;
+    <span class="tk">std</span>::string crossOriginResourcePolicy = <span class="ts">&quot;same-origin&quot;</span>;
+    <span class="tk">bool</span> originAgentCluster = <span class="tk">true</span>;
+    <span class="tk">std</span>::string referrerPolicy = <span class="ts">&quot;no-referrer&quot;</span>;
+    <span class="tk">bool</span> hsts = <span class="tk">true</span>;
+    <span class="tk">int</span> hstsMaxAge = <span class="tn">31536000</span>;
+    <span class="tk">bool</span> hstsIncludeSubDomains = <span class="tk">true</span>;
+    <span class="tk">bool</span> hstsPreload = <span class="tk">false</span>;
+    <span class="tk">bool</span> noSniff = <span class="tk">true</span>;
+    <span class="tk">bool</span> dnsPrefetchControl = <span class="tk">false</span>;                 <span class="tc">// false -&gt; &quot;off&quot;</span>
+    <span class="tk">bool</span> ieNoOpen = <span class="tk">true</span>;
+    <span class="tk">std</span>::string frameguard = <span class="ts">&quot;SAMEORIGIN&quot;</span>;           <span class="tc">// &quot;DENY&quot; | &quot;&quot; (off)</span>
+    <span class="tk">std</span>::string permittedCrossDomainPolicies = <span class="ts">&quot;none&quot;</span>;
+    <span class="tk">bool</span> xssFilter = <span class="tk">true</span>;                           <span class="tc">// sends &quot;X-XSS-Protection: 0&quot;</span>
+};</code></pre><p>どのヘッダーも変更でき、<code>&quot;&quot;</code> / <code>false</code> で無効にできます。C++ のルールを忘れずに: 設定するフィールドはこの順に書く必要があります。</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">helmet</span>({
+  contentSecurityPolicy: <span class="tk">false</span>,
+  hsts: <span class="tk">false</span>,
+  frameguard: { action: <span class="ts">&quot;deny&quot;</span> },
+}));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>({.contentSecurityPolicy = <span class="ts">&quot;&quot;</span>, .hsts = <span class="tk">false</span>, .frameguard = <span class="ts">&quot;DENY&quot;</span>}));</code></pre></figure></div></section>
+<h2 id="s-csp"><a class="anchor" href="#s-csp" aria-hidden="true">#</a>Content-Security-Policy の実践</h2>
+<p>デフォルトのポリシーは自分のオリジンだけを許可します。Google Fonts を読み込む、CDN から画像を読む、別ドメインの API を呼ぶページには、もっと広いポリシーが必要です。ポリシー全体を一つの文字列で書きます（ディレクティブは <code>;</code> で区切ります）:</p><div class="compare"><figure class="code" data-lang="js" data-side="node"><div class="code-head"><span>Node.js · Express</span></div><pre><code>app.<span class="tf">use</span>(<span class="tf">helmet</span>({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>],
+      imgSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;data:&quot;</span>, <span class="ts">&quot;https://cdn.example.com&quot;</span>],
+      styleSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://fonts.googleapis.com&quot;</span>],
+      fontSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://fonts.gstatic.com&quot;</span>],
+      connectSrc: [<span class="ts">&quot;&#x27;self&#x27;&quot;</span>, <span class="ts">&quot;https://api.example.com&quot;</span>],
+    },
+  },
+}));</code></pre></figure><figure class="code" data-lang="cpp" data-side="cpp"><div class="code-head"><span>C++ · Express++</span></div><pre><code>app.<span class="tf">use</span>(express::<span class="tf">helmet</span>({
+    .contentSecurityPolicy = <span class="ts">&quot;default-src &#x27;self&#x27;;&quot;</span>
+                             <span class="ts">&quot;img-src &#x27;self&#x27; data: https://cdn.example.com;&quot;</span>
+                             <span class="ts">&quot;style-src &#x27;self&#x27; https://fonts.googleapis.com;&quot;</span>
+                             <span class="ts">&quot;font-src &#x27;self&#x27; https://fonts.gstatic.com;&quot;</span>
+                             <span class="ts">&quot;connect-src &#x27;self&#x27; https://api.example.com&quot;</span>,
+}));</code></pre></figure></div>
+<aside class="note tip"><p class="note-label">ヒント</p><p>ポリシーが正しいか自信がない？ <code>.cspReportOnly = true</code> を設定すると、ブラウザーは違反をコンソールに<strong>報告</strong>するだけで（ヘッダー <code>Content-Security-Policy-Report-Only</code>）、何もブロックしません。警告を直してからオフにしてください。</p></aside>
+<h2 id="s-notes"><a class="anchor" href="#s-notes" aria-hidden="true">#</a>知っておくと良いこと</h2>
+<ul><li>JSON だけを返す API に CSP は不要ですが、他のヘッダーは役に立ちます。<code>helmet()</code> は安価です。用意済みのヘッダーをいくつかコピーするだけです。</li><li>HSTS は https のときだけ意味があります。<code>localhost</code> で https を使う他のサイトにも使っている開発用マシンからは送らないでください。</li><li><code>X-Powered-By</code>: Node の helmet は Express のヘッダーを取り除きます。Drogon は代わりに <code>Server: drogon/...</code> を送るので、<code>app.disable(&quot;x-powered-by&quot;)</code> で取り除いてください。</li><li><a href="fast.html">高速ルート</a> はすべてのミドルウェアを飛ばすので、helmet のヘッダーは付きません。</li></ul>
+    <p class="repo-link"><a href="https://github.com/Araham7/expresspp" rel="noopener">ソースコード: github.com/Araham7/expresspp</a></p>
+    <div class="prevnext"><a class="pn prev" href="cors.html"><span>前へ</span>CORS</a><a class="pn next" href="rate-limit.html"><span>次へ</span>レート制限</a></div>
+  </main>
+  <nav class="toc" aria-label="このページの内容"><p>このページの内容</p><ul><li class=sub><a href="#helmet">express::helmet(options)</a></li><li class=sub><a href="#options">HelmetOptions</a></li><li><a href="#s-csp">Content-Security-Policy の実践</a></li><li><a href="#s-notes">知っておくと良いこと</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <p class="langs"><a href="../en/helmet.html" lang="en">English</a> · <a href="../hinglish/helmet.html" lang="hi-Latn">Hinglish</a> · <a href="../hi/helmet.html" lang="hi">हिन्दी</a> · <a href="../bn/helmet.html" lang="bn">বাংলা</a> · <a href="../zh/helmet.html" lang="zh-Hans">中文 (简体)</a> · <a href="../es/helmet.html" lang="es">Español</a> · <a href="../ar/helmet.html" lang="ar">العربية</a> · <a href="../fr/helmet.html" lang="fr">Français</a> · <a href="../pt/helmet.html" lang="pt-BR">Português</a> · <a href="../ru/helmet.html" lang="ru">Русский</a> · <a href="../ja/helmet.html" lang="ja">日本語</a> · <a href="../id/helmet.html" lang="id">Bahasa Indonesia</a></p>
+  <p>これらのパッケージは Express、Mongoose、axios、Socket.IO、BullMQ、Nodemailer、nodemon、node-telegram-bot-api から着想を得ています。独立したプロジェクトであり、それらとは提携していません。</p>
+  <p>作成：Araham Abeddin · <a href="https://github.com/Araham7" rel="noopener">github.com/Araham7</a></p>
+</footer>
+<script src="../assets/app.js" data-copy="コピー" data-copied="コピーしました"></script>
+</body>
+</html>

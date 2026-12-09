@@ -1,0 +1,20 @@
+{
+ "title": "File statis: express::serveStatic()",
+ "nav": "File statis",
+ "summary": "Sajikan folder berisi file (HTML, CSS, JS, gambar) atau aplikasi React / Vite yang sudah di-build, dengan header caching, ETag, jawaban 304, dan perlindungan terhadap trik path. Versi C++ dari express.static().",
+ "intro": "`express.static(\"public\")` menjadi `express::serveStatic(\"public\")`. Namanya berbeda hanya karena `static` adalah kata kunci di C++ (`express::static_` juga ada sebagai alias). Selebihnya bekerja seperti yang Anda kenal.",
+ "serveStatic.d1": "Menyajikan file dari folder `root`. Request untuk `/css/site.css` mengirim `root/css/site.css`. Hanya `GET` dan `HEAD` yang ditangani; method lain dan file yang tidak ada diteruskan ke `next()`, sehingga route Anda tetap berfungsi. Path-nya relatif terhadap folder tempat Anda **menjalankan** server, bukan terhadap file source.",
+ "options.d1": "Semua opsi bersifat opsional. Tulis dengan urutan ini di dalam kurung kurawal (aturan C++ untuk designated initializers).",
+ "options.n1": "`maxAge` dalam **detik** (Express menerima milidetik atau `\"1d\"`).",
+ "options.n2": "`dotfiles = \"ignore\"` menyembunyikan `.env`, `.git`, dan dot-file lain seolah-olah tidak ada. Biarkan seperti ini.",
+ "options.n3": "`extensions = {\".html\"}` membuat `/about` menemukan `about.html` (Express: `{ extensions: [\"html\"] }`).",
+ "s-spa": "React, Vue, Vite, dan single-page app lainnya",
+ "spaFallback.d1": "Single-page app punya route sisi klien seperti `/dashboard/settings` yang bukan file. Dengan `spaFallback`, path tak dikenal yang diminta **browser** (header `Accept`-nya berisi `html`) mendapat `index.html`, dan router aplikasi mengambil alih. Panggilan API (`fetch` yang meminta JSON), gambar yang tidak ada, dan script yang tidak ada tetap mendapat 404 / `next()` yang sebenarnya. Letakkan route API Anda **sebelum** baris ini.",
+ "s-cache": "Caching",
+ "cache": "Setiap file mendapat `ETag` dan `Last-Modified`. Ketika browser bertanya lagi dengan `If-None-Match` / `If-Modified-Since` dan file tidak berubah, jawabannya `304 Not Modified` tanpa body. Untuk file yang namanya berisi hash konten (yang dihasilkan Vite dan webpack di `assets/`), cache selama setahun:",
+ "s-security": "Keamanan",
+ "security.i1": "Segmen `..` ditolak dengan `403`, sehingga `/../../etc/passwd` tidak pernah bisa keluar dari folder. Symlink yang menunjuk ke luar folder juga ditolak.",
+ "security.i2": "Byte NUL di path ditolak dengan `400`.",
+ "security.i3": "Dot-file disembunyikan secara default.",
+ "security.i4": "Hanya file di dalam `root` yang bisa dikirim. Jangan arahkan `root` ke folder proyek Anda; gunakan folder `public` khusus."
+}

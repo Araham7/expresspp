@@ -1,0 +1,313 @@
+title: Routing and Router
+nav: Routing (Router)
+summary: Routes, path patterns, route parameters, middleware order, sub-routers, app.route() and app.param(). Everything you know from Express routing, in C++.
+group: core
+repo: expresspp
+check: app
+
+:: p intro
+Routing decides which code answers which URL. It works exactly like Express: you register **layers** (middleware and routes) and every request walks through them **in the order you added them** until one of them sends a response.
+
+:: h2 s-handlers
+The four kinds of functions
+
+:: p kinds
+Anything you pass to `get`, `post`, `use` ... must be one of these shapes. Express++ looks at the parameters and knows what it is:
+
+:: table kindsTable
+| Shape | What it is | Express |
+|---|---|---|
+| `void(Req, Res)` | a handler: answers the request | `(req, res) => {}` |
+| `void(Req, Res, Next)` | middleware: does something, then calls `next()` | `(req, res, next) => {}` |
+| `void(Error, Req, Res, Next)` | error middleware: runs only when there is an error | `(err, req, res, next) => {}` |
+| `express::Task<>(...)` | any of the three as a coroutine (`co_await` inside) | `async (req, res) => {}` |
+
+:: p kinds2
+A plain function, a lambda, or any object with `operator()` works. Throwing an exception is the same as `next(error)`: it skips to the error handlers. More on errors: [Error handling](page:errors).
+
+:: compare kindsEx
+```js
+const handler = (req, res) => res.send("hi");
+const logTime = (req, res, next) => { console.log(Date.now()); next(); };
+const onError = (err, req, res, next) => res.status(500).json({ error: err.message });
+const loadAsync = async (req, res) => { const u = await User.findById(req.params.id); res.json(u); };
+```
+```cpp check=top
+void handler(express::Req req, express::Res res) { res.send("hi"); }
+
+void logTime(express::Req req, express::Res res, express::Next next) {
+    std::cout << std::chrono::system_clock::now().time_since_epoch().count() << "\n";
+    next();
+}
+
+void onError(express::Error err, express::Req req, express::Res res, express::Next next) {
+    res.status(500).json(express::obj("error", err.message()));
+}
+
+express::Task<> loadAsync(express::Req req, express::Res res) {
+    auto u = co_await User.findById(req.param("id")).execAsync();
+    res.json(u ? u->toJSON() : nevla::Value());
+}
+```
+
+:: h2 s-methods
+Route methods
+
+:: api get | app.get / post / put / patch / del / options / head / all
+```sig
+Router &get(Path path, Fs &&...fns)
+Router &post(Path path, Fs &&...fns)
+Router &put(Path path, Fs &&...fns)
+Router &patch(Path path, Fs &&...fns)
+Router &del(Path path, Fs &&...fns)      // DELETE ("delete" is a C++ keyword)
+Router &options(Path path, Fs &&...fns)
+Router &head(Path path, Fs &&...fns)
+Router &all(Path path, Fs &&...fns)      // every method
+```
+Adds a route for one HTTP method and a path. You can pass several functions: all but the last are usually middleware that call `next()`. The route matches the **whole** path (unlike `use`, which matches a prefix).
+- `del` instead of `delete`: `delete` is a reserved word in C++. Everything else has the Express name.
+- `HEAD` requests also find `GET` routes when no `head` route exists (Drogon sends the headers without the body).
+```js
+app.get("/books", listBooks);
+app.post("/books", requireLogin, createBook);
+app.put("/books/:id", requireLogin, replaceBook);
+app.patch("/books/:id", requireLogin, updateBook);
+app.delete("/books/:id", requireLogin, deleteBook);
+app.all("/health", (req, res) => res.send("ok"));
+```
+```cpp check=top
+void listBooks(express::Req, express::Res res) { res.json(express::arr()); }
+void createBook(express::Req, express::Res res) { res.status(201).json(express::obj("ok", true)); }
+void requireLogin(express::Req req, express::Res res, express::Next next) {
+    if (req.header("authorization").empty()) return res.sendStatus(401);
+    next();
+}
+int main() {
+    express::App app;
+    app.get("/books", listBooks);
+    app.post("/books", requireLogin, createBook);
+    app.put("/books/:id", requireLogin, createBook);
+    app.patch("/books/:id", requireLogin, createBook);
+    app.del("/books/:id", requireLogin, [](express::Req, express::Res res) { res.sendStatus(204); });
+    app.all("/health", [](express::Req, express::Res res) { res.send("ok"); });
+}
+```
+
+:: api route | app.route(path)
+```sig
+Route route(Path path)
+```
+One path, several methods, written once. Returns a `Route` with `.get()`, `.post()`, `.put()`, `.patch()`, `.del()`, `.options()`, `.head()` and `.all()` that you can chain.
+```js
+app.route("/books/:id")
+  .get(getBook)
+  .put(updateBook)
+  .delete(deleteBook);
+```
+```cpp
+auto getBook = [](express::Req req, express::Res res) { res.json(express::obj("id", req.param("id"))); };
+auto updateBook = [](express::Req req, express::Res res) { res.json(req.json()); };
+auto deleteBook = [](express::Req req, express::Res res) { res.sendStatus(204); };
+app.route("/books/:id")
+    .get(getBook)
+    .put(updateBook)
+    .del(deleteBook);
+```
+
+:: api param | app.param(name, fn)
+```sig
+template <class F> Router &param(const std::string &name, F &&fn)
+// fn: void(Req, Res, Next, std::string value)   or the Task<> version
+```
+Runs `fn` before any route of this router that has `:name` in its path, **once per request**, with the parameter's value. Perfect for loading the object the URL talks about, so every route under `/users/:id` gets the user ready-made.
+```js
+app.param("id", async (req, res, next, id) => {
+  const user = await User.findById(id);
+  if (!user) return res.status(404).json({ error: "User not found" });
+  req.user = user;
+  next();
+});
+app.get("/users/:id", (req, res) => res.json(req.user));
+```
+```cpp
+app.param("id", [](express::Req req, express::Res res, express::Next next, std::string id) -> express::Task<> {
+    auto user = co_await User.findById(id).execAsync();
+    if (!user) throw express::HttpError(404, "User not found");
+    req.set("user", *user);
+    next();
+});
+app.get("/users/:id", [](express::Req req, express::Res res) {
+    res.json(req.get<nevla::Document>("user").toJSON());
+});
+```
+
+:: api use | app.use(...)
+```sig
+Router &use(mw...)                         // every request
+Router &use(const char *path, mw-or-router...)   // path prefix
+Router &use(std::regex re, mw...)          // paths matching a regex
+```
+Adds middleware (or a sub-router) that runs for **every method** and every path that **starts with** the given path. `app.use("/api", fn)` runs for `/api`, `/api/users`, `/api/users/7` but not for `/apiary` (the prefix must end at a `/`). Inside, [req.path()](page:req#path) is the rest of the path and [req.baseUrl()](page:req#baseUrl) is the prefix.
+```js
+app.use(express.json());
+app.use("/admin", requireAdmin);
+app.use("/api/v1", v1Router);
+```
+```cpp
+express::Router v1Router;
+app.use(express::json());
+app.use("/admin", [](express::Req req, express::Res res, express::Next next) {
+    if (req.header("x-admin") != "yes") return res.sendStatus(403);
+    next();
+});
+app.use("/api/v1", v1Router);
+```
+
+:: h2 s-paths
+Path patterns
+
+:: p pathsIntro
+A path is a string with optional placeholders, or a `std::regex`. Values of placeholders arrive in [req.param()](page:req#param).
+
+:: table paths
+| Pattern | Matches | `req.param(...)` |
+|---|---|---|
+| `/about` | `/about`, `/about/` | |
+| `/users/:id` | `/users/42` | `id` = `"42"` |
+| `/users/:id/posts/:postId` | `/users/4/posts/9` | `id` = `"4"`, `postId` = `"9"` |
+| `/archive/:year?` | `/archive`, `/archive/2026` | `year` = `""` or `"2026"` |
+| `/orders/:id(\\d+)` | `/orders/17` but not `/orders/abc` | `id` = `"17"` |
+| `/files/*` | `/files/a/b/c.txt` | `*` = `"a/b/c.txt"` |
+| `std::regex("^/v(\\d+)/items$")` | `/v2/items` | `"0"` = `"2"` (first group) |
+
+:: list pathRules
+- Matching is **case sensitive**: `/Users` does not match `/users`. (Express ignores case by default.)
+- A trailing slash is ignored: `/users/7/` matches `/users/:id`.
+- Percent-encoded characters are decoded before matching: `/users/asha%20k` gives `id` = `"asha k"`.
+- In a C++ string a backslash must be doubled: write `"\\d+"` for the regex `\d+`. Or use a raw string: `R"(/orders/:id(\d+))"`.
+- `*` is only allowed as the last segment.
+
+:: compare pathsEx
+```js
+app.get("/orders/:id(\\d+)", (req, res) => res.send(`order ${req.params.id}`));
+app.get("/files/*", (req, res) => res.send(`file ${req.params[0]}`));
+app.get(/^\/v(\d+)\/items$/, (req, res) => res.send(`version ${req.params[0]}`));
+```
+```cpp
+app.get(R"(/orders/:id(\d+))", [](express::Req req, express::Res res) { res.send("order " + req.param("id")); });
+app.get("/files/*", [](express::Req req, express::Res res) { res.send("file " + req.param("*")); });
+app.get(std::regex(R"(^/v(\d+)/items$)"), [](express::Req req, express::Res res) { res.send("version " + req.param("0")); });
+```
+
+:: h2 s-order
+Order matters
+
+:: p order
+Layers run top to bottom. A middleware that does not call `next()` and does not answer stops the request. A route that answers ends the chain. So: general middleware (logger, cors, json) first, then routes, then the 404 and error handlers. The same rule as Express.
+
+```js
+app.use(logger("dev"));          // 1. every request
+app.get("/users/me", me);         // 2. must come BEFORE /users/:id ...
+app.get("/users/:id", byId);      // 3. ... or "me" would be taken as an id
+app.use(notFound);                // 4. nobody answered
+app.use(errorHandler);            // 5. errors
+```
+```cpp
+app.use(express::logger("dev"));
+app.get("/users/me", [](express::Req, express::Res res) { res.send("me"); });
+app.get("/users/:id", [](express::Req req, express::Res res) { res.send(req.param("id")); });
+app.notFound([](express::Req, express::Res res) { res.status(404).send("nothing here"); });
+app.use([](express::Error err, express::Req, express::Res res, express::Next) {
+    res.status(err.status()).json(express::obj("error", err.message()));
+});
+```
+
+:: h2 s-next
+next()
+
+:: api next | next() / next(error) / next.error(message, status)
+```sig
+void operator()() const
+void operator()(std::exception_ptr err) const
+void error(const std::string &message, int status = 500) const
+bool called() const
+```
+Inside middleware: `next()` goes on to the next matching layer. `next(err)` (with an `std::exception_ptr`) or `next.error("message", 400)` skips to the error handlers. Calling `next` a second time is ignored and logged, so a mistake never runs a route twice.
+- In a coroutine you can simply `throw`: it does the same as `next(err)`.
+- Express's `next("route")` and `next("router")` do not exist. Split the route into two routes, or return early.
+```js
+function requireJson(req, res, next) {
+  if (!req.is("json")) return next(createError(415, "JSON only"));
+  next();
+}
+```
+```cpp check=top
+void requireJson(express::Req req, express::Res res, express::Next next) {
+    if (!req.is("json")) return next.error("JSON only", 415);
+    next();
+}
+```
+
+:: h2 s-router
+Sub-routers
+
+:: api Router | express::Router
+```sig
+class Router {   // App is a Router too
+    use, get, post, put, patch, del, options, head, all, route, param
+};
+```
+A `Router` is a mini app: its own middleware and routes, mounted under a path with `app.use("/prefix", router)`. Use one router per area (users, orders, admin) in its own file. Routers can be nested as deep as you like, and a router's middleware runs only for its own requests.
+- `Router` is a handle: copies share the same routes. Add routes before or after mounting, both work.
+- An error middleware inside a router handles errors of that router only. If it calls `next(err)`, the error goes on to the outer handlers.
+```js
+// routes/users.js
+const router = express.Router();
+router.use(requireLogin);
+router.get("/", listUsers);
+router.get("/:id", getUser);
+module.exports = router;
+
+// app.js
+app.use("/users", require("./routes/users"));
+```
+```cpp check=top
+// routes/users.cc
+express::Router usersRouter() {
+    express::Router r;
+    r.use([](express::Req req, express::Res res, express::Next next) {
+        if (req.header("authorization").empty()) return res.sendStatus(401);
+        next();
+    });
+    r.get("/", [](express::Req, express::Res res) { res.json(express::arr()); });
+    r.get("/:id", [](express::Req req, express::Res res) { res.json(express::obj("id", req.param("id"))); });
+    return r;
+}
+
+// main.cc
+int main() {
+    express::App app;
+    app.use("/users", usersRouter());
+    app.listen(3000);
+}
+```
+
+:: tip structure
+For a whole project laid out like this (routes, controllers, services, models), see [Project structure](page:project-structure).
+
+:: h2 s-table
+Quick comparison
+
+:: table cmp
+| Express (Node.js) | Express++ (C++) |
+|---|---|
+| `app.delete(path, fn)` | `app.del(path, fn)` |
+| `express.Router()` | `express::Router r;` |
+| `app.use("/x", router)` | `app.use("/x", router)` |
+| `app.route("/a").get(f).post(g)` | `app.route("/a").get(f).post(g)` |
+| `app.param("id", fn)` | `app.param("id", fn)` (value is the 4th argument) |
+| `/^\/v(\d+)$/` | `std::regex(R"(^/v(\d+)$)")` |
+| `req.params[0]` (regex group) | `req.param("0")` |
+| `req.params[0]` (wildcard) | `req.param("*")` |
+| `next(err)` | `next(std::current_exception())`, `next.error(msg, status)` or `throw` |
+| `next("route")` | not available |

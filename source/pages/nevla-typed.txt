@@ -1,0 +1,287 @@
+title: Typed models: your own structs
+nav: Typed models (structs)
+summary: Map your own C++ structs to documents with NEVLA_STRUCT, and use TypedModel<T> so field names and value types in queries and updates are checked by the compiler. The C++ answer to TypeScript + Mongoose.
+group: nevla
+repo: nevla
+check: file
+nodelabel: TypeScript · mongoose
+cpplabel: C++ · Nevla
+
+:: p intro
+`Value` and `Document` are flexible, like plain JavaScript objects, and just as easy to get wrong: a typo in `"emial"` compiles fine and silently finds nothing. With **typed models** you work with your own structs instead. A misspelled field, or a string where a number belongs, becomes a **compile error**. In the Node world you get something similar with TypeScript plus typed Mongoose models; in C++ it is built in.
+
+:: h2 s-struct
+NEVLA_STRUCT: connect a struct
+
+:: api NEVLA_STRUCT | NEVLA_STRUCT(Type, members...)
+```sig
+NEVLA_STRUCT(Type, member1, member2, ...)     // after the struct, in the same namespace
+Value toValue(const T &in);                  // struct -> Value
+T Value::as<T>() const;  T Document::as<T>() const;   // Value / Document -> struct
+```
+Tells Nevla which members to read and write. A member named `id` maps to MongoDB's `_id` (and is left out when empty, so the database creates one). `std::string`, numbers, `bool`, `Date`, `ObjectId`, `std::vector`, `std::optional` (missing / null ↔ `std::nullopt`), `std::map<std::string, T>` and other NEVLA_STRUCT structs (nested) all work.
+```js check=none
+interface Address { city: string; pin: number }
+interface Student { _id?: string; name: string; roll: number; subjects: string[]; hostel?: string; address: Address }
+const doc = await StudentModel.create(s);
+const back = doc.toObject() as Student;
+```
+```cpp
+#include <nevla/nevla.hpp>
+using namespace nevla;
+
+struct Address {
+    std::string city;
+    int pin = 0;
+};
+NEVLA_STRUCT(Address, city, pin)
+
+struct Student {
+    std::string id;                      // <-> "_id"
+    std::string name;
+    int roll = 0;
+    std::vector<std::string> subjects;
+    std::optional<std::string> hostel;   // missing -> std::nullopt
+    std::map<std::string, int> marks;
+    Address address;                     // nested struct
+    Date admitted;
+};
+NEVLA_STRUCT(Student, id, name, roll, subjects, hostel, marks, address, admitted)
+
+int main() {
+    connect("memory://school");
+    Model StudentModel = model("Student", Schema({{"name", String().required()}}, {.strict = false}));
+    Student s{.name = "Asha", .roll = 7, .subjects = {"Maths", "Physics"}, .address = {"Durgapur", 713209}};
+    Document doc = StudentModel.create(toValue(s));   // struct -> validated document
+    Student back = doc.as<Student>();                  // document -> struct (id filled in)
+    std::cout << back.id << " " << back.address.city << "\n";
+}
+```
+
+:: api custom | Your own types: to_value / from_value
+```sig
+void to_value(nevla::Value &out, const T &in);
+void from_value(const nevla::Value &in, T &out);
+```
+For a type NEVLA_STRUCT cannot describe (an enum, a class with private members), write these two functions in the type's namespace. Nevla finds them automatically, also inside vectors, optionals and other structs.
+```js
+// TypeScript: a custom getter/setter or a transform in toJSON
+```
+```cpp
+#include <nevla/nevla.hpp>
+
+enum class Role { User, Admin };
+inline void to_value(nevla::Value &out, const Role &r) { out = r == Role::Admin ? "admin" : "user"; }
+inline void from_value(const nevla::Value &in, Role &r) { r = in.str() == "admin" ? Role::Admin : Role::User; }
+
+struct Account {
+    std::string id, email;
+    Role role = Role::User;
+};
+NEVLA_STRUCT(Account, id, email, role)
+```
+
+:: h2 s-typedmodel
+TypedModel<T>
+
+:: api TypedModel | TypedModel<T>(name, options)
+```sig
+explicit TypedModel(const std::string &name, SchemaOptions options = {}, const std::string &collection = "");
+TypedModel(const std::string &name, const Schema &schema, const std::string &collection = "");
+explicit TypedModel(Model m);
+template <class T> Schema schemaOf(SchemaOptions options = {});
+const Model &model() const;      // the untyped model, for everything else
+```
+A model that takes and returns your struct. Without a schema one is **generated from the struct** (`std::string` → `String()`, `int` → `Int()`, `double` → `Number()` ...). To add validation rules, start from `schemaOf<T>()` and add fields with rules. `model()` gives the normal [Model](page:nevla-model) for aggregation, `fromQuery`, plugins and so on.
+```js
+const Device = mongoose.model<IDevice>("Device", deviceSchema);
+```
+```cpp
+#include <nevla/nevla.hpp>
+using namespace nevla;
+
+struct Device {
+    std::string id, name, room;
+    double temp = 0;
+    bool online = false;
+    std::vector<std::string> tags;
+    std::optional<std::string> note;
+};
+NEVLA_STRUCT(Device, id, name, room, temp, online, tags, note)
+
+int main() {
+    TypedModel<Device> Devices("Device");                    // schema generated from the struct
+
+    Schema s = schemaOf<Device>({.timestamps = true});       // or: generated schema + your rules
+    s.add("name", String().required().trim());
+    s.add("room", String().enumOf({"lab", "hall", "roof"}));
+    TypedModel<Device> Checked("CheckedDevice", s);
+    Model untyped = Checked.model();
+}
+```
+
+:: api crud | create / insertMany / findOne / findById / save / deleteById / deleteMany / count
+```sig
+T create(const T &obj) const;
+std::vector<T> insertMany(const std::vector<T> &objs) const;
+std::optional<T> findOne(const Value &filter = Value::object()) const;
+std::optional<T> findById(const Value &id) const;
+T save(const T &obj) const;               // insert if id is empty, otherwise update
+bool deleteById(const Value &id) const;
+int64_t deleteMany(const Value &filter) const;
+int64_t count(const Value &filter = Value::object()) const;
+```
+The everyday operations, struct in and struct out. `save` inserts a struct without `id` and updates one that has it.
+```js check=none
+const d = await Device.create({ name: "temp-1", room: "lab", temp: 24.5 });
+const one = await Device.findById(d.id).lean<IDevice>();
+await Device.deleteOne({ _id: d.id });
+```
+```cpp
+#include <nevla/nevla.hpp>
+using namespace nevla;
+struct Device {
+    std::string id, name, room;
+    double temp = 0;
+};
+NEVLA_STRUCT(Device, id, name, room, temp)
+
+int main() {
+    connect("memory://iot");
+    TypedModel<Device> Devices("Device");
+    Device d = Devices.create({.name = "temp-1", .room = "lab", .temp = 24.5});
+    std::optional<Device> one = Devices.findById(d.id);
+    d.temp = 25.0;
+    Devices.save(d);
+    int64_t n = Devices.count();
+    Devices.deleteById(d.id);
+}
+```
+
+:: h2 s-query
+Typed queries
+
+:: api where | find().where(&T::member).gte(x) ...
+```sig
+TypedQuery<T> find(const Value &filter = Value::object()) const;
+FieldCond<T, M> where(M T::*member);
+FieldCond<T, N> where(M T::*outer, N M::*inner);      // nested: where(&User::address, &Address::city)
+TypedQuery<T> &where(const Value &conditions);        // object or formula string
+// conditions: equals ne gt gte lt lte in nin exists contains regex
+TypedQuery<T> &sort(M T::*member, int direction = 1);
+TypedQuery<T> &sort(const Value &spec);
+TypedQuery<T> &limit(int64_t n);  TypedQuery<T> &skip(int64_t n);
+std::vector<T> exec();  std::optional<T> first();  int64_t count();
+Async<std::vector<T>> execAsync() const;
+Query &raw();     // the untyped query (populate, select ...)
+```
+Conditions name the field with a **member pointer** (`&Device::temp`) and take a value of the member's type. You can chain several conditions on one field, then move to the next field with `where` again. `contains` checks that an array member contains an item.
+```js
+const hot = await Device.find()
+  .where("temp").gte(30).lt(60)
+  .where("room").in(["lab", "hall"])
+  .sort({ temp: -1 }).limit(10);
+// typo "tmep" -> no error, just no results
+```
+```cpp
+#include <nevla/nevla.hpp>
+using namespace nevla;
+struct Device {
+    std::string id, name, room;
+    double temp = 0;
+    bool online = false;
+    std::vector<std::string> tags;
+};
+NEVLA_STRUCT(Device, id, name, room, temp, online, tags)
+
+int main() {
+    TypedModel<Device> Devices("Device");
+    std::vector<Device> hot = Devices.find()
+                                  .where(&Device::temp).gte(30).lt(60)
+                                  .where(&Device::room).in({"lab", "hall"})
+                                  .where(&Device::tags).contains("calibrated")
+                                  .sort(&Device::temp, -1)
+                                  .limit(10)
+                                  .exec();
+    int64_t online = Devices.find().where(&Device::online).equals(true).count();
+    std::optional<Device> first = Devices.find("temp > 40").first();
+}
+```
+
+:: table mistakes
+What the compiler catches:
+| Mistake | Result |
+|---|---|
+| `.where(&Device::tmep)` | compile error: no member named `tmep` |
+| `.where(&Device::temp).gte("hot")` | compile error: `temp` is a `double` |
+| `.update(id).inc(&Device::name, 1)` | compile error: `$inc` needs a number |
+| `.update(id).push(&Device::temp, 1.0)` | compile error: `temp` is not a vector |
+
+:: h2 s-update
+Typed updates
+
+:: api update | update(id) / updateMany(filter) + set / inc / unset / push / pull + exec
+```sig
+TypedUpdate<T> update(const Value &id) const;
+TypedUpdate<T> updateMany(const Value &filter) const;
+TypedUpdate &set(M T::*member, const M &value);
+TypedUpdate &inc(M T::*member, M by = 1);          // numbers only
+TypedUpdate &unset(M T::*member);
+TypedUpdate &push(std::vector<E> T::*member, const E &item);
+TypedUpdate &pull(std::vector<E> T::*member, const E &item);
+UpdateResult exec(UpdateOptions o = {});
+static std::string path(M T::*member);             // "temp" (the MongoDB field name)
+```
+Updates without loading the document, checked by the compiler.
+```js
+await Device.updateOne({ _id: id }, { $set: { temp: 26 }, $push: { tags: "calibrated" } });
+await Device.updateMany({ room: "lab" }, { $inc: { visits: 1 } });
+```
+```cpp
+#include <nevla/nevla.hpp>
+using namespace nevla;
+struct Device {
+    std::string id, room;
+    double temp = 0;
+    int visits = 0;
+    std::vector<std::string> tags;
+};
+NEVLA_STRUCT(Device, id, room, temp, visits, tags)
+
+int main() {
+    TypedModel<Device> Devices("Device");
+    std::string id = "665f1a2b3c4d5e6f70819203";
+    Devices.update(id).set(&Device::temp, 26.0).push(&Device::tags, "calibrated").exec();
+    Devices.updateMany({{"room", "lab"}}).inc(&Device::visits, 1).exec();
+    std::string field = TypedModel<Device>::path(&Device::temp);   // "temp"
+}
+```
+
+:: api aggregate | Devices.aggregate() / exec<T>()
+```sig
+Aggregate aggregate() const;
+template <class R> std::vector<R> Aggregate::exec() const;
+```
+Aggregations return plain values, but you can read the result into another NEVLA_STRUCT with `exec<R>()`. The group key `_id` lands in a member called `id`.
+```js check=none
+const rows = await Device.aggregate<{ _id: string; avgTemp: number }>([{ $group: { _id: "$room", avgTemp: { $avg: "$temp" } } }]);
+```
+```cpp
+#include <nevla/nevla.hpp>
+using namespace nevla;
+struct Device {
+    std::string id, room;
+    double temp = 0;
+};
+NEVLA_STRUCT(Device, id, room, temp)
+struct RoomTemp {
+    std::string id;     // the room (group key)
+    double avgTemp = 0;
+};
+NEVLA_STRUCT(RoomTemp, id, avgTemp)
+
+int main() {
+    TypedModel<Device> Devices("Device");
+    std::vector<RoomTemp> rows = Devices.aggregate().group("room", {avg("temp")}).exec<RoomTemp>();
+}
+```

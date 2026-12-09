@@ -1,0 +1,19 @@
+{
+ "title": "Apni API test karna",
+ "nav": "Testing",
+ "summary": "End-to-end tests jo asli app ko in-memory database ke saath test port par start karte hain aur axiospp se HTTP par call karte hain (jest + supertest jaise), validators aur models ke unit tests, aur CI me sab kuch ctest se chalana.",
+ "intro": "API ke sabse kaam ke tests use waise hi call karte hain jaise clients karte hain: HTTP par. Node me tum `jest` + `supertest` aur `mongodb-memory-server` use karte. Express++ me wahi app test port par start karo, Nevla ko `memory://` par point karo (MongoDB ki zaroorat nahi), aur [axiospp](page:axiospp) se requests bhejo. Seedha `ctest` ise chalata hai; koi test framework zaroori nahi, lekin chaho to GoogleTest ya Catch2 use kar sakte ho.",
+ "s-e2e": "Ek end-to-end test",
+ "how.i1": "App production wale **usi** `buildApp()` function se banti hai (dekho [Project structure](page:project-structure)), isliye tests asli middleware order, validation aur error handling check karte hain.",
+ "how.i2": "`listen()` block karta hai, isliye test code doosre thread me chalta hai aur aakhir me `express::App::stop()` call karta hai.",
+ "how.i3": "`memory://test` har run ko khaali database deta hai: na cleanup, na Docker. Chaho to CI me ise asli MongoDB par point karo (`MONGODB_URI`).",
+ "how.i4": "`main()` ki return value hi `ctest` report karta hai: 0 = pass.",
+ "s-unit": "HTTP ke bina unit tests",
+ "unit": "Validators, schemas aur helpers ko seedha test kiya ja sakta hai, jo tez hai aur failures saaf dikhata hai.",
+ "s-cmake": "CMake aur CI me jodna",
+ "cmake": "Test executable jodo aur use `ctest` me register karo. Phir `expresspp test` (ya `ctest --test-dir build --output-on-failure`) sab chalata hai; GitHub Actions me yahi command har push par chalti hai.",
+ "s-tips": "Tips",
+ "tips.i1": "Bahar ki services ko call karne ki jagah fake karo: [file / JSON mail transport](page:nodemailerpp#devTransports), queues ke liye `bullmq::memory()`, aur third-party APIs ke liye ek chhota fake HTTP route (starter Telegram ke liye `baseApiUrl` se yahi karta hai).",
+ "tips.i2": "Aisa port use karo jo koi aur use na kare (3999), aur `127.0.0.1` par bind karo.",
+ "tips.i3": "Kabhi-kabhi tests AddressSanitizer ke saath chalao (`-DCMAKE_CXX_FLAGS=-fsanitize=address`): ye memory bugs users se pehle pakad leta hai."
+}
