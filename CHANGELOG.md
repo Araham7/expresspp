@@ -8,6 +8,7 @@
 - Pool ka koi job throw kare to ab log hota hai aur pool chalta rehta hai (pehle program band ho jaata tha; `offload()` ke jobs pe iska asar nahi, wo exception `co_await` tak laate hain).
 - **Kuch nahi tootta:** `express::offload(fn)`, `.get()`, `hash::makeAsync/verifyAsync/bcryptAsync` wahi default pool, wahi thread ginti. Purane 201 tests bina badlaav pass.
 - 220 tests (19 naye), ASan/UBSan clean, pool code TSan clean
+- GitHub CI workflow: Release, ASan + UBSan, purane 0.5.2 tests, nevla ke saath
 
 ## [0.5.2] - 2026-12-25
 

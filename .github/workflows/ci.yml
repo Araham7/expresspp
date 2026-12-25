@@ -1,0 +1,109 @@
+# Build + test Express++ on every push and pull request
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Release
+            type: Release
+            flags: ""
+          - name: ASan + UBSan
+            type: Debug
+            flags: "-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
+            libdrogon-dev libtrantor-dev libjsoncpp-dev uuid-dev zlib1g-dev libbrotli-dev libc-ares-dev \
+            libssl-dev libsodium-dev libcrypt-dev libhiredis-dev libsqlite3-dev libpq-dev libmariadb-dev libyaml-cpp-dev
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.type }} \
+            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}"
+          cmake --build build -j"$(nproc)"
+
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+        run: ctest --test-dir build --output-on-failure
+
+      # the tests of 0.5.2, unchanged, against this build: the old API must keep working
+      - name: Old tests (0.5.2) against this build
+        if: matrix.type == 'Release'
+        run: |
+          git fetch --depth=1 origin 8d57ca6c669402a348b9ed7ba8759308e36186b6
+          git show 8d57ca6c669402a348b9ed7ba8759308e36186b6:tests/test_express.cc > /tmp/test_express_052.cc
+          cp tests/test_express.cc /tmp/test_express_now.cc
+          cp /tmp/test_express_052.cc tests/test_express.cc
+          cmake --build build -j"$(nproc)" --target expresspp_tests
+          (cd build && ./expresspp_tests)
+          cp /tmp/test_express_now.cc tests/test_express.cc
+
+      - name: Install
+        if: matrix.type == 'Release'
+        run: sudo cmake --install build
+
+  nevla:
+    name: With nevla (expresspp::nevla glue)
+    runs-on: ubuntu-24.04
+    env:
+      CMAKE_PREFIX_PATH: ${{ github.workspace }}/../mongocxx
+      LD_LIBRARY_PATH: ${{ github.workspace }}/../mongocxx/lib
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config curl \
+            libdrogon-dev libtrantor-dev libjsoncpp-dev uuid-dev zlib1g-dev libbrotli-dev libc-ares-dev \
+            libssl-dev libsodium-dev libcrypt-dev libhiredis-dev libsqlite3-dev libpq-dev libmariadb-dev libyaml-cpp-dev \
+            libmongoc-dev libbson-dev
+
+      - uses: actions/cache@v4
+        id: mongocxx
+        with:
+          path: ${{ github.workspace }}/../mongocxx
+          key: mongocxx-r3.10.2-ubuntu-24.04
+
+      - name: MongoDB C++ driver (r3.10.2)
+        if: steps.mongocxx.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/m.tgz https://github.com/mongodb/mongo-cxx-driver/releases/download/r3.10.2/mongo-cxx-driver-r3.10.2.tar.gz
+          tar xzf /tmp/m.tgz -C /tmp
+          cmake -S /tmp/mongo-cxx-driver-r3.10.2 -B /tmp/mongocxx-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_STANDARD=17 -DCMAKE_INSTALL_PREFIX="$CMAKE_PREFIX_PATH" -DBUILD_TESTING=OFF
+          cmake --build /tmp/mongocxx-build -j"$(nproc)"
+          cmake --install /tmp/mongocxx-build
+
+      - name: Install nevla
+        run: |
+          git clone --depth 1 https://github.com/Araham7/nevla /tmp/nevla
+          cmake -S /tmp/nevla -B /tmp/nevla/build -DCMAKE_BUILD_TYPE=Release \
+            -DNEVLA_BUILD_TESTS=OFF -DNEVLA_BUILD_EXAMPLES=OFF
+          cmake --build /tmp/nevla/build -j"$(nproc)"
+          sudo cmake --install /tmp/nevla/build
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release | tee cfg.log
+          grep -q "expresspp::nevla enabled" cfg.log
+          cmake --build build -j"$(nproc)"
+
+      - name: Test (nevla tests use the in-memory database)
+        run: ctest --test-dir build --output-on-failure

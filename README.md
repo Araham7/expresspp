@@ -746,6 +746,8 @@ Isme do helpers bhi hain: `express::nv::body(req)` (galat JSON pe 400 deta hai) 
 
 ASan + UBSan ke saath bhi saare tests clean pass hote hain.
 
+**GitHub CI** (`.github/workflows/ci.yml`, har push / pull request pe): Release build + tests, ASan + UBSan build + tests, 0.5.2 ke purane tests naye build ke saath (purana API kaam karta rahe), aur nevla ke saath build + tests (`expresspp::nevla`).
+
 ## Performance (Express++ vs pure Drogon)
 
 Ek hi API dono tarah likhi gayi (1 IO thread, server aur `wrk` alag CPU core pe, 100 connections, Release build). Numbers requests/sec hain.
