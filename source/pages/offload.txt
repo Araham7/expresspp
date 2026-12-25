@@ -13,6 +13,8 @@ Express++ serves requests on a few **IO threads** (one per CPU core). If a handl
 template <class F> auto offload(F &&fn)   // returns express::Offload<T>, T = what fn returns
 ```
 Runs `fn` on the worker pool (`max(2, CPU cores)` threads). In a coroutine handler, `co_await` gives you the return value, and the code after it continues on the **same IO thread** it started on. If `fn` throws, the exception comes out of the `co_await` (and becomes an error response if you do not catch it). `fn` may return `void`.
+
+This is the **default pool**. Password hashing ([express::hash::makeAsync](page:hash)) uses it too. Since 0.6.0 you can give one kind of heavy work its own threads: see [Separate pools](page:offload#s-pools).
 ```js
 const { Worker } = require("worker_threads");
 app.get("/report", async (req, res) => {
@@ -62,6 +64,7 @@ When to use it, and when not
 | heavy calculation (> a few ms) | `co_await express::offload(...)` |
 | a long job (minutes), or one that must survive a restart | a queue: [bullmqpp](page:bullmqpp) |
 | small, fast work (< 1 ms) | just do it in the handler |
+| slow work of one kind (video, big renders) next to quick work | its own pool: `co_await express::offload("video", ...)` ([Separate pools](page:offload#s-pools)) |
 
 :: h2 s-safety
 Capturing safely
@@ -80,3 +83,100 @@ auto size = co_await express::offload([id] {                 // id copied: safe
 });
 res.json(express::obj("bytes", static_cast<Json::UInt64>(size)));
 ```
+
+:: h2 s-pools
+Separate pools for different kinds of work (0.6.0)
+
+:: p pools
+All `offload(fn)` calls share one queue. When every thread of the default pool is busy with long jobs (a video transcode, a 2-second render), a quick job (a cache lookup, a small database read) waits in the same line behind them, and a fast endpoint suddenly becomes slow. A **named pool** has its own threads and its own queue, so a full pool never holds up the others. Node solves the same problem with one worker pool per kind of task (for example two `Piscina` pools).
+
+:: api pool | express::pool(name, threads)
+```sig
+express::Pool &pool();                                          // the default pool
+express::Pool &pool(std::string_view name, unsigned threads = 0); // a named pool
+```
+Returns the pool with this name and makes it the first time the name is used. Later calls with the same name return the same pool and ignore `threads` (change the size with `setThreads`). A pool lives until the program ends. The name `"default"` is the default pool.
+Number of threads when the pool is made: the environment variable `EXPRESS_POOL_<NAME>_THREADS` if it is set, else `threads`, else `max(2, CPU cores)`.
+- Names: 1 to 32 characters of `a-z A-Z 0-9 _ -`. Another name throws `std::invalid_argument`.
+- The threads are named `xpp-<name>` (you see them in `htop` and `gdb`).
+```js
+const Piscina = require("piscina");
+const video = new Piscina({ filename: "./video-worker.js", maxThreads: 2 });
+const db = new Piscina({ filename: "./db-worker.js", maxThreads: 4 });
+```
+```cpp check=main
+express::Pool &video = express::pool("video", 2);   // made now, 2 threads
+express::Pool &db = express::pool("db", 4);
+std::cout << video.name() << " " << video.threads() << "\n";   // video 2
+```
+
+:: api offloadPool | co_await express::offload(pool, fn)
+```sig
+template <class F> auto offload(express::Pool &pool, F &&fn)
+template <class F> auto offload(std::string_view name, F &&fn)   // same as offload(express::pool(name), fn)
+```
+Like `offload(fn)`, but `fn` runs on the pool you choose. Everything else is the same: `co_await` gives the return value, the handler continues on its IO thread, exceptions come out of the `co_await`, and `.get()` runs `fn` right here.
+```js
+app.post("/videos/:id/poster", async (req, res) => {
+  const poster = await video.run({ id: req.params.id });    // the video pool
+  const row = await db.run({ id: req.params.id });          // the db pool, not stuck behind videos
+  res.json({ poster, row });
+});
+```
+```cpp
+std::string id = req.param("id");
+std::string poster = co_await express::offload("video", [id] {
+    std::this_thread::sleep_for(std::chrono::seconds(2));   // pretend: ffmpeg makes a poster
+    return "posters/" + id + ".jpg";
+});
+int views = co_await express::offload(express::pool("db"), [id] { return static_cast<int>(id.size()) * 100; });
+res.json(express::obj("poster", poster, "views", views));
+```
+
+:: api setThreads | pool.setThreads(n)
+```sig
+void setThreads(unsigned n)   // 1..1024
+unsigned threads() const
+```
+Changes the size of a pool while the server runs. More threads start at once. With fewer, the extra threads finish the job they are running and then stop; no queued job is lost. `0` or more than `1024` throws `std::invalid_argument`.
+```js
+// Piscina: maxThreads is fixed when the pool is made; to change it, make a new Piscina
+```
+```cpp check=main
+express::Pool &video = express::pool("video", 2);
+video.setThreads(4);   // e.g. at night, when nobody uses the site
+```
+
+:: api stats | pool.stats() / express::poolStats()
+```sig
+struct PoolStats { std::string name; unsigned threads; std::size_t queued; std::size_t running; std::uint64_t done; };
+PoolStats stats() const                    // one pool
+std::vector<PoolStats> poolStats()         // every pool, the default pool first
+```
+What a pool is doing right now: its threads, jobs waiting (`queued`), jobs running (`running`) and jobs finished since start (`done`). Good for a health page, a log line, or to answer `503` when a queue gets too long.
+```js
+res.json({ video: { threads: video.threads.length, queued: video.queueSize, done: video.completed } });
+```
+```cpp check=handler
+Json::Value out(Json::arrayValue);
+for (const auto &p : express::poolStats())
+    out.append(express::obj("name", p.name, "threads", p.threads, "queued", static_cast<Json::UInt64>(p.queued),
+                            "running", static_cast<Json::UInt64>(p.running), "done", static_cast<Json::UInt64>(p.done)));
+res.json(out);
+```
+
+:: table env
+| Environment variable | Sets |
+|---|---|
+| `EXPRESS_POOL_THREADS=8` | threads of the default pool (the one `offload(fn)` and `hash::makeAsync` use) |
+| `EXPRESS_POOL_VIDEO_THREADS=2` | threads of the pool `"video"` (name in capitals, `-` becomes `_`) |
+| `EXPRESS_POOL_DB_THREADS=4` | threads of the pool `"db"` |
+
+:: p envNote
+An environment variable wins over the number in the code, so you can tune a server without building it again. A wrong value (`abc`, `0`) is written to the log and ignored. With nothing set, everything works as before 0.6.0: `max(2, CPU cores)` threads.
+
+:: tip sizing
+A good start: one pool for long, CPU-heavy work (video, big renders) with **fewer threads than cores**, and the default pool or a small `"db"` pool for quick blocking calls. Then the quick work always finds a free thread, even when ten videos are being processed.
+
+:: note compat
+Nothing changes for code written before 0.6.0: `express::offload(fn)`, `.get()` and `express::hash::makeAsync` / `verifyAsync` still use the default pool with the same number of threads.

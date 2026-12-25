@@ -41,3 +41,4 @@ EN pages done & verified: req res app routing errors fast json body static logge
 - 2026-11-22: Russian translation complete (49 chapters)
 - ja: complete (49/49 pages), build check pass
 - id: complete (49/49 pages), build check pass — sab 12 languages 100%
+- 2026-12-25: offload page: Express++ 0.6.0 named worker pools (s-pools: pool, offloadPool, setThreads, stats, env table, tips), 19 new strings in all 11 languages; verify 888/888 ok
