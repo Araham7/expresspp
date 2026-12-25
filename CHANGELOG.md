@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0] - 2026-12-25
+
+- **Naam wale worker pools:** `express::pool("video", 2)`, `co_await express::offload(pool, fn)` / `express::offload("video", fn)`. Har tarah ka bhaari kaam apne threads pe, taaki ek pool bhara ho to dusra na ruke. Pehle sab kuch ek hi `max(2, cores)` pool me lagta tha: imagepp load test me 16 renders chalte hue cached thumbnail 1,004 se 61 req/s par, aur 8 video uploads chalte hue API read 379 se 2.7 req/s par gir jaata tha.
+- Size setting: `EXPRESS_POOL_THREADS` (default pool), `EXPRESS_POOL_<NAME>_THREADS` (naam wala pool), code me `pool(name, threads)`, chalte chalte `pool.setThreads(n)`. Galat env value log hoke ignore.
+- `pool.stats()` / `express::poolStats()`: threads, queued, running, done. Threads ka naam `xpp-<naam>` (htop / gdb me dikhta hai).
+- Pool ka koi job throw kare to ab log hota hai aur pool chalta rehta hai (pehle program band ho jaata tha; `offload()` ke jobs pe iska asar nahi, wo exception `co_await` tak laate hain).
+- **Kuch nahi tootta:** `express::offload(fn)`, `.get()`, `hash::makeAsync/verifyAsync/bcryptAsync` wahi default pool, wahi thread ginti. Purane 201 tests bina badlaav pass.
+- 220 tests (19 naye), ASan/UBSan clean, pool code TSan clean
+
 ## [0.5.2] - 2026-12-25
 
 - **Fix (memory leak, `res.onFinish`):** hooks ab chalne ke baad response state se hata diye jaate hain (copy nahi, move). Pehle agar koi hook `res` ko khud capture karta tha (jaise `res.onFinish([res](auto &) { res.get("X-Cache"); })`), to state aur hook ek doosre ko pakde rehte the (shared_ptr cycle) aur har aisa response hamesha ke liye memory mein reh jaata tha. imagepp 0.24.0 mein ye har `/img` answer par ~5 KB tha (load test se mila).

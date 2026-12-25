@@ -18,6 +18,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <pthread.h>
 #include <set>
 #include <thread>
 #include <vector>
@@ -354,6 +355,28 @@ static void buildApp(express::App &app) {
         if (trantor::EventLoop::getEventLoopOfCurrentThread() != loop) gWrongThread++;
         res.json(express::obj("alg", express::hash::algorithm(h), "ok", ok, "bad", bad));
     });
+    app.get("/pool", [](express::Req req, express::Res res) -> express::Task<> {
+        auto *loop = trantor::EventLoop::getEventLoopOfCurrentThread();
+        auto name = [] {
+            char buf[32] = {};
+            pthread_getname_np(pthread_self(), buf, sizeof buf);
+            return std::string(buf);
+        };
+        std::string onNamed = co_await express::offload("t-co", name);
+        std::string onRef = co_await express::offload(express::pool("t-co2", 1), name);
+        std::string onDefault = co_await express::offload(name);
+        int ran = 0;
+        co_await express::offload(express::pool("t-co"), [&ran] { ran = 1; });  // void
+        std::string err;
+        try {
+            co_await express::offload("t-co", []() -> int { throw express::HttpError(418, "teapot"); });
+        } catch (const express::HttpError &e) {
+            err = e.what();
+        }
+        if (trantor::EventLoop::getEventLoopOfCurrentThread() != loop) gWrongThread++;
+        res.json(express::obj("named", onNamed, "ref", onRef, "def", onDefault, "ran", ran, "err", err, "id",
+                              req.query("id")));
+    });
 
     namespace v = express::v;
     auto signup = v::object({
@@ -622,6 +645,107 @@ static void testSecurityUnits() {
           "hash: $2a$ hashes from Node verify");
     CHECK(!express::hash::verify("x", "garbage") && express::hash::algorithm("garbage").empty(), "hash: junk -> false");
     CHECK(express::offload([] { return 41 + 1; }).get() == 42, "offload: get()");
+
+    // ======================= v0.6: named worker pools =======================
+    {
+        auto threadName = [] {
+            char buf[32] = {};
+            pthread_getname_np(pthread_self(), buf, sizeof buf);
+            return std::string(buf);
+        };
+        express::Pool &def = express::pool();
+        CHECK(def.name() == "default" && &express::pool("default") == &def, "pool: default pool by name");
+        CHECK(def.threads() == std::max(2u, std::thread::hardware_concurrency()),
+              "pool: default pool keeps max(2, cores) threads");
+        express::Pool &a = express::pool("t-a", 3);
+        CHECK(a.name() == "t-a" && a.threads() == 3, "pool: named pool with 3 threads");
+        CHECK(&express::pool("t-a", 9) == &a && a.threads() == 3, "pool: same name -> same pool, size kept");
+        CHECK(express::pool("t-b").threads() == std::max(2u, std::thread::hardware_concurrency()),
+              "pool: no size -> max(2, cores)");
+        auto throws = [](auto fn) {
+            try {
+                fn();
+            } catch (const std::invalid_argument &) {
+                return true;
+            }
+            return false;
+        };
+        CHECK(throws([] { express::pool(""); }) && throws([] { express::pool("a b"); }) &&
+                  throws([] { express::pool(std::string(33, 'x')); }) && throws([] { express::pool("ok", 2000); }),
+              "pool: bad name / size -> invalid_argument");
+        CHECK(throws([&] { a.setThreads(0); }) && throws([&] { a.setThreads(1025); }) && a.threads() == 3,
+              "pool: setThreads(0 / 1025) -> invalid_argument");
+        setenv("EXPRESS_POOL_T_ENV_THREADS", "5", 1);
+        setenv("EXPRESS_POOL_T_BAD_THREADS", "five", 1);
+        CHECK(express::pool("t-env", 2).threads() == 5, "pool: EXPRESS_POOL_<NAME>_THREADS wins over code");
+        CHECK(express::pool("t-bad", 2).threads() == 2, "pool: bad env value ignored");
+
+        // jobs run on the pool's own threads ("xpp-<name>"), offload(pool, fn).get() still runs right here
+        std::promise<std::string> named;
+        a.post([&] { named.set_value(threadName()); });
+        CHECK(named.get_future().get() == "xpp-t-a", "pool: post() runs on the pool's threads");
+        CHECK(express::offload(a, [] { return 7; }).get() == 7 && express::offload("t-a", [] { return 8; }).get() == 8,
+              "pool: offload(pool, fn).get() / offload(name, fn).get()");
+
+        // a full pool does not hold up another pool or the default pool
+        express::Pool &slow = express::pool("t-slow", 1);
+        std::promise<void> release;
+        std::shared_future<void> gate = release.get_future().share();
+        std::promise<void> started;
+        slow.post([&] {
+            started.set_value();
+            gate.wait();
+        });
+        started.get_future().wait();
+        std::atomic<int> laterOnSlow{0};
+        slow.post([&] { laterOnSlow++; });
+        std::promise<void> fastDone, defDone;
+        express::pool("t-fast", 1).post([&] { fastDone.set_value(); });
+        def.post([&] { defDone.set_value(); });
+        bool fastOk = fastDone.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+        bool defOk = defDone.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+        express::PoolStats st = slow.stats();
+        CHECK(fastOk && defOk && laterOnSlow == 0, "pool: a busy pool does not block other pools");
+        CHECK(st.name == "t-slow" && st.threads == 1 && st.running == 1 && st.queued == 1, "pool: stats() running/queued");
+        release.set_value();
+        for (int i = 0; i < 200 && slow.stats().done < 2; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        CHECK(laterOnSlow == 1 && slow.stats().done == 2 && slow.stats().queued == 0, "pool: queued job runs after");
+
+        // setThreads: grow, then shrink back to 1 (at most one job at a time again)
+        express::Pool &rs = express::pool("t-resize", 1);
+        rs.setThreads(4);
+        std::atomic<int> now{0}, peak{0};
+        auto busy = [&] {
+            int n = ++now;
+            int p = peak.load();
+            while (n > p && !peak.compare_exchange_weak(p, n)) {
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
+            now--;
+        };
+        for (int i = 0; i < 4; i++) rs.post(busy);
+        for (int i = 0; i < 300 && rs.stats().done < 4; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        CHECK(rs.threads() == 4 && peak == 4, "pool: setThreads(4) runs 4 jobs at once");
+        rs.setThreads(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        peak = 0;
+        for (int i = 0; i < 4; i++) rs.post(busy);
+        for (int i = 0; i < 300 && rs.stats().done < 8; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        CHECK(rs.threads() == 1 && peak == 1 && rs.stats().done == 8, "pool: setThreads(1) shrinks, no job lost");
+
+        // a job that throws is logged, the pool keeps going
+        std::promise<void> after;
+        express::Pool &tp = express::pool("t-throw", 1);
+        tp.post([] { throw std::runtime_error("boom"); });
+        tp.post([&] { after.set_value(); });
+        CHECK(after.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::ready,
+              "pool: a throwing job does not stop the pool");
+
+        auto all = express::poolStats();
+        bool order = !all.empty() && all[0].name == "default";
+        bool hasA = std::any_of(all.begin(), all.end(), [](auto &s) { return s.name == "t-a" && s.threads == 3; });
+        CHECK(order && hasA, "pool: poolStats() lists every pool, default first");
+    }
 
     // validate (standalone)
     namespace v = express::v;
@@ -1048,6 +1172,12 @@ static void runChecks() {
     r = call(Post, "/hash", R"({"password":"s3cret!"})");
     CHECK(r.status == 200 && r.json()["alg"].asString() == "argon2id" && r.json()["ok"].asBool() && !r.json()["bad"].asBool(),
           "hash: makeAsync/verifyAsync (argon2id)");
+    r = call(Get, "/pool?id=9");
+    j = r.json();
+    CHECK(r.status == 200 && j["named"].asString() == "xpp-t-co" && j["ref"].asString() == "xpp-t-co2" &&
+              j["def"].asString() == "xpp-default" && j["ran"].asInt() == 1 && j["err"].asString() == "teapot" &&
+              j["id"].asString() == "9",
+          "pool: co_await offload(name / pool / default), void, exceptions");
 
     r = call(Post, "/signup", R"({"email":"  Asha@Example.COM ","password":"longenough","age":20,"extra":"x"})");
     j = r.json();

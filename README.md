@@ -22,7 +22,7 @@ int main() {
 ```
 
 - **Naam:** brand **Express++**, C++ namespace **`express::`**, package/repo **`expresspp`**. C++ ke naamon me `+` nahi aa sakta, isliye code me ye naam hain.
-- **Version 0.5.0.** Badlaav [CHANGELOG.md](CHANGELOG.md) me hain.
+- **Version 0.6.0.** Badlaav [CHANGELOG.md](CHANGELOG.md) me hain.
 
 ## Contents
 
@@ -40,7 +40,7 @@ int main() {
 - [App settings](#app-settings)
 - [Security: jwt, hash, validate, helmet, rateLimit, upload, cookieParser, crypto](#security-packages)
 - [Fast routes: Drogon jitni speed](#fast-routes-drogon-jitni-speed)
-- [offload(): blocking kaam bina IO loop roke](#offload)
+- [offload(): blocking kaam bina IO loop roke, alag pools](#offload)
 - [Packages: env (do tareeke), logger, cors, nevla](#packages)
 - [Tests aur examples](#tests)
 - [Roadmap aur limits](#roadmap)
@@ -629,6 +629,37 @@ app.post("/resize", [](express::Req req, express::Res res) -> express::Task<> {
 });
 ```
 
+`express::offload(fn)` default pool pe chalta hai: `max(2, CPU cores)` threads (`hash::makeAsync/verifyAsync` bhi yahi use karte hain).
+
+### Alag pools (0.6.0)
+
+Ek hi pool me sab bhaari kaam ek line me lagte hain: agar 4 threads lambe video kaam me phanse hain, to ek chhota database read bhi unke peeche intezaar karta hai. Har tarah ke kaam ko apna naam wala pool do, taaki ek dusre ko na roke:
+
+```cpp
+express::Pool &video = express::pool("video", 2);   // 2 threads, pehli baar naam aate hi banta hai
+express::Pool &db    = express::pool("db", 4);
+
+app.post("/videos", [&](express::Req req, express::Res res) -> express::Task<> {
+    auto info = co_await express::offload(video, [path = req.body()] { return probe(path); });
+    auto row  = co_await express::offload("db", [] { return readRow(); });   // naam se bhi chalta hai
+    res.json(express::obj("info", info, "row", row));
+});
+```
+
+| API | Kaam |
+|---|---|
+| `express::pool()` | default pool (wahi jo `offload(fn)` use karta hai) |
+| `express::pool("video", 2)` | naam wala pool; pehli call pe banta hai, baad ki calls wahi pool lauta deti hain (threads ignore) |
+| `express::offload(pool, fn)` / `express::offload("video", fn)` | `fn` us pool pe chalao, `co_await` karo (ya `.get()`) |
+| `pool.setThreads(n)` | chalte chalte threads badlo (1..1024); kam karne par extra threads apna kaam khatam karke rukte hain |
+| `pool.stats()` / `express::poolStats()` | `name`, `threads`, `queued`, `running`, `done` (health page / logs ke liye) |
+
+**Size env se:** `EXPRESS_POOL_THREADS=8` default pool ka size, `EXPRESS_POOL_VIDEO_THREADS=2` "video" pool ka (naam bade akshar me, `-` ki jagah `_`). Env code se jeetta hai. Galat value (jaise `abc`, `0`) log hoke ignore hoti hai. Kuch set na ho to sab pehle jaisa: `max(2, CPU cores)`.
+
+- Naam: 1-32 akshar, `a-z A-Z 0-9 _ -`. Galat naam pe `std::invalid_argument`.
+- Threads `htop` me `xpp-<naam>` naam se dikhte hain.
+- Purana code bina badlaav chalta hai: `offload(fn)`, `hash::makeAsync` wahi default pool, wahi thread ginti.
+
 ## Packages
 
 ### Environment variables: do tareeke
@@ -704,13 +735,13 @@ Isme do helpers bhi hain: `express::nv::body(req)` (galat JSON pe 400 deta hai) 
 
 ## Tests
 
-`ctest` ek asli server chalata hai aur us pe asli HTTP requests bhejta hai. Isme **209 checks** hain, jo in sab ko cover karte hain:
+`ctest` ek asli server chalata hai aur us pe asli HTTP requests bhejta hai. Isme **220 checks** hain, jo in sab ko cover karte hain:
 - **Routing:** `route()`, optional/regex params, regex paths, `app.param()`
 - **Middleware aur errors:** router error middleware (chain, async, recover, rethrow), `next()` guard
 - **Response:** download/attachment, render (partials, escaping, loops, locals, custom engine), format (406, default), append/vary/location
 - **Request:** `req.accepts/is/hostname/protocol/xhr`, trust proxy
 - **Packages:** serveStatic (ETag/304, index, extensions, dotfiles, SPA fallback, `..` protection), `json()`/`bodyLimit` (400/413), CORS, dotenv
-- **Security:** jwt (jwt.io token, HS384/512, RS256, expired/nbf/audience/alg-none), auth middleware (Bearer, cookie, optional), argon2id + bcrypt (`$2a$` compat), validate (errors, coercion, defaults, strict, custom), helmet, rateLimit (429, headers, reset, skipSuccessfulRequests), upload (disk, memory, limits, filter, unexpected field), cookieParser (Node ke signed cookies padhna, rotation, tamper), crypto (Node / RFC vectors, AES-GCM tamper, lazy `final()`), fast routes (params, coroutine, errors, middleware skip, dusre thread se send)
+- **Security:** jwt (jwt.io token, HS384/512, RS256, expired/nbf/audience/alg-none), auth middleware (Bearer, cookie, optional), argon2id + bcrypt (`$2a$` compat), validate (errors, coercion, defaults, strict, custom), helmet, rateLimit (429, headers, reset, skipSuccessfulRequests), upload (disk, memory, limits, filter, unexpected field), cookieParser (Node ke signed cookies padhna, rotation, tamper), crypto (Node / RFC vectors, AES-GCM tamper, lazy `final()`), fast routes (params, coroutine, errors, middleware skip, dusre thread se send), worker pools (alag pool alag line, size/env, setThreads, stats, exceptions)
 - **Nevla:** CRUD + validation + 300 concurrent coroutine requests, jisme check hota hai ki har `co_await` apne IO loop pe resume hua
 
 ASan + UBSan ke saath bhi saare tests clean pass hote hain.
