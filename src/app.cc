@@ -7,6 +7,13 @@
 #include <strings.h>
 #include <thread>
 
+#ifdef __linux__
+#include <dirent.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#endif
+
 #include "express/body.hpp"
 
 namespace express {
@@ -589,6 +596,38 @@ void App::attach() {
     });
 }
 
+int detail::noDelayOnListeners(uint16_t port) {
+    int n = 0;
+#ifdef __linux__
+    // Drogon 1.8 has no hook for the sockets it accepts, but Linux copies TCP_NODELAY from a listening
+    // socket to every connection it accepts: set it on our listeners (one per IO thread with SO_REUSEPORT)
+    DIR *d = opendir("/proc/self/fd");
+    if (!d) return 0;
+    while (auto *e = readdir(d)) {
+        char *end = nullptr;
+        long fd = std::strtol(e->d_name, &end, 10);
+        if (!end || *end || fd < 0) continue;
+        int accepting = 0;
+        socklen_t len = sizeof accepting;
+        if (getsockopt(static_cast<int>(fd), SOL_SOCKET, SO_ACCEPTCONN, &accepting, &len) != 0 || !accepting) continue;
+        sockaddr_storage ss{};
+        socklen_t sl = sizeof ss;
+        if (getsockname(static_cast<int>(fd), reinterpret_cast<sockaddr *>(&ss), &sl) != 0) continue;
+        uint16_t p = 0;
+        if (ss.ss_family == AF_INET) p = ntohs(reinterpret_cast<sockaddr_in *>(&ss)->sin_port);
+        else if (ss.ss_family == AF_INET6) p = ntohs(reinterpret_cast<sockaddr_in6 *>(&ss)->sin6_port);
+        else continue;
+        if (p != port) continue;
+        int on = 1;
+        if (setsockopt(static_cast<int>(fd), IPPROTO_TCP, TCP_NODELAY, &on, sizeof on) == 0) n++;
+    }
+    closedir(d);
+#else
+    (void)port;
+#endif
+    return n;
+}
+
 void App::listen(uint16_t port, const std::string &host, std::function<void()> onReady) {
     attach();
     size_t n = settings_->threads ? settings_->threads : std::max(1u, std::thread::hardware_concurrency());
@@ -599,6 +638,18 @@ void App::listen(uint16_t port, const std::string &host, std::function<void()> o
         a.setClientMaxMemoryBodySize(std::min<size_t>(settings_->ctx->bodyLimit, 64 * 1024));
     }
     if (setting("x-powered-by") == "false") a.enableServerHeader(false);  // app.disable("x-powered-by")
+    if (setting("tcp nodelay") != "false")
+        // the beginning advices run before Drogon opens its listeners (which the IO loops start), so set
+        // it once the main loop runs, and again a moment later for a listener that started late
+        a.registerBeginningAdvice([port] {
+            auto *loop = drogon::app().getLoop();
+            loop->queueInLoop([port] { detail::noDelayOnListeners(port); });
+            loop->runAfter(0.2, [port] {
+#ifdef __linux__
+                if (detail::noDelayOnListeners(port) == 0) LOG_WARN << "Express++: could not set TCP_NODELAY on port " << port;
+#endif
+            });
+        });
     if (onReady) a.registerBeginningAdvice(std::move(onReady));
     a.run();
 }

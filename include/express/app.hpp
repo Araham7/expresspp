@@ -247,6 +247,11 @@ FastHandler wrapFast(F f) {
     }
 }
 
+// 0.6.1: TCP_NODELAY on the listening sockets of this process on `port` (Linux: accepted connections
+// inherit it). Returns how many sockets were set (0 elsewhere). app.listen() calls it unless
+// app.set("tcp nodelay", "false").
+int noDelayOnListeners(uint16_t port);
+
 }  // namespace detail
 
 // A path: "/users/:id" style text or a std::regex
@@ -435,6 +440,8 @@ class App : public Router {
     App &engine(const std::string &ext, std::function<std::string(const std::string &, const Json &)> fn);
 
     // Starts the server and blocks until it stops (express::App::stop() or Ctrl+C)
+    // 0.6.1: connections get TCP_NODELAY (no Nagle delay: a file answer's last small piece no longer
+    // waits ~40 ms for the client's delayed ACK); app.set("tcp nodelay", "false") turns it off
     void listen(uint16_t port, const std::string &host = "0.0.0.0", std::function<void()> onReady = nullptr);
     static void stop();
 

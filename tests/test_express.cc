@@ -1,5 +1,11 @@
 /* Express++ self-test: starts a real server, sends real HTTP requests, checks the answers.
    Exit code 0 = all good.                                                                          */
+#ifdef __linux__
+#include <dirent.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#endif
 #include <express/express.hpp>
 #include <drogon/HttpClient.h>
 #ifdef EXPRESSPP_TEST_NEVLA
@@ -1345,6 +1351,29 @@ static void runChecks() {
     r = call(Get, "/db/users/count?minAge=18");
     CHECK(r.json()["count"].asInt() == expected, "count after concurrent inserts");
     CHECK(gWrongThread == 0, "every co_await resumed on its IO loop");
+#endif
+
+#ifdef __linux__
+    {  // 0.6.1: the listeners have TCP_NODELAY (accepted connections inherit it on Linux)
+        int set = 0, total = 0;
+        if (DIR *d = opendir("/proc/self/fd")) {
+            while (auto *e = readdir(d)) {
+                int fd = std::atoi(e->d_name);
+                int acc = 0;
+                socklen_t len = sizeof acc;
+                if (fd <= 2 || getsockopt(fd, SOL_SOCKET, SO_ACCEPTCONN, &acc, &len) != 0 || !acc) continue;
+                sockaddr_in sa{};
+                socklen_t sl = sizeof sa;
+                if (getsockname(fd, reinterpret_cast<sockaddr *>(&sa), &sl) != 0 || sa.sin_family != AF_INET || ntohs(sa.sin_port) != PORT) continue;
+                total++;
+                int nd = 0;
+                len = sizeof nd;
+                if (getsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &nd, &len) == 0 && nd) set++;
+            }
+            closedir(d);
+        }
+        CHECK(total > 0 && set == total, "app.listen() sets TCP_NODELAY on every listening socket (no 40 ms Nagle delay)");
+    }
 #endif
 
     r = call(Get, "/hook-holds-res");

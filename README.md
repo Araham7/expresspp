@@ -22,7 +22,7 @@ int main() {
 ```
 
 - **Naam:** brand **Express++**, C++ namespace **`express::`**, package/repo **`expresspp`**. C++ ke naamon me `+` nahi aa sakta, isliye code me ye naam hain.
-- **Version 0.6.0.** Badlaav [CHANGELOG.md](CHANGELOG.md) me hain.
+- **Version 0.6.1.** Badlaav [CHANGELOG.md](CHANGELOG.md) me hain.
 
 ## Contents
 
@@ -397,6 +397,7 @@ app.post("/upload", express::bodyLimit("5mb"), handler);   // sirf ek route pe l
 | `app.set("koi bhi", "value")` → `app.setting("koi bhi")` | apni settings |
 | `app.enable(k)`, `app.disable(k)`, `app.enabled(k)` | true/false wali settings |
 | `app.disable("x-powered-by")` | `Server: drogon/x.y` header band (helmet jaisa) |
+| `app.set("tcp nodelay", "false")` | `TCP_NODELAY` band karo (0.6.1 se default on: bade file answers pe ~40 ms Nagle deri nahi) |
 | `app.threads(4)` | IO threads (default: jitne CPU cores hain) |
 
 Express me setting padhne ke liye `app.get(key)` hota hai. Yahan `get` routing ke liye hai, isliye `app.setting(key)` likhte hain.

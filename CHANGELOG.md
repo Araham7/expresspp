@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.1] - 2026-12-25
+
+- **Fix (40 ms ki deri, bade answers):** `app.listen()` ab connections par `TCP_NODELAY` lagata hai. Pehle Nagle algorithm aur client ka delayed ACK milke file se bheje gaye bade answers (original photo, video Range) ke aakhri chhote hisse ko ~40 ms rok dete the: imagepp load test me ek keep-alive client par 0.4 MB JPEG ka p95 42 ms tha, ab 1.5 ms (500 requests me 31-65 answers 40 ms se upar, ab 0).
+- Drogon 1.8 accept kiye gaye sockets ka koi hook nahi deta, isliye Express++ apne listening sockets par `TCP_NODELAY` lagata hai (Linux har naye connection me ise copy karta hai). Band karna ho to `app.set("tcp nodelay", "false")`.
+- 221 tests (1 naya: har listening socket par TCP_NODELAY)
+
 ## [0.6.0] - 2026-12-25
 
 - **Naam wale worker pools:** `express::pool("video", 2)`, `co_await express::offload(pool, fn)` / `express::offload("video", fn)`. Har tarah ka bhaari kaam apne threads pe, taaki ek pool bhara ho to dusra na ruke. Pehle sab kuch ek hi `max(2, cores)` pool me lagta tha: imagepp load test me 16 renders chalte hue cached thumbnail 1,004 se 61 req/s par, aur 8 video uploads chalte hue API read 379 se 2.7 req/s par gir jaata tha.
