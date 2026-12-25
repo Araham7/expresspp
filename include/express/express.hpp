@@ -21,4 +21,4 @@
 #include "validate.hpp"
 #include "view.hpp"
 
-#define EXPRESSPP_VERSION "0.5.1"
+#define EXPRESSPP_VERSION "0.5.2"

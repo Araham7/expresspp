@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.2] - 2026-12-25
+
+- **Fix (memory leak, `res.onFinish`):** hooks ab chalne ke baad response state se hata diye jaate hain (copy nahi, move). Pehle agar koi hook `res` ko khud capture karta tha (jaise `res.onFinish([res](auto &) { res.get("X-Cache"); })`), to state aur hook ek doosre ko pakde rehte the (shared_ptr cycle) aur har aisa response hamesha ke liye memory mein reh jaata tha. imagepp 0.24.0 mein ye har `/img` answer par ~5 KB tha (load test se mila).
+- Naya test: `res` pakadne wala hook answer ke baad free hota hai (201 tests)
+
 ## [0.5.1] - 2026-12-09
 
 - **Fix (`express::nv::use`):** `nevla::QueryParamError` (galat `Model::fromQuery` parameter) ab `400 {"error", "param"}` deta hai, aur `nevla::FormulaError` (galat formula string) `400 {"error"}`. Pehle dono 500 bante the.

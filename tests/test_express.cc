@@ -82,6 +82,7 @@ static Resp call(HttpMethod m, const std::string &path, const std::string &body 
 }
 
 static std::atomic<int> gLogLines{0};
+static std::weak_ptr<int> gHookToken;  // 0.5.2: an onFinish hook that captured res must not keep it alive
 static std::atomic<int> gWrongThread{0};
 static std::atomic<int> gParamCalls{0};
 
@@ -121,6 +122,14 @@ static void buildApp(express::App &app) {
     }
 
     app.use(express::logger("tiny", [](const std::string &) { gLogLines++; }));
+    // a hook that holds `res` itself (reads a header at the end): no cycle after the answer (0.5.2)
+    app.get("/hook-holds-res", [](express::Req, express::Res res) {
+        auto token = std::make_shared<int>(1);
+        gHookToken = token;
+        res.set("X-Cache", "HIT");
+        res.onFinish([res, token](const express::FinishInfo &) mutable { (void)res.get("X-Cache"); (void)token; });
+        res.send("ok");
+    });
     app.use(express::cors({.origins = {"http://good.example"}, .credentials = true, .maxAge = 600}));
 
     // order of middleware + request-scoped data
@@ -1207,6 +1216,10 @@ static void runChecks() {
     CHECK(r.json()["count"].asInt() == expected, "count after concurrent inserts");
     CHECK(gWrongThread == 0, "every co_await resumed on its IO loop");
 #endif
+
+    r = call(Get, "/hook-holds-res");
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    CHECK(r.status == 200 && gHookToken.expired(), "an onFinish hook that captured res is freed after the answer (no leak)");
 
     // logger saw every request that got a response through Express++
     std::this_thread::sleep_for(std::chrono::milliseconds(100));

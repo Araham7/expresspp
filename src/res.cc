@@ -64,10 +64,13 @@ void finish(detail::ResState &s, const drogon::HttpResponsePtr &resp, bool apply
     info.status = static_cast<int>(resp->statusCode());
     info.bytes = resp->body().size();
     info.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - s.start).count();
+    // the hooks are moved out (they run once): a hook that captured `res` (a shared_ptr to this
+    // state) no longer keeps the state alive after the answer. Before 0.5.2 they were copied, so such
+    // a hook made a cycle and every response it was added to stayed in memory for good.
     std::vector<std::function<void(const FinishInfo &)>> hooks;
     {
         std::lock_guard<std::mutex> lk(s.m);
-        hooks = s.onFinish;
+        hooks.swap(s.onFinish);
     }
     for (auto &h : hooks) {
         try {
